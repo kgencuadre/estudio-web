@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { ArrowLeft, CheckCircle2, MessageSquare } from 'lucide-react';
 import { apiFetch } from '../../api';
 import { Button, buttonClass } from '../../ui/Button';
@@ -36,11 +36,11 @@ function ServiceStep({ studio, initial, onPick }: { studio: StudioData; initial:
   );
 }
 
-function Done({ studio, sent, onAgain }: { studio: StudioData; sent: BookingForm; onAgain: () => void }) {
+function Done({ studio, sent, onAgain, focusRef }: { studio: StudioData; sent: BookingForm; onAgain: () => void; focusRef: Ref<HTMLDivElement> }) {
   const link = whatsappLink(sent, studio);
   return (
     <div className="space-y-4">
-      <div role="status" className="flex items-start gap-3">
+      <div ref={focusRef} tabIndex={-1} role="status" className="flex items-start gap-3">
         <CheckCircle2 aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-ui-success" />
         <div>
           <p className="font-semibold text-ui-success">{studio.content.booking_success_title}</p>
@@ -66,13 +66,22 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
   const steps: BookingStep[] = hasServices ? ['service', 'when', 'data'] : ['when', 'data'];
   const position = steps.indexOf(step);
 
-  const go = (changes: Partial<BookingForm>) => { setError(''); onChange({ ...form, ...changes }); };
+  // El botón que se pulsa desaparece: el foco pasa al título nuevo o a la confirmación.
+  const target = useRef<HTMLHeadingElement & HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current || !target.current) return;
+    moveFocus.current = false;
+    target.current.focus();
+  });
+  const go = (changes: Partial<BookingForm>) => { moveFocus.current = true; setError(''); onChange({ ...form, ...changes }); };
 
   const submit = async () => {
     setSending(true);
     setError('');
     try {
       await sendBooking(form, studio);
+      moveFocus.current = true;
       setSent(form);
       onChange(EMPTY_BOOKING);
     } catch (cause) {
@@ -85,10 +94,10 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
   return (
     <Section id="reservar" title={content.booking_title} intro={content.booking_description} narrow>
       <div data-no-floating className="rounded-ui border border-ui-border bg-ui-surface p-5 sm:p-8">
-        {sent && form === EMPTY_BOOKING ? <Done studio={studio} sent={sent} onAgain={() => setSent(null)} /> : (
+        {sent && form === EMPTY_BOOKING ? <Done studio={studio} sent={sent} focusRef={target} onAgain={() => { moveFocus.current = true; setSent(null); }} /> : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-semibold"><span className="block text-xs font-normal text-ui-muted">Paso {position + 1} de {steps.length}</span>{TITLES[step]}</h3>
+              <h3 ref={target} tabIndex={-1} className="font-semibold"><span className="block text-xs font-normal text-ui-muted">Paso {position + 1} de {steps.length}</span>{TITLES[step]}</h3>
               {position > 0 && <Button variant="quiet" onClick={() => go({ step: steps[position - 1] })}><ArrowLeft aria-hidden="true" className="h-4 w-4" />Atrás</Button>}
             </div>
             {step !== 'service' && (

@@ -13,7 +13,7 @@ function Labeled({ id: given, label, hint, error, children }: Common & { id?: st
     <div className="flex flex-col gap-1 font-ui">
       <label htmlFor={id} className="text-sm font-medium text-ui-text">{label}</label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? noteId : undefined })}
-      {note && <p id={noteId} className={`text-sm ${error ? 'text-ui-danger' : 'text-ui-muted'}`}>{note}</p>}
+      {note && <p id={noteId} role={error ? 'alert' : undefined} className={`text-sm ${error ? 'text-ui-danger' : 'text-ui-muted'}`}>{note}</p>}
     </div>
   );
 }

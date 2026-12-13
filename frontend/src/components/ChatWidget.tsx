@@ -4,6 +4,7 @@ import { CONTROL, FOCUS_RING } from '../ui/styles';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMessages } from './chat/ChatMessages';
 import { useChat } from './chat/useChat';
+import { useChatFocus } from './chat/useChatFocus';
 import { useOverForm } from './chat/useOverForm';
 import { useViewportVars } from './chat/useViewport';
 
@@ -20,6 +21,7 @@ interface Props {
 export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = 'Asistente de Paquetes', statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.' }: Props) {
   const [open, setOpen] = useState(fullPage);
   const overForm = useOverForm();
+  const focus = useChatFocus(open, fullPage, overForm);
   const viewport = useViewportVars();
   const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ¿En qué tipo de sesión estás interesado? Puedo recomendarte paquetes, precios y ayudarte a reservar.`, errorMessage);
 
@@ -35,7 +37,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
   if (!open) {
     if (overForm) return null;
     return (
-      <button type="button" data-chat-bubble onClick={() => setOpen(true)} aria-label={buttonLabel} title={buttonLabel} className={`fixed right-4 bottom-4 z-[60] inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-ui-brand text-ui-on-brand shadow-ui hover:bg-ui-brand-hover ${FOCUS_RING}`}>
+      <button ref={focus.bubble} type="button" data-chat-bubble onClick={() => setOpen(true)} aria-label={buttonLabel} title={buttonLabel} className={`fixed right-4 bottom-4 z-[60] inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-ui-brand text-ui-on-brand shadow-ui hover:bg-ui-brand-hover ${FOCUS_RING}`}>
         <MessageCircle aria-hidden="true" className="h-6 w-6" />
       </button>
     );
@@ -43,7 +45,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
 
   return (
     <div style={viewport} className={fullPage ? 'fixed inset-x-0 top-(--chat-top) h-(--chat-height) bg-ui-bg font-ui' : 'fixed right-5 bottom-5 z-[60] font-ui'}>
-      <div data-chat role={fullPage ? undefined : 'dialog'} aria-label={fullPage ? undefined : buttonLabel} className={`flex flex-col overflow-hidden border-ui-border bg-ui-bg text-ui-text ${fullPage ? 'mx-auto h-full w-full max-w-2xl sm:border-x' : FLOATING}`}>
+      <div ref={focus.dialog} tabIndex={-1} onKeyDown={focus.onKeyDown} aria-modal={focus.modal || undefined} data-chat role={fullPage ? undefined : 'dialog'} aria-label={fullPage ? undefined : buttonLabel} className={`flex flex-col overflow-hidden border-ui-border bg-ui-bg text-ui-text ${fullPage ? 'mx-auto h-full w-full max-w-2xl sm:border-x' : FLOATING}`}>
         <div className="flex items-center justify-between gap-2 border-b border-ui-border bg-ui-surface px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
           <div className="flex min-w-0 items-center gap-2">
             <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-ui-brand-text" />

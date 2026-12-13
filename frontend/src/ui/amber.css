@@ -18,6 +18,13 @@
   --text-color-amber-500: var(--ui-brand-text);
   --text-color-amber-600: var(--ui-brand-text);
   --text-color-amber-700: var(--ui-brand-text);
+  /* Foco, bordes y casillas también: con una marca oscura el color crudo no se ve sobre el panel. */
+  --outline-color-amber-300: var(--ui-brand-text);
+  --outline-color-amber-400: var(--ui-brand-text);
+  --border-color-amber-400: var(--ui-brand-text);
+  --border-color-amber-500: var(--ui-brand-text);
+  --ring-color-amber-400: var(--ui-brand-text);
+  --accent-color-amber-400: var(--ui-brand-text);
 }
 
 /* Sobre un fondo de marca, la letra es la que se lee con ese color (blanca o negra). */
