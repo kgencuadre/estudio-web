@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
-from backend.services import business
+from backend.services import business, catalog
 from backend.config import settings
 from backend.database import get_db
 from backend.models import BlogPost, Booking, Gallery, Package, Photo
@@ -108,6 +108,14 @@ def get_public_blog_post(slug: str, db: Session = Depends(get_db)):
     if not post:
         raise HTTPException(status_code=404, detail="Artículo no encontrado")
     return _blog_post_public(post, db)
+
+
+@router.get("/packages/{pkg_id}/photo")
+def package_photo(pkg_id: int):
+    path = catalog.photo_path(pkg_id)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="No hay foto")
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @router.get("/packages", response_model=list[PackageOut])

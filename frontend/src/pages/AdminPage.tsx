@@ -4,7 +4,7 @@ import { ClientModal } from '../admin/clientes/ClientModal';
 import { Contenido } from '../admin/Contenido';
 import { Header } from '../admin/Header';
 import { Shell } from '../admin/Shell';
-import { PackageModal } from '../admin/paquetes/PackageModal';
+import { PackageModal } from '../admin/catalogo/PackageModal';
 import { Sidebar } from '../admin/Sidebar';
 import { Toast } from '../admin/Toast';
 import { usePanel } from '../admin/usePanel';

@@ -99,13 +99,7 @@ def save_logo(db: Session, content: bytes) -> Profile:
     """Guarda el logo como PNG cuadrado como máximo de LOGO_SIZE. ValueError si no es imagen."""
     if not content or len(content) > MAX_LOGO_BYTES:
         raise ValueError("El logo debe pesar menos de 5 MB.")
-    try:
-        with Image.open(BytesIO(content)) as source:
-            if source.width * source.height > MAX_LOGO_PIXELS:
-                raise ValueError("Esa imagen es demasiado grande.")
-            image = source.convert("RGBA")
-    except (OSError, Image.DecompressionBombError) as exc:
-        raise ValueError("Ese archivo no es una imagen válida.") from exc
+    image = open_image(content)
     image.thumbnail((LOGO_SIZE, LOGO_SIZE))
     target = logo_path()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -117,3 +111,15 @@ def save_logo(db: Session, content: bytes) -> Profile:
     cfg.logo_file = str(int(target.stat().st_mtime_ns))
     db.commit()
     return _read(db)
+
+
+def open_image(content: bytes) -> Image.Image:
+    """Imagen subida por el dueño, en RGBA. ValueError si no es imagen o es demasiado grande."""
+    try:
+        with Image.open(BytesIO(content)) as source:
+            if source.width * source.height > MAX_LOGO_PIXELS:
+                raise ValueError("Esa imagen es demasiado grande.")
+            image = source.convert("RGBA")
+    except (OSError, Image.DecompressionBombError) as exc:
+        raise ValueError("Ese archivo no es una imagen válida.") from exc
+    return image

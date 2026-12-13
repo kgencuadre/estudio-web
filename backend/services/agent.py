@@ -101,7 +101,11 @@ def _format_packages_context(db: Session) -> str:
         return terms.fill("Actualmente no hay {servicios} {cargados|cargadas:servicio}. Invita al cliente a dejar sus datos en el formulario.")
     lines = []
     for p in packages:
-        lines.append(f"- {p.name} ({money(p.price)}): {p.description}. Incluye: {p.deliverables}")
+        extras = [p.category, f"{p.duration_minutes} min" if p.duration_minutes else ""]
+        if p.stock is not None:
+            extras.append(f"Quedan {p.stock}" if p.stock else "Sin existencias")
+        detail = "".join(f" [{extra}]" for extra in extras if extra)
+        lines.append(f"- {p.name} ({money(p.price)}){detail}: {p.description}. Incluye: {p.deliverables}")
     return "\n".join(lines)
 
 

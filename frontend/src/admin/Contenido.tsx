@@ -8,7 +8,7 @@ import { SolicitudesTab } from './solicitudes/SolicitudesTab';
 import { EmailsTab } from '../components/admin/EmailsTab';
 import { GalleriesTab } from '../components/admin/GalleriesTab';
 import { MessageContentTab } from '../components/admin/MessageContentTab';
-import { PackagesTab } from '../components/admin/PackagesTab';
+import { PackagesTab } from './catalogo/PackagesTab';
 import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
 import { AjustesTab } from './ajustes/AjustesTab';
 import { COLOR_OPTIONS } from './comun';

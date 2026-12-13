@@ -20,6 +20,15 @@ class Package(Base):
     is_popular: Mapped[bool] = mapped_column(Boolean, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    kind: Mapped[str] = mapped_column(String, default="servicio")  # servicio | producto
+    category: Mapped[str] = mapped_column(String, default="")
+    duration_minutes: Mapped[int] = mapped_column(Integer, default=0)  # 0: sin duración
+    stock: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None: no se lleva existencias
+    photo_file: Mapped[str] = mapped_column(String, default="")  # versión de la foto; "" sin foto
+
+    @property
+    def photo_url(self) -> str:
+        return f"/api/packages/{self.id}/photo?v={self.photo_file}" if self.photo_file else ""
 
 
 class Client(Base):

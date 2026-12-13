@@ -13,6 +13,10 @@ from backend.validators import (
 )
 
 
+MAX_DURATION_MINUTES = 24 * 60
+MAX_STOCK = 1_000_000
+
+
 class PackageBase(BaseModel):
     name: str
     description: str = ""
@@ -20,16 +24,25 @@ class PackageBase(BaseModel):
     deliverables: str = ""
     is_popular: bool = False
     is_active: bool = True
+    kind: str = "servicio"
+    category: str = ""
+    duration_minutes: int = 0
+    stock: int | None = None
 
 
 class PackageCreate(PackageBase):
     name: Name
     price: Money
+    kind: Literal["servicio", "producto"] = "servicio"
+    category: PersonName = ""
+    duration_minutes: int = Field(default=0, ge=0, le=MAX_DURATION_MINUTES)
+    stock: int | None = Field(default=None, ge=0, le=MAX_STOCK)
 
 
 class PackageOut(PackageBase):
     id: int
     created_at: datetime
+    photo_url: str = ""
     model_config = ConfigDict(from_attributes=True)
 
 

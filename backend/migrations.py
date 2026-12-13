@@ -120,6 +120,19 @@ def _business_profile_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} VARCHAR DEFAULT '{default}'"))
 
 
+def _catalog_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("packages"):
+        return
+    present = {column["name"] for column in inspector.get_columns("packages")}
+    for name, definition in (
+        ("kind", "VARCHAR DEFAULT 'servicio'"), ("category", "VARCHAR DEFAULT ''"),
+        ("duration_minutes", "INTEGER DEFAULT 0"), ("stock", "INTEGER"), ("photo_file", "VARCHAR DEFAULT ''"),
+    ):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE packages ADD COLUMN {name} {definition}"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -130,6 +143,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (6, "horario de reservas y hora pedida", _availability_columns),
     (7, "llave de subida de fotos", _upload_key_column),
     (8, "perfil del negocio", _business_profile_columns),
+    (9, "catálogo de productos y servicios", _catalog_columns),
 )
 
 

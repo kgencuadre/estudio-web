@@ -6,6 +6,11 @@ export interface Package {
   deliverables: string;
   is_popular?: boolean;
   is_active: boolean;
+  kind?: 'servicio' | 'producto';
+  category?: string;
+  duration_minutes?: number;
+  stock?: number | null;
+  photo_url?: string;
   created_at: string;
 }
 

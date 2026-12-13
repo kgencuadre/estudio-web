@@ -18,6 +18,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from backend.services import business
+from backend.services import catalog
 from backend.config import settings
 from backend.database import get_db
 from backend.models import (
@@ -729,6 +730,23 @@ def update_package(
     return pkg
 
 
+@router.post("/packages/{pkg_id}/photo", response_model=PackageOut)
+async def upload_package_photo(
+    pkg_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    pkg = db.get(Package, pkg_id)
+    if not pkg:
+        raise HTTPException(status_code=404, detail=terms.fill("{Servicio} no {encontrado|encontrada:servicio}"))
+    content = await file.read(catalog.MAX_PHOTO_BYTES + 1)
+    try:
+        return catalog.save_photo(db, pkg, content)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.delete("/packages/{pkg_id}")
 def delete_package(pkg_id: int, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     pkg = db.query(Package).filter(Package.id == pkg_id).first()
@@ -744,6 +762,7 @@ def delete_package(pkg_id: int, db: Session = Depends(get_db), _: str = Depends(
         return {"deleted": False, "deactivated": True}
     db.delete(pkg)
     db.commit()
+    catalog.delete_photo(pkg_id)
     return {"deleted": True, "deactivated": False}
 
 

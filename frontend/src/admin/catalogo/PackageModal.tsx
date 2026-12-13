@@ -7,7 +7,7 @@ interface Props {
 }
 
 export function PackageModal(props: Props) {
-  const { showPkgModal, setShowPkgModal, editingPkgId, pkgForm, setPkgForm, handleSavePackage } = props.paquetes;
+  const { showPkgModal, setShowPkgModal, editingPkgId, pkgForm, setPkgForm, setPhoto, handleSavePackage } = props.paquetes;
   return (
     <>
       {showPkgModal && (
@@ -32,6 +32,8 @@ export function PackageModal(props: Props) {
               <input
                 required
                 type="number"
+                min="0"
+                step="any"
                 value={pkgForm.price}
                 onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })}
                 placeholder="Precio *"
@@ -39,6 +41,54 @@ export function PackageModal(props: Props) {
                 className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={pkgForm.kind}
+                onChange={(e) => setPkgForm({ ...pkgForm, kind: e.target.value === 'producto' ? 'producto' : 'servicio' })}
+                aria-label="Tipo"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="servicio">{t('{Servicio}')}</option>
+                <option value="producto">Producto</option>
+              </select>
+              <input
+                type="text"
+                maxLength={120}
+                value={pkgForm.category}
+                onChange={(e) => setPkgForm({ ...pkgForm, category: e.target.value })}
+                placeholder="Categoría"
+                aria-label="Categoría"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="number"
+                min="0"
+                max="1440"
+                value={pkgForm.duration_minutes}
+                onChange={(e) => setPkgForm({ ...pkgForm, duration_minutes: e.target.value })}
+                placeholder="Duración (minutos)"
+                aria-label="Duración en minutos"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="number"
+                min="0"
+                value={pkgForm.stock}
+                onChange={(e) => setPkgForm({ ...pkgForm, stock: e.target.value })}
+                placeholder="Existencias (opcional)"
+                aria-label="Existencias (opcional)"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <label className="block text-xs text-zinc-300">
+              Foto (opcional)
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
+                className="mt-1 block min-h-11 w-full text-sm text-zinc-300 file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-zinc-800 file:px-4 file:text-sm file:text-white"
+              />
+            </label>
             <textarea
               rows={2}
               value={pkgForm.description}

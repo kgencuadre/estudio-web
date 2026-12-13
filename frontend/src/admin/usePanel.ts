@@ -7,7 +7,7 @@ import { useCorreos } from './correos/useCorreos';
 import { useGalerias } from './galerias/useGalerias';
 import { useSubida } from '../components/admin/galerias/useSubida';
 import { useIA } from './ia/useIA';
-import { usePaquetes } from './paquetes/usePaquetes';
+import { usePaquetes } from './catalogo/usePaquetes';
 import { useAvisos } from './useAvisos';
 import { useDatos } from './useDatos';
 import { useNavegacion } from './useNavegacion';

@@ -5,24 +5,32 @@ import type { Datos } from '../useDatos';
 import type { Avisos } from '../useAvisos';
 import { t } from '../../lib/terms';
 
+const EMPTY_FORM = {
+  name: '',
+  price: '',
+  description: '',
+  deliverables: '',
+  is_popular: false,
+  is_active: true,
+  kind: 'servicio' as 'servicio' | 'producto',
+  category: '',
+  duration_minutes: '',
+  stock: '',
+};
+
 export function usePaquetes(datos: Datos, avisos: Avisos) {
   const { packages, refreshPackages } = datos;
   const { runAction } = avisos;
   // Package Modal (Create / Edit)
   const [showPkgModal, setShowPkgModal] = useState(false);
   const [editingPkgId, setEditingPkgId] = useState<number | null>(null);
-  const [pkgForm, setPkgForm] = useState({
-    name: '',
-    price: '',
-    description: '',
-    deliverables: '',
-    is_popular: false,
-    is_active: true,
-  });
+  const [pkgForm, setPkgForm] = useState(EMPTY_FORM);
+  const [photo, setPhoto] = useState<File | null>(null);
 
   const openNewPackage = () => {
     setEditingPkgId(null);
-    setPkgForm({ name: '', price: '', description: '', deliverables: '', is_popular: false, is_active: true });
+    setPkgForm(EMPTY_FORM);
+    setPhoto(null);
     setShowPkgModal(true);
   };
 
@@ -35,7 +43,12 @@ export function usePaquetes(datos: Datos, avisos: Avisos) {
       deliverables: p.deliverables || '',
       is_popular: Boolean(p.is_popular),
       is_active: p.is_active,
+      kind: p.kind || 'servicio',
+      category: p.category || '',
+      duration_minutes: p.duration_minutes ? String(p.duration_minutes) : '',
+      stock: p.stock == null ? '' : String(p.stock),
     });
+    setPhoto(null);
     setShowPkgModal(true);
   };
 
@@ -48,12 +61,21 @@ export function usePaquetes(datos: Datos, avisos: Avisos) {
       deliverables: pkgForm.deliverables,
       is_popular: pkgForm.is_popular,
       is_active: pkgForm.is_active,
+      kind: pkgForm.kind,
+      category: pkgForm.category,
+      duration_minutes: Number(pkgForm.duration_minutes || 0),
+      stock: pkgForm.stock === '' ? null : Number(pkgForm.stock),
     };
     await runAction(async () => {
-      if (editingPkgId) {
-        await apiFetch(`/api/admin/packages/${editingPkgId}`, { method: 'PATCH', body: JSON.stringify(payload) }, true);
-      } else {
-        await apiFetch('/api/admin/packages', { method: 'POST', body: JSON.stringify(payload) }, true);
+      const url = editingPkgId ? `/api/admin/packages/${editingPkgId}` : '/api/admin/packages';
+      const saved = await apiFetch<Package>(url, { method: editingPkgId ? 'PATCH' : 'POST', body: JSON.stringify(payload) }, true);
+      if (photo) {
+        // Si la foto falla, el formulario queda abierto sobre lo ya guardado: no se duplica al reintentar.
+        setEditingPkgId(saved.id);
+        await refreshPackages();
+        const body = new FormData();
+        body.append('file', photo);
+        await apiFetch(`/api/admin/packages/${saved.id}/photo`, { method: 'POST', body }, true);
       }
       setShowPkgModal(false);
       setEditingPkgId(null);
@@ -69,7 +91,7 @@ export function usePaquetes(datos: Datos, avisos: Avisos) {
   };
 
   return {
-    showPkgModal, setShowPkgModal, editingPkgId, pkgForm, setPkgForm, openNewPackage, openEditPackage,
+    showPkgModal, setShowPkgModal, editingPkgId, pkgForm, setPkgForm, setPhoto, openNewPackage, openEditPackage,
     handleSavePackage, handleDeletePackage,
   };
 }

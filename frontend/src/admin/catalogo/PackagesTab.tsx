@@ -2,6 +2,15 @@ import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Package } from '../../types';
 import { t } from '../../lib/terms';
 
+function packageDetails(p: Package): string[] {
+  return [
+    p.kind === 'producto' ? 'Producto' : t('{Servicio}'),
+    p.category || '',
+    p.duration_minutes ? `${p.duration_minutes} min` : '',
+    p.stock == null ? '' : p.stock === 0 ? 'Sin existencias' : `Quedan ${p.stock}`,
+  ].filter(Boolean);
+}
+
 interface PackagesTabProps {
   packages: Package[];
   onNewPackage: () => void;
@@ -37,6 +46,7 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
             }`}
           >
             <div>
+              {p.photo_url && <img src={p.photo_url} alt="" className="mb-3 h-36 w-full rounded-xl object-cover" />}
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -75,6 +85,7 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
                 </div>
               </div>
               <p className="mt-1 text-xl font-bold text-amber-400">${Math.round(p.price).toLocaleString('es-CL')}</p>
+              <p className="mt-1 text-xs text-zinc-400">{packageDetails(p).join(' · ')}</p>
               <p className="mt-2 text-xs text-zinc-400">{p.description}</p>
               <p className="mt-2 text-xs text-zinc-300">{p.deliverables}</p>
             </div>
