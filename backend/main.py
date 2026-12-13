@@ -196,6 +196,11 @@ if FRONTEND_DIST.exists():
         response.headers["Pragma"] = "no-cache"
         return response
 
+    # La pantalla sin conexión es un archivo suelto: sin esta ruta saldría la web entera.
+    @app.get("/offline.html", include_in_schema=False)
+    def serve_offline():
+        return FileResponse(FRONTEND_DIST / "offline.html")
+
     @app.get("/{full_path:path}")
     def serve_spa(full_path: str, request: Request):
         # La ruta viene del visitante: solo se sirven archivos que queden dentro de dist/.

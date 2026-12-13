@@ -86,3 +86,11 @@ def notify_incoming_chat(db: Session, conversation: Conversation, message: str =
         body=preview or f"Tienes un mensaje nuevo por {conversation.channel}.",
         url=f"/admin?conversation={conversation.id}",
     )
+
+
+def notify_safely(send, *args, **kwargs) -> None:
+    """Un aviso que falla nunca debe hacer perder el mensaje o la reserva."""
+    try:
+        send(*args, **kwargs)
+    except Exception:
+        log.exception("No se pudo enviar el aviso")

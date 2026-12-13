@@ -12,6 +12,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.models import Appointment, Client, Conversation, Package
+from backend.services import push_notifications
 from backend.services.agenda import find_appointment_conflict
 from backend.services.automations import execute_trigger
 
@@ -86,6 +87,13 @@ def _registered_client(db: Session, name: str) -> Client | None:
     if not wanted:
         return None
     return db.query(Client).filter(func.lower(Client.name) == wanted).first()
+
+
+def _push_appointment(db: Session, name: str, date: str, time: str) -> None:
+    push_notifications.notify_safely(
+        push_notifications.notify_admins, db, title=f"Cita por confirmar · {name}",
+        body=f"{date} a las {time}", url="/admin?tab=agenda",
+    )
 
 
 def _notify(db: Session, trigger: str, appt: Appointment, verified: str, previous: str = "") -> None:
@@ -205,6 +213,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
         )
         db.add(appt)
         db.commit()
+        _push_appointment(db, appt.client_name, fecha, hora)
         _notify(db, "appointment_created", appt, phone)
         return f"Solicitud anotada para el {fecha} a las {hora}. El equipo debe confirmarla."
 
@@ -233,6 +242,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
             return _busy(fecha_sesion, hora_sesion)
 
         phone = verified_phone(conv)
+        _push_appointment(db, nombre.strip()[:MAX_NAME], fecha_sesion, hora_sesion)
         execute_trigger(
             db,
             "sale_closed",

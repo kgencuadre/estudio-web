@@ -12,6 +12,7 @@ from backend.config import settings
 from backend.database import get_db
 from backend.models import BlogPost, Booking, Gallery, Package, Photo, SiteSettings
 from backend.schemas import BlogPostOut, BookingCreate, BookingOut, GalleryOut, GalleryPinVerify, PackageOut, PhotoOut
+from backend.services import push_notifications
 from backend.services.auth import (
     make_gallery_token,
     make_photo_token,
@@ -144,6 +145,10 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
     db.add(booking)
     db.commit()
     db.refresh(booking)
+    push_notifications.notify_safely(
+        push_notifications.notify_admins, db, title=f"Nueva reserva · {booking.name}",
+        body=booking.preferred_date or "Sin fecha preferida", url="/admin?tab=bookings",
+    )
     try:
         execute_trigger(
             db,

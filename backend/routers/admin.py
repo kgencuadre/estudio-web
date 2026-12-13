@@ -84,6 +84,7 @@ from backend.schemas import (
     Testimonial,
     ProcessStep,
 )
+from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
 from backend.services.agenda_rules import check_new_date
@@ -127,7 +128,6 @@ from backend.services.whatsapp import send_whatsapp_text
 from backend.services.site_content import photo_url, site_content_out
 
 logger = logging.getLogger(__name__)
-AI_TEST_SESSION = "admin_test_sandbox"
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 

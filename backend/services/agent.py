@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
+from backend.services import push_notifications
 from backend.services.privacy import anonymize, known_names
 from backend.services.agent_tools import TOOL_SPECS, build_tools
 from backend.services.automations import execute_trigger
@@ -22,6 +23,9 @@ from backend.services.sales_playbook import (
     humanize_reply,
 )
 from backend.services.prompt_defaults import DEFAULTS
+
+# Conversación del dueño al probar la IA: no genera avisos.
+AI_TEST_SESSION = "admin_test_sandbox"
 
 # Orden y títulos de las 7 secciones del entrenamiento
 AI_SECTIONS = {
@@ -472,6 +476,9 @@ def process_chat_message(
     conv.intent = intent
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
+
+    if session_key != f"web:{AI_TEST_SESSION}":
+        push_notifications.notify_safely(push_notifications.notify_incoming_chat, db, conv, user_message)
 
     execute_trigger(db, "incoming_message", {
         "name": conv.contact_name or client_name or "Cliente",
