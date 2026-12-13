@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import { ApiError, apiFetch, clearAdminToken, getAdminToken, setAdminToken } from '../api';
+import { applyTheme } from '../ui/theme';
 import { AgendaTab } from '../components/admin/AgendaTab';
 import { AI_SECTION_FIELDS, AiTrainingTab, type AIConfigData, type ProviderStatusInfo } from '../components/admin/AiTrainingTab';
 import { AutomationsTab } from '../components/admin/AutomationsTab';
@@ -1259,6 +1260,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
       }, true);
       setSiteSettings(saved);
       setSiteSettingsDraft(saved);
+      applyTheme('dark', saved.brand_color);
       document.title = standaloneChat ? `Bandeja | ${saved.studio_name}` : `Panel de administración | ${saved.studio_name}`;
     }, 'Contenido web guardado');
   };

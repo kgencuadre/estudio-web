@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, CheckCircle2, MessageSquare } from 'lucide-react';
 import { apiFetch } from '../../api';
 import { Button, buttonClass } from '../../ui/Button';
+import { SelectField } from '../../ui/Field';
 import { BookingData } from './BookingData';
 import { BookingWhen } from './BookingWhen';
 import { chosenPackage, EMPTY_BOOKING, summaryText, whatsappLink, type BookingForm, type BookingStep } from './bookingForm';
@@ -21,19 +22,17 @@ async function sendBooking(form: BookingForm, studio: StudioData) {
   });
 }
 
-function Services({ studio, onPick }: { studio: StudioData; onPick: (packageId: string) => void }) {
-  const option = `${buttonClass('secondary')} w-full justify-between! gap-3 text-left`;
+function ServiceStep({ studio, initial, onPick }: { studio: StudioData; initial: string; onPick: (packageId: string) => void }) {
+  const [packageId, setPackageId] = useState(initial);
+  const { content } = studio;
   return (
-    <ul className="space-y-2">
-      {studio.packages.map((pkg) => (
-        <li key={pkg.id}>
-          <button type="button" className={option} onClick={() => onPick(String(pkg.id))}>
-            <span>{pkg.name}</span><span className="text-ui-brand-text">{formatPrice(studio.currency, pkg.price)}</span>
-          </button>
-        </li>
-      ))}
-      <li><button type="button" className={option} onClick={() => onPick('')}>{studio.content.booking_package_empty_label}</button></li>
-    </ul>
+    <div className="space-y-4">
+      <SelectField id="reserva-paquete" label={content.booking_package_label} value={packageId} onChange={(event) => setPackageId(event.target.value)}>
+        <option value="">{content.booking_package_empty_label}</option>
+        {studio.packages.map((pkg) => <option key={pkg.id} value={String(pkg.id)}>{pkg.name} · {formatPrice(studio.currency, pkg.price)}</option>)}
+      </SelectField>
+      <Button className="w-full" onClick={() => onPick(packageId)}>Continuar</Button>
+    </div>
   );
 }
 
@@ -97,8 +96,8 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
                 {step === 'data' ? summaryText(form, studio) : chosenPackage(form, studio)?.name ?? content.booking_package_empty_label}
               </p>
             )}
-            {step === 'service' && <Services studio={studio} onPick={(package_id) => go({ package_id, step: 'when' })} />}
-            {step === 'when' && <BookingWhen onPick={(preferred_date, preferred_time) => go({ preferred_date, preferred_time, step: 'data' })} />}
+            {step === 'service' && <ServiceStep studio={studio} initial={form.package_id} onPick={(package_id) => go({ package_id, step: 'when' })} />}
+            {step === 'when' && <BookingWhen label={content.booking_date_label} initialDate={form.preferred_date} onPick={(preferred_date, preferred_time) => go({ preferred_date, preferred_time, step: 'data' })} />}
             {step === 'data' && <BookingData studio={studio} form={form} sending={sending} error={error} onChange={onChange} onSubmit={submit} onPickAgain={() => go({ step: 'when' })} />}
           </div>
         )}

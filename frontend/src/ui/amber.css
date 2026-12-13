@@ -1,0 +1,24 @@
+/* El panel se escribió con la escala «amber» de Tailwind: aquí toda esa escala sale del color de marca. */
+@theme inline {
+  --color-amber-100: color-mix(in oklab, var(--ui-brand) 30%, white);
+  --color-amber-200: color-mix(in oklab, var(--ui-brand) 55%, white);
+  --color-amber-300: var(--ui-brand-hover);
+  --color-amber-400: var(--ui-brand);
+  --color-amber-500: var(--ui-brand);
+  --color-amber-600: color-mix(in oklab, var(--ui-brand) 85%, black);
+  --color-amber-700: color-mix(in oklab, var(--ui-brand) 70%, black);
+  --color-amber-800: color-mix(in oklab, var(--ui-brand) 55%, black);
+  --color-amber-900: color-mix(in oklab, var(--ui-brand) 40%, black);
+  --color-amber-950: color-mix(in oklab, var(--ui-brand) 25%, black);
+  /* Las letras usan el tono ajustado para que se lean sobre el fondo. */
+  --text-color-amber-100: color-mix(in oklab, var(--ui-brand-text) 40%, white);
+  --text-color-amber-200: color-mix(in oklab, var(--ui-brand-text) 60%, white);
+  --text-color-amber-300: color-mix(in oklab, var(--ui-brand-text) 80%, white);
+  --text-color-amber-400: var(--ui-brand-text);
+  --text-color-amber-500: var(--ui-brand-text);
+  --text-color-amber-600: var(--ui-brand-text);
+  --text-color-amber-700: var(--ui-brand-text);
+}
+
+/* Sobre un fondo de marca, la letra es la que se lee con ese color (blanca o negra). */
+.bg-amber-300, .bg-amber-400, .bg-amber-500, .bg-amber-600, .bg-amber-500\/90 { color: var(--ui-on-brand); }

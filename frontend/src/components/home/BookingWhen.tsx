@@ -1,16 +1,13 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
-import { Button, buttonClass } from '../../ui/Button';
+import { Button } from '../../ui/Button';
+import { SelectField, TextField } from '../../ui/Field';
 import { formatDay, type FreeDay } from './bookingForm';
 
-const FIRST_DAYS = 12;
-
-export function BookingWhen({ onPick }: { onPick: (date: string, time: string) => void }) {
+function useFreeDays() {
   const [days, setDays] = useState<FreeDay[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState('');
-  const [all, setAll] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -21,35 +18,38 @@ export function BookingWhen({ onPick }: { onPick: (date: string, time: string) =
     return () => { active = false; };
   }, [attempt]);
 
-  const times = days?.find((day) => day.date === selected)?.times ?? [];
-  const choice = (active: boolean) => `${buttonClass(active ? 'primary' : 'secondary')} w-full`;
+  return { days, failed, retry: () => setAttempt(attempt + 1) };
+}
+
+export function BookingWhen({ label, initialDate, onPick }: { label: string; initialDate: string; onPick: (date: string, time: string) => void }) {
+  const { days, failed, retry } = useFreeDays();
+  const [date, setDate] = useState(initialDate);
+  const [time, setTime] = useState('');
+  const times = days?.find((day) => day.date === date)?.times ?? [];
+  const chosenTime = times.includes(time) ? time : '';
 
   return (
     <div className="space-y-4">
       {failed && (
         <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-ui-danger">
-          No pudimos cargar las fechas libres. <Button variant="secondary" onClick={() => setAttempt(attempt + 1)}>Reintentar</Button>
+          No pudimos cargar las fechas libres. <Button variant="secondary" onClick={retry}>Reintentar</Button>
         </div>
       )}
       {!failed && !days && <p className="text-sm text-ui-muted">Buscando fechas libres…</p>}
       {days?.length === 0 && <p className="text-sm text-ui-muted">No quedan fechas libres en la web. Escríbenos y la coordinamos.</p>}
       {!!days?.length && (
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {(all ? days : days.slice(0, FIRST_DAYS)).map((day) => (
-            <li key={day.date}>
-              <button type="button" data-date={day.date} aria-pressed={day.date === selected} className={choice(day.date === selected)} onClick={() => setSelected(day.date)}>{formatDay(day.date)}</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!all && (days?.length ?? 0) > FIRST_DAYS && <Button variant="quiet" onClick={() => setAll(true)}>Ver más fechas</Button>}
-      {times.length > 0 && (
-        <div role="group" aria-label={`Horas libres el ${formatDay(selected, true)}`} className="border-t border-ui-border pt-4">
-          <p className="mb-3 text-sm font-semibold">Horas libres el {formatDay(selected, true)}</p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {times.map((time) => <li key={time}><button type="button" className={choice(false)} onClick={() => onPick(selected, time)}>{time}</button></li>)}
-          </ul>
-        </div>
+        <>
+          <TextField id="reserva-fecha" label={label} type="date" min={days[0].date} max={days[days.length - 1].date} value={date}
+            hint={`Primer día libre: ${formatDay(days[0].date, true)}`} onChange={(event) => setDate(event.target.value)} />
+          {date && !times.length && <p role="status" className="text-sm text-ui-danger">No hay horas libres ese día. Prueba con otro.</p>}
+          {times.length > 0 && (
+            <SelectField id="reserva-hora" label="Hora" value={chosenTime} onChange={(event) => setTime(event.target.value)}>
+              <option value="">Elige una hora</option>
+              {times.map((option) => <option key={option} value={option}>{option}</option>)}
+            </SelectField>
+          )}
+          <Button className="w-full" disabled={!chosenTime} onClick={() => onPick(date, chosenTime)}>Continuar</Button>
+        </>
       )}
       <Button variant="quiet" onClick={() => onPick('', '')}>Aún no sé la fecha</Button>
     </div>

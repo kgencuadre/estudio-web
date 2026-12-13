@@ -40,6 +40,21 @@ async function open(width) {
   await page.goto(`${server.url}/`, { waitUntil: 'networkidle' });
 }
 const booking = () => page.locator('#reservar');
+const next = () => booking().getByRole('button', { name: 'Continuar' }).click();
+const pickService = async (name) => {
+  const list = booking().getByRole('combobox', { name: 'Paquete de interés' });
+  const value = await list.locator('option', { hasText: name }).getAttribute('value');
+  await list.selectOption(value);
+  await next();
+};
+const dateField = () => booking().getByLabel('Fecha deseada');
+const timeList = () => booking().getByRole('combobox', { name: 'Hora' });
+const times = async () => (await timeList().locator('option:not([value=""])').allInnerTexts());
+const pickWhen = async (date, time) => {
+  await dateField().fill(date);
+  await timeList().selectOption(time);
+  await next();
+};
 const check = async (width, name) => {
   const result = await page.evaluate(measurePage);
   for (const [kind, list] of Object.entries(result)) assert.deepEqual(list, [], `${kind} en ${name} a ${width}`);
@@ -50,11 +65,15 @@ test('desde el celular se reserva paso a paso y se crea la solicitud', async () 
   for (const width of [360, 375, 768, 1280]) {
     await open(width);
     await check(width, 'paso-servicio');
-    await booking().getByRole('button', { name: /10 Fotografías/ }).click();
-    await booking().locator(`[data-date="${FREE}"]`).click();
-    assert.equal(await booking().locator(`[data-date="${BLOCKED}"]`).count(), 0, 'el día bloqueado no se ofrece');
+    await pickService('10 Fotografías');
+    await dateField().fill(BLOCKED);
+    await booking().getByText(/No hay horas libres ese día/).waitFor();
+    assert.equal(await timeList().count(), 0, 'un día bloqueado no ofrece horas');
+    await dateField().fill(FREE);
+    assert.ok(await booking().locator('button').count() <= 4, 'sin filas de botones de fechas u horas');
     await check(width, 'paso-dia');
-    await booking().getByRole('button', { name: width === 375 ? '10:00' : '16:00', exact: true }).click();
+    await timeList().selectOption(width === 375 ? '10:00' : '16:00');
+    await next();
     await booking().getByLabel('Nombre completo').fill(`Prueba ${width}`);
     await booking().getByLabel('Teléfono').fill('+56 9 3333 4444');
     await check(width, 'paso-datos');
@@ -76,9 +95,9 @@ test('desde el celular se reserva paso a paso y se crea la solicitud', async () 
 
 test('se puede volver atrás y reservar sin fecha todavía', async () => {
   await open(375);
-  await booking().getByRole('button', { name: /Aún no decido/ }).click();
+  await pickService('Aún no decido');
   await booking().getByRole('button', { name: 'Atrás' }).click();
-  await booking().getByRole('button', { name: /5 Fotografías/ }).click();
+  await pickService('5 Fotografías');
   await booking().getByRole('button', { name: 'Aún no sé la fecha' }).click();
 
   assert.ok(await booking().getByLabel('Nombre completo').isVisible());
@@ -86,9 +105,8 @@ test('se puede volver atrás y reservar sin fecha todavía', async () => {
 
 test('si la hora se ocupa mientras tanto, lo dice y deja elegir otra', async () => {
   await open(375);
-  await booking().getByRole('button', { name: /5 Fotografías/ }).click();
-  await booking().locator(`[data-date="${iso(4)}"]`).click();
-  await booking().getByRole('button', { name: '10:00', exact: true }).click();
+  await pickService('5 Fotografías');
+  await pickWhen(iso(4), '10:00');
   const taken = await api('/api/admin/appointments', { method: 'POST', body: JSON.stringify({ title: 'Ocupado', is_personal: true, date: iso(4), time: '10:00', duration_minutes: 60 }) });
   assert.equal(taken.status, 200, await taken.text());
   await booking().getByLabel('Nombre completo').fill('Tarde');
@@ -96,8 +114,7 @@ test('si la hora se ocupa mientras tanto, lo dice y deja elegir otra', async () 
   await booking().getByRole('button', { name: 'Enviar solicitud' }).click();
   await booking().getByRole('alert').waitFor();
   await booking().getByRole('button', { name: 'Elegir otra hora' }).click();
-  await booking().locator(`[data-date="${iso(4)}"]`).click();
+  await dateField().fill(iso(4));
 
-  assert.equal(await booking().getByRole('button', { name: '10:00', exact: true }).count(), 0);
-  assert.equal(await booking().getByRole('button', { name: '16:00', exact: true }).count(), 1);
+  assert.deepEqual(await times(), ['16:00']);
 });
