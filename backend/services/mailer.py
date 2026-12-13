@@ -40,7 +40,9 @@ def send_email_smtp(
     to_name: str = "",
     client_id: int | None = None,
     template_used: str = "custom",
+    log_body: str | None = None,
 ) -> EmailLog:
+    """`log_body` es lo que queda en el historial cuando el mensaje lleva algo secreto."""
     cfg = get_or_create_email_config(db)
     recipient = to_email.strip()
 
@@ -52,7 +54,7 @@ def send_email_smtp(
             recipient_email=recipient,
             recipient_name=to_name.strip(),
             subject=subject.strip(),
-            body=body.strip(),
+            body=(body if log_body is None else log_body).strip(),
             template_used=template_used,
             status="failed",
             error_message=err,
@@ -104,7 +106,7 @@ def send_email_smtp(
             recipient_email=recipient,
             recipient_name=to_name.strip(),
             subject=subject.strip(),
-            body=body.strip(),
+            body=(body if log_body is None else log_body).strip(),
             template_used=template_used,
             status="sent",
             error_message="",
@@ -121,7 +123,7 @@ def send_email_smtp(
             recipient_email=recipient,
             recipient_name=to_name.strip(),
             subject=subject.strip(),
-            body=body.strip(),
+            body=(body if log_body is None else log_body).strip(),
             template_used=template_used,
             status="failed",
             error_message=err,

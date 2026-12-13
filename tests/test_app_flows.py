@@ -44,8 +44,8 @@ class AppFlowTests(unittest.TestCase):
         login = self.client.post("/api/client-portal/login", json={"email":"portal@example.test","password":"test-password-123"})
         self.assertEqual(login.status_code, 200, login.text)
         token = login.json()["token"]
-        self.assertEqual(self.client.get("/api/client-portal/galleries", headers={"Authorization":f"Bearer {token}"}).json(), [])
-        self.assertEqual(self.client.get("/api/client-portal/galleries").status_code, 401)
+        self.assertEqual(self.client.get("/api/client-portal/overview", headers={"Authorization":f"Bearer {token}"}).json()["galleries"], [])
+        self.assertEqual(self.client.get("/api/client-portal/overview").status_code, 401)
         self.assertEqual(self.client.post("/api/client-portal/login", json={"email":"portal@example.test","password":"incorrect"}).status_code, 401)
 
     def test_all_admin_read_routes_avoid_server_errors(self):

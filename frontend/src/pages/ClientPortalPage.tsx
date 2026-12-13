@@ -1,86 +1,81 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Image as ImageIcon, LogOut } from 'lucide-react';
-import type { Gallery } from '../types';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
 import { SiteHeader } from '../components/SiteHeader';
-import { navLabels as toNavLabels, type PublicNavLabels } from '../components/siteNav';
-import { apiFetch } from '../api';
+import { navLabels } from '../components/siteNav';
+import { usePublicStudio } from '../components/usePublicStudio';
+import { Appointments } from '../components/portal/Appointments';
+import { Galleries } from '../components/portal/Galleries';
+import { LoginForm } from '../components/portal/LoginForm';
+import { Payments } from '../components/portal/Payments';
+import { RecoverForm } from '../components/portal/RecoverForm';
+import { ResetForm } from '../components/portal/ResetForm';
+import { useOverview } from '../components/portal/useOverview';
+import { Button, buttonClass } from '../ui/Button';
 
-const KEY = 'kg_client_portal_token';
+const RESET_HASH = '#restablecer=';
+
+type Session = ReturnType<typeof useOverview>;
+
+/** Lo que se ve sin sesión: entrar, pedir el enlace o estrenar contraseña. */
+function Access({ session }: { session: Session }) {
+  const { hash, pathname } = useLocation();
+  const navigate = useNavigate();
+  const [forgot, setForgot] = useState(false);
+  const [notice, setNotice] = useState('');
+  const resetToken = hash.startsWith(RESET_HASH) ? hash.slice(RESET_HASH.length) : '';
+  const leaveReset = (message = '') => {
+    setNotice(message);
+    setForgot(false);
+    navigate(pathname, { replace: true });
+  };
+  if (resetToken) return <ResetForm token={resetToken} onBack={() => leaveReset()} onDone={(message) => { session.signOut(); leaveReset(message); }} />;
+  if (forgot) return <RecoverForm onBack={() => setForgot(false)} />;
+  return <LoginForm notice={notice} problem={session.error} onSignIn={session.signIn} onForgot={() => setForgot(true)} />;
+}
+
+function MyArea({ session }: { session: Session }) {
+  const { data, error } = session;
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="min-w-0 font-ui-display leading-tight break-words text-(length:--ui-text-2xl)">{data ? `Hola, ${data.name}` : 'Tu área'}</h1>
+        <Button variant="secondary" onClick={() => session.signOut()}><LogOut className="h-4 w-4" aria-hidden="true" /> Salir</Button>
+      </div>
+      {error && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-ui-danger">{error}</p>
+          <Button variant="secondary" onClick={session.retry}>Reintentar</Button>
+        </div>
+      )}
+      {!data && !error && <p role="status" className="text-sm text-ui-muted">Cargando tus datos…</p>}
+      {data && (
+        <>
+          <Appointments appointments={data.appointments} />
+          <Payments payment={data.payment} currency={data.currency} />
+          <Galleries galleries={data.galleries} />
+        </>
+      )}
+    </div>
+  );
+}
 
 export function ClientPortalPage() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(KEY) || '');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [galleries, setGalleries] = useState<Gallery[]>([]);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [loadingGalleries, setLoadingGalleries] = useState(Boolean(token));
-  const [studioName, setStudioName] = useState('');
-  const [navLabels, setNavLabels] = useState<PublicNavLabels>(toNavLabels());
+  const studio = usePublicStudio();
+  const session = useOverview();
+  const { hash } = useLocation();
+  const name = studio?.studio_name ?? '';
 
-  useEffect(() => { apiFetch<{ studio_name: string; content?: Record<string, string> }>('/api/studio').then((data) => { setStudioName(data.studio_name); if (data.content) setNavLabels(toNavLabels(data.content)); document.title = `Mis galerías | ${data.studio_name}`; }).catch(() => { document.title = 'Mis galerías'; }); }, []);
-  useEffect(() => {
-    if (!token) { setLoadingGalleries(false); return; }
-    let live = true;
-    setLoadingGalleries(true);
-    fetch('/api/client-portal/galleries', { headers: { Authorization: `Bearer ${token}` } })
-      .then(async (response) => { if (!response.ok) throw new Error('Tu sesión venció. Inicia sesión nuevamente.'); return response.json(); })
-      .then((data: Gallery[]) => { if (live) setGalleries(data); })
-      .catch((err: unknown) => {
-        if (!live) return;
-        sessionStorage.removeItem(KEY); setToken('');
-        setError(err instanceof Error ? err.message : 'No se pudieron cargar tus galerías.');
-      })
-      .finally(() => { if (live) setLoadingGalleries(false); });
-    return () => { live = false; };
-  }, [token]);
+  useEffect(() => { document.title = name ? `Área de clientes | ${name}` : 'Área de clientes'; }, [name]);
 
-  const login = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError('');
-    try {
-      const response = await fetch('/api/client-portal/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || 'No se pudo iniciar sesión');
-      sessionStorage.setItem(KEY, data.token); setName(data.name); setToken(data.token); setPassword('');
-    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión'); }
-    finally { setBusy(false); }
-  };
-
-  const logout = () => { sessionStorage.removeItem(KEY); setToken(''); setGalleries([]); setName(''); setError(''); };
-  return <div className="kg-public-page min-h-screen">
-    <SiteHeader studioName={studioName} activePage="client" labels={navLabels} />
-    <main className="mx-auto min-h-[70svh] max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-      {!token ? <form onSubmit={login} aria-labelledby="portal-title" className="mx-auto max-w-md space-y-4 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm sm:p-8">
-        <p className="kg-page-eyebrow">Área de clientes</p>
-        <h1 id="portal-title" className="text-3xl">Acceso a tus galerías</h1>
-        <p className="text-sm leading-6 text-stone-600">Ingresa con el correo y la contraseña que te entregó el estudio.</p>
-        <label className="block text-sm font-medium text-stone-800">Correo
-          <input required type="email" name="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-stone-800" />
-        </label>
-        <label className="block text-sm font-medium text-stone-800">Contraseña
-          <input required type="password" name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-stone-300 px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-stone-800" />
-        </label>
-        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-        <button disabled={busy} className="min-h-12 w-full rounded-xl bg-stone-900 px-4 font-semibold text-white hover:bg-stone-700 disabled:opacity-60">{busy ? 'Ingresando…' : 'Iniciar sesión'}</button>
-        <p className="text-center text-xs text-stone-500">¿Aún no tienes acceso? Contacta al estudio para recibir tus datos de ingreso.</p>
-      </form> : <>
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <div><p className="kg-page-eyebrow">Área privada</p><h1 className="mt-2 text-4xl">Hola{name ? `, ${name}` : ''}</h1><p className="mt-2 text-stone-600">Tus galerías disponibles</p></div>
-          <button type="button" onClick={logout} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-stone-300 px-4 text-sm font-medium text-stone-700 hover:bg-white"><LogOut className="h-4 w-4"/>Salir</button>
-        </div>
-        {error && <p role="alert" className="mb-4 text-sm text-red-700">{error}</p>}
-        {loadingGalleries ? <p role="status" className="rounded-xl border border-stone-200 bg-white p-6 text-sm text-stone-600">Cargando tus galerías…</p> : galleries.length > 0 ? <div className="grid gap-5 sm:grid-cols-2">
-          {galleries.map((gallery) => <Link key={gallery.id} to={`/cliente/galeria/${gallery.slug}`} className="overflow-hidden rounded-2xl border border-stone-200 bg-white transition hover:border-stone-400 hover:shadow-md focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-stone-800">
-            {gallery.photos[0] && <img src={gallery.photos[0].url} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover"/>}
-            <div className="flex items-center gap-3 p-4"><ImageIcon className="h-5 w-5 shrink-0 text-amber-700"/><div><h2 className="font-semibold text-stone-900">{gallery.title}</h2><p className="mt-1 text-xs text-stone-600">{gallery.photos.length} fotografías {gallery.event_date && `· ${gallery.event_date}`}</p></div></div>
-          </Link>)}
-        </div> : <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center"><h2 className="font-semibold text-stone-800">Aún no tienes galerías asignadas</h2><p className="mt-2 text-sm text-stone-600">Consulta al estudio para revisar cuándo estará disponible tu galería.</p></div>}
-      </>}
-      <p className="mt-8 text-center text-sm"><Link to="/" className="text-stone-600 underline underline-offset-4 hover:text-stone-950">Volver a {studioName || 'la portada'}</Link></p>
-    </main>
-  </div>;
+  const signedIn = session.token && !hash.startsWith(RESET_HASH);
+  return (
+    <div className="min-h-screen bg-ui-bg font-ui text-ui-text">
+      <SiteHeader studioName={name} activePage="client" labels={navLabels(studio?.content)} />
+      <main className="mx-auto min-h-[70svh] max-w-5xl px-4 py-8 sm:px-6">
+        {signedIn ? <MyArea session={session} /> : <Access session={session} />}
+        <p className="mt-8 flex justify-center"><Link to="/" className={buttonClass('quiet')}>Volver a {name || 'la portada'}</Link></p>
+      </main>
+    </div>
+  );
 }

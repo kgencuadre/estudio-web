@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     VAPID_SUBJECT: str = "mailto:admin@example.com"
     CALENDAR_ICS_TOKEN: str = ""
     CALENDAR_TIMEZONE: str = "America/Santiago"
+    # Dirección pública de la web (https://…). Sin ella no se envían enlaces de recuperación.
+    PUBLIC_URL: str = ""
 
     @field_validator("ADMIN_SECRET")
     @classmethod
