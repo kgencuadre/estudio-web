@@ -5,13 +5,14 @@ import { PublicPage } from '../components/PublicPage';
 import { navLabels } from '../components/siteNav';
 import { usePublicStudio } from '../components/usePublicStudio';
 import { buttonClass } from '../ui/Button';
+import { pageTitle } from '../components/pageTitle';
 
 export function AboutPage() {
   const studio = usePublicStudio();
   const content = studio?.content;
   const label = navLabels(content).about;
   useEffect(() => {
-    document.title = [label, studio?.studio_name].filter(Boolean).join(' | ');
+    if (studio) document.title = pageTitle(label, studio.studio_name);
   }, [label, studio]);
 
   return (

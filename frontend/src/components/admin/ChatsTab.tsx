@@ -201,11 +201,11 @@ export function ChatsTab({
     const standalone = window.matchMedia('(display-mode: standalone)').matches ||
       Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
     if (iosDevice && !standalone) {
-      window.alert('Tu iPhone 15 admite notificaciones web, pero solo desde la app instalada. En Safari toca Compartir → Añadir a pantalla de inicio y luego abre KG.Encuadre desde el icono. Requiere iOS 16.4 o posterior y una dirección HTTPS.');
+      window.alert('Tu iPhone 15 admite notificaciones web, pero solo desde la app instalada. En Safari toca Compartir → Añadir a pantalla de inicio y luego abre la web desde el icono. Requiere iOS 16.4 o posterior y una dirección HTTPS.');
       return;
     }
     if (!window.isSecureContext) {
-      window.alert('Las notificaciones necesitan una conexión segura HTTPS. Abre KG.Encuadre desde su dirección HTTPS.');
+      window.alert('Las notificaciones necesitan una conexión segura HTTPS. Abre la web desde su dirección HTTPS.');
       return;
     }
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {

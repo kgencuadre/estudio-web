@@ -12,6 +12,7 @@ import { RecoverForm } from '../components/portal/RecoverForm';
 import { ResetForm } from '../components/portal/ResetForm';
 import { useOverview } from '../components/portal/useOverview';
 import { Button, buttonClass } from '../ui/Button';
+import { pageTitle } from '../components/pageTitle';
 
 const RESET_HASH = '#restablecer=';
 
@@ -66,7 +67,7 @@ export function ClientPortalPage() {
   const { hash } = useLocation();
   const name = studio?.studio_name ?? '';
 
-  useEffect(() => { document.title = name ? `Área de clientes | ${name}` : 'Área de clientes'; }, [name]);
+  useEffect(() => { if (name) document.title = pageTitle('Área de clientes', name); }, [name]);
 
   const signedIn = session.token && !hash.startsWith(RESET_HASH);
   return (

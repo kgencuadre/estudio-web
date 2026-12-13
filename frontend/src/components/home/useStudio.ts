@@ -11,7 +11,7 @@ const setMeta = (selector: string, value?: string) => {
 };
 
 function describePage({ studio_name, public_description }: StudioData) {
-  const title = `${studio_name} — Estudio Fotográfico`;
+  const title = studio_name;
   document.title = title;
   setMeta('meta[property="og:title"]', title);
   setMeta('meta[name="description"]', public_description);

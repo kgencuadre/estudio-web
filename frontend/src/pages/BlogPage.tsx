@@ -5,6 +5,7 @@ import { PostGrid } from '../components/blog/PostGrid';
 import { useBlog } from '../components/blog/useBlog';
 import { PublicPage } from '../components/PublicPage';
 import { usePublicStudio } from '../components/usePublicStudio';
+import { pageTitle } from '../components/pageTitle';
 
 export function BlogPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -14,7 +15,7 @@ export function BlogPage() {
   const title = content?.blog_title || 'Blog';
 
   useEffect(() => {
-    document.title = [post?.title ?? title, studio?.studio_name].filter(Boolean).join(' | ');
+    if (studio) document.title = pageTitle(post?.title ?? title, studio.studio_name);
   }, [post, title, studio]);
 
   return (

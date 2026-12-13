@@ -82,7 +82,6 @@ interface DashboardStats {
 
 export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean }) {
   useEffect(() => {
-    document.title = standaloneChat ? 'Bandeja | KG.Encuadre' : 'Panel de administración';
     let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
     if (!robots) {
       robots = document.createElement('meta');
@@ -91,7 +90,6 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
     }
     robots.content = 'noindex, nofollow';
     return () => {
-      document.title = 'Estudio Fotográfico';
       robots?.remove();
     };
   }, [standaloneChat]);
@@ -213,7 +211,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
   const [emailCfg, setEmailCfg] = useState<EmailConfigData>({
     smtp_host: 'smtp.gmail.com',
     smtp_port: 587,
-    sender_name: 'KG.Encuadre',
+    sender_name: '',
     sender_email: '',
     has_app_password: false,
     service_policies: '',

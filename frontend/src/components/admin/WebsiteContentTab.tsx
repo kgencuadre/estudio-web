@@ -36,7 +36,7 @@ export interface BlogPostData {
 }
 
 export const DEFAULT_SITE_CONTENT: SiteContentData = {
-  studio_name: 'KG.Encuadre',
+  studio_name: '',
   public_description: 'Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.',
   currency: '$', timezone: 'America/Santiago', brand_color: '#fbbf24', site_theme: 'dark', location_text: 'Santiago, Chile · Estudio fotográfico', hero_kicker: 'Fotografía Editorial • Eventos • Retratos',
   hero_title: 'Historias reales capturadas con luz, emoción y detalle.', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: 'Reservar una sesión', hero_caption: '',

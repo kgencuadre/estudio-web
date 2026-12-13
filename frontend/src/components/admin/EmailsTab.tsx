@@ -61,7 +61,7 @@ export function EmailsTab({
       const values: Record<string, string> = {
         name,
         first_name: firstName,
-        studio_name: emailCfg.sender_name || 'KG.Encuadre',
+        studio_name: emailCfg.sender_name,
         package_name: c?.package_name || 'Sesión fotográfica',
         date: c?.session_date || 'por confirmar',
         time: '',
@@ -166,7 +166,7 @@ export function EmailsTab({
                   type="text"
                   value={emailCfg.sender_name}
                   onChange={(e) => setEmailCfg({ ...emailCfg, sender_name: e.target.value })}
-                  placeholder="KG.Encuadre"
+                  placeholder="Nombre de tu negocio"
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
                 />
               </div>

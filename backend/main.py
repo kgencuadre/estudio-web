@@ -18,6 +18,7 @@ from backend.models import ExternalCalendarFeed, Package, SiteSettings
 from backend.routers import admin, calendar, chat, instagram, passkeys, public, whatsapp, client_portal, system
 from backend.services.automations import ensure_default_workflows
 from backend.services.galleries import cleanup_expired_galleries, notify_expiring_galleries
+from backend.services.page_meta import render_page
 
 logger = logging.getLogger(__name__)
 
@@ -131,27 +132,41 @@ CHAT_UPLOADS.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads/chat", StaticFiles(directory=str(CHAT_UPLOADS)), name="chat-uploads")
 
 
+def _app_manifest(label: str, start_url: str, scope: str) -> JSONResponse:
+    """Datos para instalar la web como app, con el nombre del negocio de los ajustes."""
+    with SessionLocal() as db:
+        site_cfg = db.get(SiteSettings, 1)
+        name = (site_cfg.studio_name if site_cfg else "") or settings.STUDIO_NAME
+    return JSONResponse({
+        "id": start_url,
+        "name": f"{label} {name}".strip(),
+        "short_name": label or name[:18],
+        "start_url": start_url,
+        "scope": scope,
+        "display": "standalone",
+        "background_color": "#09090b",
+        "theme_color": "#09090b",
+        "icons": [
+            {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        ],
+    }, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/manifest.webmanifest", include_in_schema=False)
 def get_web_manifest():
-    db = SessionLocal()
-    try:
-        site_cfg = db.query(SiteSettings).filter(SiteSettings.id == 1).first()
-        name = (site_cfg.studio_name if site_cfg else "") or settings.STUDIO_NAME
-        return JSONResponse({
-            "name": name,
-            "short_name": name[:18],
-            "start_url": "/admin?tab=dashboard",
-            "scope": "/",
-            "display": "standalone",
-            "background_color": "#09090b",
-            "theme_color": "#09090b",
-            "icons": [
-                {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-                {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-            ],
-        }, headers={"Cache-Control": "no-cache"})
-    finally:
-        db.close()
+    return _app_manifest("", "/admin?tab=dashboard", "/")
+
+
+@app.get("/chat.webmanifest", include_in_schema=False)
+def get_chat_manifest():
+    return _app_manifest("Chat", "/chat", "/chat")
+
+
+@app.get("/admin-chat.webmanifest", include_in_schema=False)
+def get_admin_chat_manifest():
+    return _app_manifest("Bandeja", "/admin-chat", "/")
+
 
 # Va después de todas las rutas: sin esto, /api/loquesea devolvería la web.
 @app.api_route("/api", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
@@ -164,21 +179,24 @@ FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 if FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
+    def _page(request: Request, template: str, path: str):
+        page = FRONTEND_DIST / template
+        with SessionLocal() as db:
+            return render_page(db, page if page.exists() else FRONTEND_DIST / "index.html", path, str(request.base_url))
+
     @app.get("/chat", include_in_schema=False)
-    def serve_chat_app():
-        chat_page = FRONTEND_DIST / "chat.html"
-        return FileResponse(chat_page if chat_page.exists() else FRONTEND_DIST / "index.html")
+    def serve_chat_app(request: Request):
+        return _page(request, "chat.html", "chat")
 
     @app.get("/admin-chat", include_in_schema=False)
-    def serve_admin_chat_app():
-        chat_page = FRONTEND_DIST / "admin-chat.html"
-        return FileResponse(
-            chat_page if chat_page.exists() else FRONTEND_DIST / "index.html",
-            headers={"Cache-Control": "no-store, no-cache, must-revalidate", "Pragma": "no-cache"},
-        )
+    def serve_admin_chat_app(request: Request):
+        response = _page(request, "admin-chat.html", "admin-chat")
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+        response.headers["Pragma"] = "no-cache"
+        return response
 
     @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
+    def serve_spa(full_path: str, request: Request):
         # La ruta viene del visitante: solo se sirven archivos que queden dentro de dist/.
         root = FRONTEND_DIST.resolve()
         try:
@@ -186,6 +204,6 @@ if FRONTEND_DIST.exists():
             servible = candidate.is_relative_to(root) and candidate.is_file()
         except (OSError, ValueError):
             servible = False
-        if servible:
+        if servible and candidate.suffix != ".html":
             return FileResponse(candidate)
-        return FileResponse(FRONTEND_DIST / "index.html")
+        return _page(request, "index.html", full_path)

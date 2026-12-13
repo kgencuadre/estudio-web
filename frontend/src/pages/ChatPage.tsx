@@ -3,6 +3,7 @@ import { apiFetch } from '../api';
 import { ChatWidget } from '../components/ChatWidget';
 import { DEFAULT_SITE_CONTENT, type SiteContentData } from '../components/admin/WebsiteContentTab';
 import { applyTheme } from '../ui/theme';
+import { pageTitle } from '../components/pageTitle';
 
 interface StudioChatInfo {
   studio_name: string;
@@ -14,12 +15,11 @@ export function ChatPage() {
   const [content, setContent] = useState(DEFAULT_SITE_CONTENT);
 
   useEffect(() => {
-    document.title = 'Chat';
     apiFetch<StudioChatInfo>('/api/studio')
       .then((studio) => {
         setStudioName(studio.studio_name);
         setContent(studio.content);
-        document.title = `Chat | ${studio.studio_name}`;
+        document.title = pageTitle('Chat', studio.studio_name);
         applyTheme(studio.content.site_theme, studio.content.brand_color);
       })
       .catch(() => {});

@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { PublicPage } from '../components/PublicPage';
 import { usePublicStudio } from '../components/usePublicStudio';
 import { buttonClass } from '../ui/Button';
+import { pageTitle } from '../components/pageTitle';
 
 export function NotFoundPage() {
   const studio = usePublicStudio();
   useEffect(() => {
-    document.title = ['Página no encontrada', studio?.studio_name].filter(Boolean).join(' | ');
+    if (studio) document.title = pageTitle('Página no encontrada', studio.studio_name);
   }, [studio]);
 
   return (
