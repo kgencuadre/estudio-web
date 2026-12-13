@@ -1,11 +1,12 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from backend.validators import (
     AppointmentStatus, BoundedEmail, Email, FutureDate, Hour, IsoDate, Message,
     Money, Name, Notes, NotNull, PersonName, Phone, Place, Title,
+    MAX_EXPIRY, MAX_PIN, MAX_TITLE, ExpiryUnit, Slug,
 )
 
 
@@ -143,25 +144,29 @@ class PhotoOut(BaseModel):
 
 
 class GalleryCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     client_id: int | None = None
-    title: str
-    event_date: str = ""
+    title: Title
+    event_date: IsoDate = ""
     allow_download: bool = True
     is_public: bool = True
-    slug: str | None = None
-    access_pin: str | None = None
-    expires_value: int | None = None
-    expires_unit: str | None = None  # "days" | "months" | "years"
+    slug: Slug | None = None
+    access_pin: str | None = Field(default=None, max_length=MAX_PIN)
+    expires_value: int | None = Field(default=None, ge=1, le=MAX_EXPIRY)
+    expires_unit: ExpiryUnit | None = None
 
 
 class GalleryUpdate(BaseModel):
-    title: str | None = None
-    event_date: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, max_length=MAX_TITLE)
+    event_date: IsoDate | None = None
     allow_download: bool | None = None
     is_public: bool | None = None
-    access_pin: str | None = None
-    expires_value: int | None = None
-    expires_unit: str | None = None
+    access_pin: str | None = Field(default=None, max_length=MAX_PIN)
+    expires_value: int | None = Field(default=None, ge=1, le=MAX_EXPIRY)
+    expires_unit: ExpiryUnit | None = None
     clear_expiration: bool = False
 
 

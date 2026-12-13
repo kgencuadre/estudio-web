@@ -86,7 +86,7 @@ from backend.services.automation_preview import preview_trigger
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
-from backend.validators import BookingStatus
+from backend.validators import BookingStatus, slug_text
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -332,7 +332,7 @@ def delete_blog_post(post_id: int, db: Session = Depends(get_db), _: str = Depen
 
 
 def _slugify(text: str) -> str:
-    clean = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
+    clean = slug_text(text)
     suffix = secrets.token_hex(2)
     return f"{clean or 'galeria'}-{suffix}"
 

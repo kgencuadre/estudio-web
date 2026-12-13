@@ -23,6 +23,11 @@ FIELD_LABELS = {
     "location": "Ubicación",
     "client_name": "Cliente",
     "assigned_to": "Asignado a",
+    "slug": "Enlace",
+    "access_pin": "PIN",
+    "expires_value": "Caducidad",
+    "expires_unit": "Unidad de caducidad",
+    "event_date": "Fecha del evento",
 }
 
 _MESSAGES = {
@@ -37,6 +42,7 @@ _MESSAGES = {
     "less_than_equal": "no puede ser mayor que {le}",
     "string_too_long": "admite como máximo {max_length} caracteres",
     "literal_error": "no es un valor permitido",
+    "extra_forbidden": "no es un campo conocido",
     "json_invalid": "los datos enviados no se pueden leer",
 }
 

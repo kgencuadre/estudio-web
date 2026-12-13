@@ -1,4 +1,5 @@
 """Tipos de datos con reglas y mensajes en español, para las entradas de la API."""
+import unicodedata
 import re
 from datetime import date, datetime
 from typing import Annotated, Literal
@@ -88,3 +89,27 @@ Message = Annotated[str, Field(max_length=MAX_MESSAGE)]
 Notes = Annotated[str, Field(max_length=MAX_NOTES)]
 AppointmentStatus = Literal["pendiente", "confirmada", "completada", "cancelada"]
 BookingStatus = Literal["nuevo", "contactado", "confirmado", "cancelado"]
+
+
+MAX_SLUG = 80
+MAX_PIN = 40
+MAX_EXPIRY = 3650
+ExpiryUnit = Literal["days", "months", "years", ""]
+
+
+def slug_text(text: str) -> str:
+    """Deja solo a-z, 0-9 y guiones: «a b/../Ñ» pasa a «a-b-n»."""
+    plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:MAX_SLUG]
+
+
+def _slug(value: str) -> str:
+    if not value.strip():
+        return ""
+    clean = slug_text(value)
+    if not clean:
+        raise ValueError("solo admite letras, números y guiones")
+    return clean
+
+
+Slug = Annotated[str, AfterValidator(_slug)]
