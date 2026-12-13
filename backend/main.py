@@ -153,6 +153,13 @@ def get_web_manifest():
     finally:
         db.close()
 
+# Va después de todas las rutas: sin esto, /api/loquesea devolvería la web.
+@app.api_route("/api", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+@app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
+def unknown_api_route(path: str = ""):
+    return JSONResponse({"detail": "Esa dirección de la API no existe."}, status_code=404)
+
+
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 if FRONTEND_DIST.exists():
     app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")

@@ -3,7 +3,7 @@ import unicodedata
 import re
 from datetime import date, datetime
 from typing import Annotated, Literal
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, available_timezones
 
 from pydantic import AfterValidator, BeforeValidator, Field
 
@@ -116,3 +116,31 @@ def _slug(value: str) -> str:
 
 
 Slug = Annotated[str, AfterValidator(_slug)]
+
+# Símbolos y códigos que se anteponen a los precios.
+CURRENCIES = frozenset("""
+$ US$ U$S € £ ¥ S/ Bs Bs. R$ Q ₡ ₲ ₱ RD$ C$ L B/. $U CHF
+ARS AUD BOB BRL CAD CHF CLP CNY COP CRC CUP DOP EUR GBP GTQ HNL JPY MXN NIO
+PAB PEN PYG USD UYU VES
+""".split())
+
+
+def _currency(value: str) -> str:
+    text = value.strip()
+    if not text:
+        return ""
+    match = next((item for item in CURRENCIES if item.casefold() == text.casefold()), None)
+    if match is None:
+        raise ValueError("usa un símbolo o código real, como $, €, CLP o USD")
+    return match
+
+
+def _timezone(value: str) -> str:
+    text = value.strip()
+    if text and text not in available_timezones():
+        raise ValueError("no existe; escribe una como America/Santiago")
+    return text
+
+
+Currency = Annotated[str, AfterValidator(_currency)]
+TimeZoneName = Annotated[str, AfterValidator(_timezone)]

@@ -87,7 +87,7 @@ from backend.services.chat_session import issue_token
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
-from backend.validators import BookingStatus, slug_text
+from backend.validators import BookingStatus, Currency, TimeZoneName, slug_text
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -135,8 +135,8 @@ class PushSubscriptionIn(BaseModel):
 class SiteSettingsIn(BaseModel):
     studio_name: str | None = None
     public_description: str | None = None
-    currency: str | None = None
-    timezone: str | None = None
+    currency: Currency | None = None
+    timezone: TimeZoneName | None = None
     location_text: str | None = None
     hero_kicker: str | None = None
     hero_title: str | None = None

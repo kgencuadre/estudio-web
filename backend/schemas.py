@@ -533,7 +533,7 @@ class EmailConfigOut(BaseModel):
 
 class EmailConfigUpdate(BaseModel):
     smtp_host: str = "smtp.gmail.com"
-    smtp_port: int = 587
+    smtp_port: int = Field(default=587, ge=1, le=65535)
     sender_name: str = "KG.Encuadre"
     sender_email: str = ""
     app_password: str | None = None
