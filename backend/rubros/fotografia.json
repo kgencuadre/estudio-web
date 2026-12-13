@@ -1,0 +1,142 @@
+{
+  "id": "fotografia",
+  "name": "Fotografía",
+  "words": {
+    "cliente": {
+      "singular": "cliente",
+      "plural": "clientes",
+      "gender": "m"
+    },
+    "cita": {
+      "singular": "sesión",
+      "plural": "sesiones",
+      "gender": "f"
+    },
+    "servicio": {
+      "singular": "paquete",
+      "plural": "paquetes",
+      "gender": "m"
+    },
+    "negocio": {
+      "singular": "estudio",
+      "plural": "estudios",
+      "gender": "m"
+    },
+    "entrega": {
+      "singular": "galería",
+      "plural": "galerías",
+      "gender": "f"
+    }
+  },
+  "services": [
+    {
+      "name": "5 Fotografías",
+      "description": "Plan básico para cumpleaños o book en estudio",
+      "category": "Sesiones",
+      "price": 40000,
+      "duration_minutes": 60,
+      "includes": "1 hora de sesión, 5 fotos editadas en alta resolución, 1 cambio de ropa",
+      "popular": false
+    },
+    {
+      "name": "10 Fotografías",
+      "description": "El plan más elegido para cumpleaños o book en estudio",
+      "category": "Sesiones",
+      "price": 50000,
+      "duration_minutes": 60,
+      "includes": "1 hora de sesión, 10 fotos editadas en alta resolución, 1 cambio de ropa",
+      "popular": false
+    },
+    {
+      "name": "20 Fotografías",
+      "description": "Plan completo con más variedad y entrega prioritaria",
+      "category": "Sesiones",
+      "price": 60000,
+      "duration_minutes": 60,
+      "includes": "1 hora de sesión, 20 fotos editadas en alta resolución, 2 cambios de ropa, entrega prioritaria",
+      "popular": false
+    }
+  ],
+  "fields": {
+    "client": [],
+    "appointment": []
+  },
+  "stages": [
+    "Nuevo",
+    "Contactado",
+    "Confirmado",
+    "En edición",
+    "Entregado"
+  ],
+  "modules": {
+    "galerias": true,
+    "blog": true,
+    "agenda": true,
+    "pedidos": false,
+    "portal": true
+  },
+  "texts": {
+    "public_description": "Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.",
+    "location_text": "Santiago, Chile · Estudio fotográfico",
+    "hero_kicker": "Fotografía Editorial • Eventos • Retratos",
+    "hero_title": "Historias reales capturadas con luz, emoción y detalle.",
+    "hero_portfolio_cta": "Explorar portafolio",
+    "hero_contact_cta": "Reservar una sesión",
+    "process_title": "Proceso de trabajo",
+    "portfolio_title": "Portafolio seleccionado",
+    "portfolio_description": "Una muestra reciente de sesiones y coberturas.",
+    "portfolio_empty_message": "Aún no hay fotografías destacadas.",
+    "packages_title": "Planes fotográficos",
+    "packages_description": "Todos incluyen galería privada online para ver y descargar tus fotos.",
+    "popular_package_label": "Más elegido",
+    "package_cta_label": "Elegir este paquete",
+    "faq_title": "Preguntas frecuentes",
+    "testimonials_title": "Lo que dicen nuestros clientes",
+    "booking_title": "Solicita tu Sesión o Cotización",
+    "booking_description": "Completa el formulario y me pondré en contacto contigo por WhatsApp o correo para confirmar disponibilidad.",
+    "booking_success_title": "¡Solicitud enviada con éxito!",
+    "booking_success_description": "Te responderemos muy pronto para confirmar tu fecha.",
+    "booking_required_note": "Los campos marcados con * son obligatorios.",
+    "booking_name_label": "Nombre completo",
+    "booking_name_placeholder": "Ej. Laura Gómez",
+    "booking_phone_label": "Teléfono / WhatsApp",
+    "booking_phone_placeholder": "+56 9 ...",
+    "booking_email_label": "Correo electrónico",
+    "booking_email_placeholder": "laura@correo.com",
+    "booking_date_label": "Fecha deseada",
+    "booking_package_label": "Paquete de interés",
+    "booking_package_empty_label": "Aún no decido / Consultar",
+    "booking_message_label": "Cuéntame sobre tu sesión o evento",
+    "booking_message_placeholder": "Lugar, cantidad de personas, estilo que buscas...",
+    "booking_submit_label": "Enviar solicitud",
+    "blog_title": "Blog",
+    "chat_button_label": "Asistente de Paquetes",
+    "chat_status_label": "Asistente virtual",
+    "nav_about_label": "Sobre nosotros",
+    "nav_blog_label": "Blog",
+    "nav_portfolio_label": "Portafolio",
+    "nav_client_label": "Mis galerías",
+    "nav_contact_label": "Contacto",
+    "home_blog_all_label": "Ver todas las entradas",
+    "about_contact_cta_label": "Consultar una sesión",
+    "about_blog_cta_label": "Leer el blog",
+    "blog_back_label": "Volver al blog",
+    "blog_more_label": "Más entradas",
+    "blog_read_label": "Leer artículo",
+    "blog_empty_label": "Todavía no hay artículos publicados.",
+    "blog_error_label": "No pudimos cargar las entradas en este momento.",
+    "blog_post_error_label": "No pudimos abrir esta entrada.",
+    "booking_sending_label": "Enviando...",
+    "chat_phone_label": "WhatsApp opcional",
+    "chat_phone_placeholder": "Tu WhatsApp (opcional, para enviarte info)",
+    "chat_input_placeholder": "Pregunta por precios, fechas...",
+    "chat_loading_label": "Escribiendo...",
+    "chat_error_message": "Hubo un problema al conectar con el asistente. Intenta de nuevo.",
+    "chat_send_label": "Enviar mensaje",
+    "chat_upload_title": "Enviar imagen (máximo 10 MB antes de comprimir)",
+    "chat_fullpage_hint": "Agrega este chat a tu pantalla de inicio desde el menú del navegador."
+  },
+  "ai": {
+    "instructions": "Atiendes un estudio fotográfico. Ayudas a elegir un paquete, resuelves dudas sobre las sesiones y tomas la fecha deseada. Las fotografías se entregan en una galería privada en línea."
+  }
+}

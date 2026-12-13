@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 
-from backend.services import business
+from backend.services import business, rubros
 from backend.errors import validation_error_handler
 from backend.file_headers import add_file_safety_headers
 from backend.config import BASE_DIR, settings
@@ -27,30 +27,20 @@ logger = logging.getLogger(__name__)
 def _seed_initial_data() -> None:
     db = SessionLocal()
     try:
+        # Cargar el rubro siempre: un archivo mal escrito debe fallar al arrancar.
+        rubro = rubros.load(business.profile(db).rubro)
         if db.query(Package).count() == 0:
             db.add_all(
                 [
                     Package(
-                        name="5 Fotografías",
-                        description="Plan básico para cumpleaños o book en estudio",
-                        price=40000.0,
-                        deliverables="1 hora de sesión, 5 fotos editadas en alta resolución, 1 cambio de ropa",
+                        name=item.name,
+                        description=item.description,
+                        price=item.price,
+                        deliverables=item.includes,
+                        is_popular=item.popular,
                         is_active=True,
-                    ),
-                    Package(
-                        name="10 Fotografías",
-                        description="El plan más elegido para cumpleaños o book en estudio",
-                        price=50000.0,
-                        deliverables="1 hora de sesión, 10 fotos editadas en alta resolución, 1 cambio de ropa",
-                        is_active=True,
-                    ),
-                    Package(
-                        name="20 Fotografías",
-                        description="Plan completo con más variedad y entrega prioritaria",
-                        price=60000.0,
-                        deliverables="1 hora de sesión, 20 fotos editadas en alta resolución, 2 cambios de ropa, entrega prioritaria",
-                        is_active=True,
-                    ),
+                    )
+                    for item in rubro.services
                 ]
             )
             db.commit()
