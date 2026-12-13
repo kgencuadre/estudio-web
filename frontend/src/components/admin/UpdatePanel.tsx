@@ -52,7 +52,7 @@ export function UpdatePanel() {
       <p className="mt-1 text-sm text-zinc-400">
         Descarga la última versión desde GitHub. No cambia tus claves, clientes ni fotos.
       </p>
-      {info && <p className="mt-3 text-xs text-zinc-500">Versión instalada: {info.version}</p>}
+      {info && <p className="mt-3 text-xs text-zinc-400">Versión instalada: {info.version}</p>}
       {info && info.cambios.length > 0 && (
         <ul className="mt-2 list-disc pl-5 text-sm text-zinc-300">
           {info.cambios.map((change, index) => <li key={index}>{change}</li>)}
@@ -60,9 +60,9 @@ export function UpdatePanel() {
       )}
       {message && <p className="mt-3 text-sm text-amber-300">{message}</p>}
       <div className="mt-3 flex gap-2">
-        <button disabled={busy} onClick={check} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Buscar actualización</button>
+        <button disabled={busy} onClick={check} className="min-h-11 rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Buscar actualización</button>
         {!!info?.pendientes && (
-          <button disabled={busy} onClick={update} className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">Actualizar ahora</button>
+          <button disabled={busy} onClick={update} className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">Actualizar ahora</button>
         )}
       </div>
     </section>

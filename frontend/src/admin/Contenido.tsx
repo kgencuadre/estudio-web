@@ -57,7 +57,7 @@ export function Contenido({ panel }: { panel: Panel }) {
           onNavigate={setTab} onEditClient={openEditClient} onConvertBooking={handleConvertBooking}
         />}
 
-        {tab === 'settings' && <AjustesTab sesion={sesion} />}
+        {tab === 'settings' && <AjustesTab sesion={sesion} onNavigate={setTab} />}
 
 
         {tab === 'website' && <WebsiteContentTab content={siteSettingsDraft} onSave={saveSiteContent} galleries={galleries} />}

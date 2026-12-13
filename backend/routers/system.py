@@ -1,4 +1,5 @@
 import logging
+import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -15,6 +16,16 @@ def get_version():
         return updater.status()
     except updater.UpdateError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@router.post("/backup")
+def create_backup():
+    try:
+        updater.backup_database()
+    except (OSError, sqlite3.Error) as exc:
+        logger.warning("Respaldo fallido: %s", exc)
+        raise HTTPException(status_code=500, detail="No se pudo crear la copia.") from exc
+    return {"ok": True}
 
 
 @router.post("/update")

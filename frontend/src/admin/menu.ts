@@ -36,7 +36,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
         { id: 'ai', label: 'Entrenar IA', icon: Sparkles },
         { id: 'messages', label: 'Mensajes y respuestas', icon: MessageSquare },
         { id: 'automations', label: 'Automatizaciones', icon: Workflow },
-        { id: 'settings', label: 'Seguridad de la app', icon: Settings },
+        { id: 'settings', label: 'Ajustes', icon: Settings },
       ],
     },
   ];
@@ -46,7 +46,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
 
 export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
   dashboard: { title: 'Inicio', subtitle: 'Resumen de actividad y tareas que requieren atención' },
-  settings: { title: 'Seguridad de la app', subtitle: 'Opciones de acceso de la aplicación instalada' },
+  settings: { title: 'Ajustes', subtitle: 'Conexiones, acceso, respaldo y actualización' },
   website: { title: 'Web principal', subtitle: 'Edita la portada, Sobre nosotros, blog, FAQ y datos públicos' },
   clients: { title: 'Clientes & CRM', subtitle: 'Fichas, pagos, galerías vinculadas e historial de conversaciones' },
   agenda: { title: 'Agenda de Sesiones', subtitle: 'Disponibilidad sincronizada con el asistente virtual' },

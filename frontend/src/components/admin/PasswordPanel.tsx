@@ -52,12 +52,12 @@ export function PasswordPanel() {
               autoComplete={autoComplete}
               value={form[key]}
               onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white"
+              className="min-h-11 mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-white"
             />
           </label>
         ))}
         {message && <p className="text-sm text-amber-300">{message}</p>}
-        <button disabled={busy} className="self-start rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">
+        <button disabled={busy} className="min-h-11 self-start rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">
           Cambiar contraseña
         </button>
       </form>

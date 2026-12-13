@@ -84,6 +84,7 @@ from backend.schemas import (
     Testimonial,
     ProcessStep,
 )
+from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
 from backend.services.agenda_rules import check_new_date
 from backend.services.automation_preview import preview_trigger
@@ -478,6 +479,11 @@ def get_dashboard_stats(db: Session = Depends(get_db), _: str = Depends(verify_a
         ),
         "email_configured": bool(email_cfg.sender_email.strip() and email_cfg.app_password.strip()),
     }
+
+
+@router.get("/connections")
+def read_connections(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return list_connections(db)
 
 
 @router.get("/ai-config", response_model=AIConfigOut)
