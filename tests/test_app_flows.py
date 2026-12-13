@@ -112,10 +112,11 @@ class AppFlowTests(unittest.TestCase):
         self.assertEqual(self.client.delete(f"/api/admin/galleries/{gallery.json()['id']}", headers=self.auth).status_code, 200)
 
     def test_chat_channels_fallback_and_history(self):
-        web = self.client.post("/api/chat", json={"session_id": "audit-web", "name": "Cliente", "message": "Hola"})
+        session = self.client.post("/api/chat/session").json()["session_id"]
+        web = self.client.post("/api/chat", json={"session_id": session, "name": "Cliente", "message": "Hola"})
         self.assertEqual(web.status_code, 200, web.text)
         self.assertTrue(web.json()["reply"])
-        self.assertEqual(self.client.get("/api/chat/audit-web").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/chat/{session}").status_code, 200)
         for path, body in (("/api/whatsapp/simulate", {"phone": "+56900000002", "message": "Hola"}), ("/api/instagram/simulate", {"username": "@audit", "message": "Hola"})):
             response = self.client.post(path, headers=self.auth, json=body)
             self.assertEqual(response.status_code, 200, response.text)

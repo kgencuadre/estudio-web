@@ -7,6 +7,7 @@ from backend.validators import (
     AppointmentStatus, BoundedEmail, Email, FutureDate, Hour, IsoDate, Message,
     Money, Name, Notes, NotNull, PersonName, Phone, Place, Title,
     MAX_EXPIRY, MAX_PIN, MAX_TITLE, ExpiryUnit, Slug,
+    MAX_SESSION_TOKEN, ChatMessage,
 )
 
 
@@ -315,10 +316,10 @@ class BookingOut(BookingBase):
 
 
 class ChatRequest(BaseModel):
-    session_id: str
-    message: str
-    phone: str = ""
-    name: str = ""
+    session_id: str = Field(max_length=MAX_SESSION_TOKEN)
+    message: ChatMessage
+    phone: Phone = ""
+    name: PersonName = ""
 
 
 class ChatResponse(BaseModel):

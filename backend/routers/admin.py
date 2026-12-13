@@ -83,6 +83,7 @@ from backend.schemas import (
 )
 from backend.services.agenda_rules import check_new_date
 from backend.services.automation_preview import preview_trigger
+from backend.services.chat_session import issue_token
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
@@ -121,6 +122,8 @@ from backend.services.whatsapp import send_whatsapp_text
 from backend.services.site_content import photo_url, site_content_out
 
 logger = logging.getLogger(__name__)
+AI_TEST_SESSION = "admin_test_sandbox"
+
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
@@ -1279,9 +1282,14 @@ def draft_conversation_reply(
     return {"draft": generate_draft_reply(db, conv)}
 
 
+@router.get("/ai-test/session")
+def ai_test_session(_: str = Depends(verify_admin_token)):
+    return {"session_id": issue_token(AI_TEST_SESSION)}
+
+
 @router.post("/ai-test/reset")
 def reset_ai_test_sandbox(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    conv = db.query(Conversation).filter(Conversation.session_key == "web:admin_test_sandbox").first()
+    conv = db.query(Conversation).filter(Conversation.session_key == f"web:{AI_TEST_SESSION}").first()
     if conv:
         db.delete(conv)
         db.commit()

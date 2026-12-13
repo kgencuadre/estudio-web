@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, ImagePlus, MessageCircle, Send, Sparkles, X } from 'lucide-react';
-import { apiFetch } from '../api';
+import { ApiError, apiFetch } from '../api';
 import { compressChatImage } from '../utils/chatImage';
+import { forgetChatSession, getChatSession } from '../utils/chatSession';
 
 interface Msg {
   id?: number;
@@ -22,13 +23,6 @@ function readSavedPhone(): string {
 
 export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = 'Asistente de Paquetes', statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.' }: { studioName: string; fullPage?: boolean; greeting?: string; buttonLabel?: string; statusLabel?: string; phoneLabel?: string; phonePlaceholder?: string; inputPlaceholder?: string; loadingLabel?: string; errorMessage?: string; sendLabel?: string; uploadTitle?: string; fullPageHint?: string }) {
   const [open, setOpen] = useState(fullPage);
-  const [sessionId] = useState(() => {
-    const existing = localStorage.getItem('studio_chat_session');
-    if (existing) return existing;
-    const created = `s_${Math.random().toString(36).slice(2, 10)}`;
-    localStorage.setItem('studio_chat_session', created);
-    return created;
-  });
   const [messages, setMessages] = useState<Msg[]>([
     {
       role: 'assistant',
@@ -46,11 +40,17 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
   const [loading, setLoading] = useState(false);
   const [sendingImage, setSendingImage] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const forgetIfExpired = (err: unknown) => {
+    if (err instanceof ApiError && err.status === 404) forgetChatSession();
+  };
   const refreshHistory = async () => {
     try {
+      const sessionId = await getChatSession();
       const history = await apiFetch<{ messages: Msg[] } | null>(`/api/chat/${sessionId}`);
       if (history?.messages) setMessages(history.messages);
-    } catch { /* el siguiente ciclo vuelve a intentarlo */ }
+    } catch (err) {
+      forgetIfExpired(err); // el siguiente ciclo vuelve a intentarlo
+    }
   };
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
     void refreshHistory();
     const timer = window.setInterval(() => void refreshHistory(), 3000);
     return () => window.clearInterval(timer);
-  }, [open, sessionId]);
+  }, [open]);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -82,12 +82,14 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     setLoading(true);
     try {
+      const sessionId = await getChatSession();
       await apiFetch<{ reply: string }>('/api/chat', {
         method: 'POST',
         body: JSON.stringify({ session_id: sessionId, message: text, phone }),
       });
       await refreshHistory();
-    } catch {
+    } catch (err) {
+      forgetIfExpired(err);
       setMessages((prev) => [
         ...prev,
         { role: 'assistant', content: errorMessage },
@@ -105,9 +107,11 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
       const form = new FormData();
       form.append('image', compressed);
       form.append('phone', phone);
+      const sessionId = await getChatSession();
       await apiFetch(`/api/chat/${sessionId}/image`, { method: 'POST', body: form });
       await refreshHistory();
     } catch (err) {
+      forgetIfExpired(err);
       window.alert(err instanceof Error ? err.message : 'No se pudo enviar la imagen.');
     } finally {
       setSendingImage(false);
@@ -183,6 +187,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
             <input
               type="text"
               value={input}
+              maxLength={4000}
               onChange={(e) => setInput(e.target.value)}
               aria-label="Escribe tu mensaje"
               placeholder={inputPlaceholder}

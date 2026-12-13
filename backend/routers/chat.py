@@ -8,14 +8,21 @@ from backend.services.agent import process_chat_message
 from backend.services.message_buffer import buffer_and_process_web
 from backend.services.rate_limit import check_rate_limit
 from backend.services.chat_media import save_chat_image
+from backend.services.chat_session import issue_token, session_key_for
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
+
+
+@router.post("/session")
+def create_chat_session(request: Request):
+    check_rate_limit(request, "web_chat_session", max_requests=10, window_seconds=60)
+    return {"session_id": issue_token()}
 
 
 @router.post("", response_model=ChatResponse)
 async def web_chat(payload: ChatRequest, request: Request):
     check_rate_limit(request, "web_chat", max_requests=30, window_seconds=60)
-    session_key = f"web:{payload.session_id.strip()}"
+    session_key = session_key_for(payload.session_id)
     reply, using_fallback = await buffer_and_process_web(
         session_key=session_key,
         user_message=payload.message.strip(),
@@ -34,10 +41,10 @@ async def web_chat_image(
     db: Session = Depends(get_db),
 ):
     check_rate_limit(request, "web_chat_image", max_requests=8, window_seconds=60)
+    session_key = session_key_for(session_id)
     image_url = await save_chat_image(image)
-    session_id = session_id.strip()
     reply, using_fallback = process_chat_message(
-        db, channel="web", session_key=f"web:{session_id}",
+        db, channel="web", session_key=session_key,
         user_message="El cliente compartió una imagen.", phone=phone.strip(),
         attachment_url=image_url, attachment_type="image/webp",
     )
@@ -45,7 +52,9 @@ async def web_chat_image(
 
 
 @router.get("/{session_id}", response_model=ConversationOut | None)
-def get_web_chat_history(session_id: str, db: Session = Depends(get_db)):
-    session_key = f"web:{session_id.strip()}"
+def get_web_chat_history(session_id: str, request: Request, db: Session = Depends(get_db)):
+    # La pantalla consulta cada 3 segundos; el margen admite varias pestañas.
+    check_rate_limit(request, "web_chat_history", max_requests=120, window_seconds=60)
+    session_key = session_key_for(session_id)
     conv = db.query(Conversation).filter(Conversation.session_key == session_key).first()
     return conv

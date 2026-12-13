@@ -996,10 +996,11 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
     setAiTestLoading(true);
     try {
       await runAction(async () => {
+        const { session_id } = await apiFetch<{ session_id: string }>('/api/admin/ai-test/session', {}, true);
         const [res, ac] = await Promise.all([
           apiFetch<{ reply: string; using_fallback: boolean }>('/api/chat', {
             method: 'POST',
-            body: JSON.stringify({ session_id: 'admin_test_sandbox', message: text }),
+            body: JSON.stringify({ session_id, message: text }),
           }),
           apiFetch<AIConfigData>('/api/admin/ai-config', {}, true),
         ]);

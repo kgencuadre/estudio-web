@@ -24,6 +24,7 @@ FIELD_LABELS = {
     "client_name": "Cliente",
     "assigned_to": "Asignado a",
     "slug": "Enlace",
+    "session_id": "Sesión",
     "access_pin": "PIN",
     "expires_value": "Caducidad",
     "expires_unit": "Unidad de caducidad",
