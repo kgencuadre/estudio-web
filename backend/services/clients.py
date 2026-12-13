@@ -1,8 +1,39 @@
 """Reglas de clientes que necesitan mirar la base."""
+from fastapi.responses import JSONResponse
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.errors import field_error
 from backend.models import Client, Package
+
+
+# Los últimos 8 dígitos identifican un teléfono aunque cambie el prefijo o el formato.
+PHONE_KEY_DIGITS = 8
+
+
+def phone_key(phone: str) -> str:
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    return digits[-PHONE_KEY_DIGITS:] if len(digits) >= PHONE_KEY_DIGITS else ""
+
+
+def find_existing_client(db: Session, phone: str, email: str = "") -> Client | None:
+    """El cliente más antiguo con ese teléfono o ese correo, escritos como sea."""
+    key = phone_key(phone)
+    if key:
+        for client in db.query(Client).filter(Client.phone != "").order_by(Client.id):
+            if phone_key(client.phone) == key:
+                return client
+    mail = (email or "").strip().lower()
+    if not mail:
+        return None
+    return db.query(Client).filter(func.lower(Client.email) == mail).order_by(Client.id).first()
+
+
+def duplicate_response(existing: Client) -> JSONResponse:
+    return JSONResponse(status_code=409, content={
+        "detail": f"Ya existe el cliente «{existing.name}» con ese teléfono o correo.",
+        "existing_client_id": existing.id,
+    })
 
 
 def find_package(db: Session, package_id: int | None) -> Package | None:

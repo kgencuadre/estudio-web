@@ -525,6 +525,24 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
     setShowClientModal(true);
   };
 
+  // Si ya hay alguien con ese teléfono o correo: abrir su ficha, o crear otra si se pide.
+  const createClient = async (payload: object): Promise<Client | null> => {
+    const send = (body: object) =>
+      apiFetch<Client>('/api/admin/clients', { method: 'POST', body: JSON.stringify(body) }, true);
+    try {
+      await send(payload);
+      return null;
+    } catch (err) {
+      if (!(err instanceof ApiError) || !err.data.existing_client_id) throw err;
+      if (confirm(`${err.message}\n\n¿Abrir su ficha?`)) {
+        return clients.find((c) => c.id === err.data.existing_client_id) ?? null;
+      }
+      if (!confirm('¿Crear otro cliente de todos modos?')) throw err;
+      await send({ ...payload, allow_duplicate: true });
+      return null;
+    }
+  };
+
   const handleSaveClient = async (e: React.FormEvent) => {
     e.preventDefault();
     const pkg = packages.find((p) => String(p.id) === clientForm.package_id);
@@ -545,12 +563,17 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
       if (editingClientId) {
         await apiFetch(`/api/admin/clients/${editingClientId}`, { method: 'PATCH', body: JSON.stringify(payload) }, true);
       } else {
-        await apiFetch('/api/admin/clients', { method: 'POST', body: JSON.stringify(payload) }, true);
+        const existing = await createClient(payload);
+        if (existing) {
+          openEditClient(existing);
+          return;
+        }
       }
       setShowClientModal(false);
       setEditingClientId(null);
       await Promise.all([refreshClients(), refreshDashboard()]);
-    }, editingClientId ? 'Cliente actualizado' : 'Cliente creado');
+      showToast('success', editingClientId ? 'Cliente actualizado' : 'Cliente creado');
+    });
   };
 
   const handleDeleteClient = async (id: number) => {

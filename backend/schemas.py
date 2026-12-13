@@ -208,6 +208,7 @@ class ClientCreate(ClientBase):
     amount_paid: Money = 0.0
     session_date: IsoDate = ""
     allow_credit: bool = False
+    allow_duplicate: bool = False
 
 
 class ClientUpdate(BaseModel):

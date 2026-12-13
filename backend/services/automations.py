@@ -16,6 +16,7 @@ from backend.models import (
     MessageContentSettings,
     Package,
 )
+from backend.services.clients import find_existing_client
 from backend.services.agenda import find_appointment_conflict
 from backend.services.galleries import compute_expires_at
 from backend.services.mailer import get_or_create_email_config, send_email_smtp
@@ -443,7 +444,7 @@ def execute_trigger(
                 # Avoid duplicate client if same phone already exists
                 existing = None
                 if phone:
-                    existing = db.query(Client).filter(Client.phone == phone).first()
+                    existing = find_existing_client(db, phone)
 
                 if existing and from_chat:
                     created_client = existing if verified else None

@@ -1,7 +1,7 @@
 const TOKEN_KEY = 'studio_admin_token';
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly data: Record<string, unknown> = {}) {
     super(message);
     this.name = 'ApiError';
   }
@@ -37,13 +37,14 @@ export async function apiFetch<T>(
   const resp = await fetch(url, { ...options, headers });
   if (!resp.ok) {
     let detail = `Error ${resp.status}`;
+    let data: Record<string, unknown> = {};
     try {
-      const data = await resp.json();
-      detail = data.detail || detail;
+      data = await resp.json();
+      detail = typeof data.detail === 'string' ? data.detail : detail;
     } catch {
       // ignore
     }
-    throw new ApiError(detail, resp.status);
+    throw new ApiError(detail, resp.status, data);
   }
   return resp.json();
 }

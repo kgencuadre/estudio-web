@@ -82,7 +82,9 @@ from backend.schemas import (
     ProcessStep,
 )
 from backend.services.agenda_rules import check_new_date
-from backend.services.clients import check_payment, find_package
+from backend.services.clients import (
+    check_payment, duplicate_response, find_existing_client, find_package,
+)
 from backend.validators import BookingStatus
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
@@ -555,6 +557,9 @@ def list_clients(db: Session = Depends(get_db), _: str = Depends(verify_admin_to
 def create_client(payload: ClientCreate, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     package = find_package(db, payload.package_id)
     check_payment(payload.model_dump())
+    existing = find_existing_client(db, payload.phone, payload.email)
+    if existing and not payload.allow_duplicate:
+        return duplicate_response(existing)
     pkg_name = payload.package_name or (package.name if package else "")
 
     client = Client(
@@ -905,6 +910,15 @@ def convert_booking_to_client(
         existing = db.query(Client).filter(Client.id == booking.client_id).first()
         if existing:
             return _client_to_out(existing)
+
+    # La misma persona con otra solicitud: se enlaza a su ficha, sin crear otra.
+    known = find_existing_client(db, booking.phone, booking.email)
+    if known:
+        booking.client_id = known.id
+        booking.status = "confirmado"
+        db.commit()
+        db.refresh(known)
+        return _client_to_out(known)
 
     pkg_price = 0.0
     if booking.package_id:
