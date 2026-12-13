@@ -31,6 +31,19 @@ def get_or_create_email_config(db: Session) -> EmailConfig:
     return cfg
 
 
+def draft_email_config(db: Session, *, sender_name: str, sender_email: str, smtp_port: int, app_password: str) -> EmailConfig:
+    """Copia suelta de la configuración guardada con lo escrito en pantalla encima."""
+    saved = get_or_create_email_config(db)
+    values = {column.name: getattr(saved, column.name) for column in EmailConfig.__table__.columns}
+    values.update(
+        sender_name=sender_name,
+        sender_email=sender_email,
+        smtp_port=smtp_port,
+        app_password=app_password.strip().replace(" ", "") or saved.app_password,
+    )
+    return EmailConfig(**values)
+
+
 def send_email_smtp(
     db: Session,
     *,
@@ -41,9 +54,11 @@ def send_email_smtp(
     client_id: int | None = None,
     template_used: str = "custom",
     log_body: str | None = None,
+    cfg: EmailConfig | None = None,
 ) -> EmailLog:
     """`log_body` es lo que queda en el historial cuando el mensaje lleva algo secreto."""
-    cfg = get_or_create_email_config(db)
+    # `cfg` permite probar un borrador que no está en la sesión y por eso no se guarda.
+    cfg = cfg or get_or_create_email_config(db)
     recipient = to_email.strip()
 
     if not cfg.sender_email.strip() or (not cfg.app_password.strip() and not cfg.gmail_refresh_token):

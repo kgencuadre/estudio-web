@@ -138,13 +138,13 @@ export function AiTrainingTab({
               <p className="text-xs font-semibold text-zinc-200">
                 Proveedores de IA y Prioridad (Failover automático)
               </p>
-              <p className="text-[11px] text-zinc-400">
+              <p className="text-xs text-zinc-400">
                 Si la API #1 se queda sin créditos, tokens o falla, pasa automáticamente a la #2, #3 o #4.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {aiCfg.last_provider_used && (
-                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 uppercase">
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 uppercase">
                   Último: {aiCfg.last_provider_used}
                 </span>
               )}
@@ -152,7 +152,7 @@ export function AiTrainingTab({
                 type="button"
                 disabled={checkingStatus || applyingAi}
                 onClick={onRefreshStatus}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3 w-3 ${checkingStatus ? 'animate-spin' : ''}`} />
                 {checkingStatus ? 'Analizando...' : 'Analizar Modelos y Cuotas'}
@@ -161,7 +161,7 @@ export function AiTrainingTab({
                 type="button"
                 disabled={applyingAi || checkingStatus}
                 onClick={onApplyAiProviders}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                className="min-h-11 inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
               >
                 <Check className="h-3 w-3" />
                 {applyingAi ? 'Aplicando...' : 'Aplicar'}
@@ -247,23 +247,23 @@ export function AiTrainingTab({
 
               return (
                 <details key={prov} className="group rounded-xl border border-zinc-800 bg-zinc-900/70 p-3">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-white">
+                  <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-xs font-semibold text-white">
                     <span className="text-amber-400">#{idx + 1}</span>
                     <span>{info.title}</span>
                     <span className={`h-2 w-2 rounded-full ${live?.status === 'available' ? 'bg-emerald-400' : live?.status === 'no_key' || !live ? 'bg-zinc-600' : 'bg-red-400'}`} />
-                    <span className={`text-[10px] font-normal ${info.hasKey ? 'text-emerald-400' : 'text-zinc-500'}`}>{info.hasKey ? `Activa (${info.preview})` : 'Sin clave'}</span>
+                    <span className={`text-xs font-normal ${info.hasKey ? 'text-emerald-400' : 'text-zinc-500'}`}>{info.hasKey ? `Activa (${info.preview})` : 'Sin clave'}</span>
                     <span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span>
                   </summary>
                   <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="w-6 text-center text-xs font-bold text-amber-400">#{idx + 1}</span>
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex gap-1">
                       <button
                         type="button"
                         disabled={idx === 0}
                         onClick={() => move(-1)}
-                        className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
                         title="Subir prioridad"
+                        aria-label={`Subir prioridad de ${info.title}`}
                       >
                         <ArrowUp className="h-3 w-3" />
                       </button>
@@ -271,33 +271,13 @@ export function AiTrainingTab({
                         type="button"
                         disabled={idx === arr.length - 1}
                         onClick={() => move(1)}
-                        className="rounded p-0.5 text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
+                        className="flex min-h-11 min-w-11 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-30"
                         title="Bajar prioridad"
+                        aria-label={`Bajar prioridad de ${info.title}`}
                       >
                         <ArrowDown className="h-3 w-3" />
                       </button>
                     </div>
-                    <div className="min-w-[130px]">
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-semibold text-white">{info.title}</p>
-                        {live && (
-                          <span
-                            className={`h-2 w-2 rounded-full ${
-                              live.status === 'available'
-                                ? 'bg-emerald-400'
-                                : live.status === 'no_key'
-                                ? 'bg-zinc-600'
-                                : 'bg-red-400'
-                            }`}
-                            title={live.note}
-                          />
-                        )}
-                      </div>
-                      <p className={`text-[10px] ${info.hasKey ? 'text-emerald-400' : 'text-zinc-500'}`}>
-                        {info.hasKey ? `Activa (${info.preview})` : 'Sin clave'}
-                      </p>
-                    </div>
-
                     <select
                       value={selectedModel}
                       onChange={(e) => {
@@ -307,6 +287,7 @@ export function AiTrainingTab({
                       }}
                       className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-amber-300 focus:border-amber-400 focus:outline-none"
                       title="Elegir modelo"
+                      aria-label={`Modelo de ${info.title}`}
                     >
                       {[...new Set([...(prov === 'openrouter' ? ['openrouter/free'] : []), ...availableModels])].map((m) => (
                         <option key={m} value={m}>
@@ -320,13 +301,14 @@ export function AiTrainingTab({
                       autoComplete="off"
                       value={draftKey}
                       onChange={(e) => setApiKeysDraft((prev) => ({ ...prev, [prov]: e.target.value }))}
+                      aria-label={`Clave de ${info.title}`}
                       placeholder={info.hasKey ? 'Dejar vacío para mantener clave...' : info.placeholder}
                       className="flex-1 min-w-[160px] rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white focus:border-amber-400 focus:outline-none"
                     />
                   </div>
 
                   {live && info.hasKey && (
-                    <div className="grid grid-cols-1 gap-2 border-t border-zinc-800/70 pt-2 text-[11px] sm:grid-cols-4">
+                    <div className="grid grid-cols-1 gap-2 border-t border-zinc-800/70 pt-2 text-xs sm:grid-cols-4">
                       <div className="rounded-lg bg-zinc-950 px-2.5 py-1.5">
                         <span className="text-zinc-500">Estado / Cuota</span>
                         <p
@@ -390,16 +372,17 @@ export function AiTrainingTab({
 
         {AI_SECTION_FIELDS.map((f) => (
           <details key={f.key} className="group rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-            <summary className="flex cursor-pointer list-none items-start gap-2"><span><span className="block text-xs font-semibold text-zinc-300">{f.label}</span><span className="mt-0.5 block text-[11px] text-zinc-500">{f.help}</span></span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
+            <summary className="min-h-11 flex cursor-pointer list-none items-start gap-2"><span><span className="block text-xs font-semibold text-zinc-300">{f.label}</span><span className="mt-0.5 block text-xs text-zinc-500">{f.help}</span></span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
             <div className="mt-3">
             <textarea
+              aria-label={f.label}
               rows={f.rows}
               value={aiCfg[f.key]}
               onChange={(e) => setAiCfg({ ...aiCfg, [f.key]: e.target.value })}
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
             />
             {f.key === 'examples' && (
-              <p className="mt-1.5 text-[11px] text-zinc-400">
+              <p className="mt-1.5 text-xs text-zinc-400">
                 {aiCfg.conversation_files.length > 0
                   ? `Conversaciones reales cargadas desde conocimiento/conversaciones/: ${aiCfg.conversation_files.join(', ')}`
                   : 'No hay conversaciones en conocimiento/conversaciones/ (opcional; ver conocimiento/LEEME.md).'}
@@ -411,14 +394,14 @@ export function AiTrainingTab({
 
         <button
           type="submit"
-          className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
+          className="min-h-11 rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
         >
           Guardar Entrenamiento
         </button>
       </form>
 
       <details className="group self-start rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 lg:sticky lg:top-24">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2"><span className="text-base font-bold text-white">Probar IA en vivo</span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
+        <summary className="min-h-11 flex cursor-pointer list-none items-center justify-between gap-2"><span className="text-base font-bold text-white">Probar IA en vivo</span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
         <div className="mt-3 flex h-[500px] flex-col">
         <div className="flex items-center justify-between gap-2">
           <h3 className="sr-only">Probar IA en vivo</h3>
@@ -426,13 +409,13 @@ export function AiTrainingTab({
             type="button"
             onClick={onResetAiTest}
             title="Reiniciar conversación de prueba"
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
+            className="min-h-11 inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
           >
             <RotateCcw className="h-3 w-3" /> Reiniciar
           </button>
         </div>
         <p className="mt-1 text-xs text-zinc-400">
-          Guarda tus cambios y escribe aquí para comprobar cómo responde tu agente.
+          Responde con lo que ves escrito en los textos, aunque no lo hayas guardado. Si agenda algo, queda como pendiente.
         </p>
 
         <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto rounded-xl bg-zinc-950 p-3 text-xs">
@@ -449,7 +432,7 @@ export function AiTrainingTab({
                   {m.content}
                 </span>
                 {m.fallback && (
-                  <p className="mt-1 text-[10px] text-amber-400">
+                  <p className="mt-1 text-xs text-amber-400">
                     ⚠ Modo respaldo (agrega tu GEMINI_API_KEY arriba)
                   </p>
                 )}
@@ -464,12 +447,14 @@ export function AiTrainingTab({
             value={aiTestMsg}
             onChange={(e) => setAiTestMsg(e.target.value)}
             placeholder="Escribe un mensaje de prueba..."
-            className="flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+            aria-label="Mensaje de prueba"
+            className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
           />
           <button
             type="submit"
+            aria-label="Enviar mensaje de prueba"
             disabled={aiTestLoading}
-            className="rounded-xl bg-amber-400 px-3.5 py-2 text-zinc-950 transition hover:bg-amber-300 disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-amber-400 px-3.5 py-2 text-zinc-950 transition hover:bg-amber-300 disabled:opacity-50"
           >
             <Send className="h-4 w-4" />
           </button>

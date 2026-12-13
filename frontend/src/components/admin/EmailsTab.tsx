@@ -9,7 +9,7 @@ interface EmailsTabProps {
   emailLogs: EmailLog[];
   messageSettings: MessageContentSettingsData;
   onSaveEmailConfig: (appPassword: string) => Promise<void>;
-  onTestEmail: () => Promise<void>;
+  onTestEmail: (appPassword: string) => Promise<void>;
   onConnectGmail: () => Promise<void>;
   onDisconnectGmail: () => Promise<void>;
   onSendEmail: (payload: {
@@ -131,7 +131,7 @@ export function EmailsTab({
         <button
           type="button"
           onClick={() => setConfigOpen((v) => !v)}
-          className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
+          className="min-h-11 flex w-full flex-wrap items-center justify-between gap-3 p-4 text-left"
         >
           <div className="flex items-center gap-2.5">
             <Settings2 className={`h-5 w-5 ${isConfigured ? 'text-emerald-400' : 'text-amber-400'}`} />
@@ -161,8 +161,9 @@ export function EmailsTab({
           <form onSubmit={handleSaveCfg} className="space-y-4 border-t border-zinc-800 p-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Nombre remitente</label>
+                <label htmlFor="mail-name" className="mb-1 block text-xs text-zinc-400">Nombre remitente</label>
                 <input
+                  id="mail-name"
                   type="text"
                   value={emailCfg.sender_name}
                   onChange={(e) => setEmailCfg({ ...emailCfg, sender_name: e.target.value })}
@@ -171,8 +172,9 @@ export function EmailsTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Correo Gmail remitente</label>
+                <label htmlFor="mail-sender" className="mb-1 block text-xs text-zinc-400">Correo Gmail remitente</label>
                 <input
+                  id="mail-sender"
                   type="email"
                   required
                   value={emailCfg.sender_email}
@@ -182,8 +184,9 @@ export function EmailsTab({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">Contraseña de aplicación Gmail</label>
+                <label htmlFor="mail-pass" className="mb-1 block text-xs text-zinc-400">Contraseña de aplicación Gmail</label>
                 <input
+                  id="mail-pass"
                   type="password"
                   autoComplete="off"
                   value={appPassword}
@@ -203,26 +206,26 @@ export function EmailsTab({
                   <option value={587}>587 · STARTTLS</option>
                   <option value={465}>465 · SSL/TLS</option>
                 </select>
-                <p className="mt-1 text-[10px] text-zinc-500">Gmail admite ambos; cambia a 465 si 587 se cierra.</p>
+                <p className="mt-1 text-xs text-zinc-500">Gmail admite ambos; cambia a 465 si 587 se cierra.</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
               <div>
                 <p className="text-xs font-semibold text-zinc-200">Envío autenticado con Google</p>
-                <p className="mt-1 text-[11px] text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-500">
                   Autoriza Gmail para que Google envíe los mensajes. Requiere el Client ID configurado en Google Drive.
                 </p>
                 {emailCfg.gmail_connected && (
-                  <p className="mt-1 text-[11px] text-emerald-400">Conectado: {emailCfg.gmail_connected_email}</p>
+                  <p className="mt-1 text-xs text-emerald-400">Conectado: {emailCfg.gmail_connected_email}</p>
                 )}
               </div>
               {emailCfg.gmail_connected ? (
-                <button type="button" onClick={onDisconnectGmail} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800">
+                <button type="button" onClick={onDisconnectGmail} className="min-h-11 rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-300 hover:bg-zinc-800">
                   Desconectar
                 </button>
               ) : (
-                <button type="button" onClick={onConnectGmail} className="rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400">
+                <button type="button" onClick={onConnectGmail} className="min-h-11 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400">
                   Conectar Gmail con Google
                 </button>
               )}
@@ -241,29 +244,29 @@ export function EmailsTab({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] text-zinc-400">
-                Cómo obtenerla: Cuenta Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones.
+              <p className="text-xs text-zinc-400">
+                Cómo obtenerla: Cuenta Google → Seguridad → Verificación en 2 pasos → Contraseñas de aplicaciones. «Probar sin guardar» envía un correo a tu dirección con lo escrito arriba.
               </p>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={testing || !isConfigured}
+                  disabled={testing || !emailCfg.sender_email || !(appPassword || emailCfg.has_app_password || emailCfg.gmail_connected)}
                   onClick={async () => {
                     setTesting(true);
                     try {
-                      await onTestEmail();
+                      await onTestEmail(appPassword);
                     } finally {
                       setTesting(false);
                     }
                   }}
-                  className="rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+                  className="min-h-11 rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
                 >
-                  {testing ? 'Probando...' : 'Enviar Correo de Prueba'}
+                  {testing ? 'Probando...' : 'Probar sin guardar'}
                 </button>
                 <button
                   type="submit"
                   disabled={savingCfg}
-                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+                  className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
                 >
                   {savingCfg ? 'Guardando...' : 'Guardar Configuración'}
                 </button>
@@ -277,7 +280,7 @@ export function EmailsTab({
       {/* Composer + History */}
       <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-3">
         <details className="group self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 md:col-span-2">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-base font-bold text-white">
+          <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-base font-bold text-white">
             <Mail className="h-4 w-4 text-amber-400" /> Redactar Correo
             <span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span>
           </summary>
@@ -292,7 +295,7 @@ export function EmailsTab({
                   key={tpl.id}
                   type="button"
                   onClick={() => applyTemplate(tpl.id)}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  className={`min-h-11 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                     templateUsed === tpl.id
                       ? 'bg-amber-400 text-zinc-950'
                       : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
@@ -306,6 +309,7 @@ export function EmailsTab({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <select
+              aria-label="Cliente guardado"
               value={selectedClientId}
               onChange={(e) => handleSelectClient(e.target.value)}
               className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
@@ -320,6 +324,7 @@ export function EmailsTab({
             <input
               required
               type="email"
+              aria-label="Correo destino"
               value={toEmail}
               onChange={(e) => setToEmail(e.target.value)}
               placeholder="Correo destino *"
@@ -327,6 +332,7 @@ export function EmailsTab({
             />
             <input
               type="text"
+              aria-label="Nombre del cliente"
               value={toName}
               onChange={(e) => setToName(e.target.value)}
               placeholder="Nombre del cliente"
@@ -337,7 +343,8 @@ export function EmailsTab({
           <input
             required
             type="text"
-            value={subject}
+            aria-label="Asunto del correo"
+              value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Asunto del correo *"
             className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white"
@@ -346,20 +353,21 @@ export function EmailsTab({
           <textarea
             required
             rows={10}
-            value={body}
+            aria-label="Mensaje del correo"
+              value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Escribe tu mensaje, o elige una plantilla arriba..."
             className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-white leading-relaxed"
           />
 
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500">
+            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
               <FileText className="h-3.5 w-3.5" /> Se enviará desde {emailCfg.sender_email || 'tu Gmail configurado'}
             </span>
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
+              className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
               <Send className="h-4 w-4" /> {sending ? 'Enviando...' : 'Enviar Correo'}
             </button>
@@ -369,7 +377,7 @@ export function EmailsTab({
 
         {/* Sent History */}
         <details className="group self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-white">
+          <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-white">
             <Sparkles className="h-4 w-4 text-amber-400" /> Historial de Envíos
             <span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span>
           </summary>
@@ -383,7 +391,7 @@ export function EmailsTab({
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate font-semibold text-white">{log.recipient_name || log.recipient_email}</span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
                         log.status === 'sent' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
                       }`}
                     >
@@ -392,10 +400,10 @@ export function EmailsTab({
                     </span>
                   </div>
                   <p className="mt-1 truncate text-zinc-300">{log.subject}</p>
-                  <p className="mt-1 text-[10px] text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-500">
                     {log.recipient_email} • {new Date(log.created_at).toLocaleString('es-CL')}
                   </p>
-                  {log.error_message && <p className="mt-1 text-[10px] text-red-400">{log.error_message}</p>}
+                  {log.error_message && <p className="mt-1 text-xs text-red-400">{log.error_message}</p>}
                 </div>
               ))}
             </div>

@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -91,6 +92,11 @@ def _format_packages_context(db: Session) -> str:
     for p in packages:
         lines.append(f"- {p.name} ({money(p.price)}): {p.description}. Incluye: {p.deliverables}")
     return "\n".join(lines)
+
+
+def _with_draft(ai_cfg: AIConfig, draft: dict[str, str]) -> SimpleNamespace:
+    """Textos de entrenamiento sin guardar, solo para armar las instrucciones de una prueba."""
+    return SimpleNamespace(**{field: draft.get(field, getattr(ai_cfg, field)) for field in AI_SECTIONS})
 
 
 def build_system_instruction(
@@ -423,6 +429,7 @@ def process_chat_message(
     external_id: str = "",
     attachment_url: str = "",
     attachment_type: str = "",
+    draft_instructions: dict[str, str] | None = None,
 ) -> tuple[str, bool]:
     """Process an incoming chat message (Web or WhatsApp), persist history, and reply."""
     if external_id:
@@ -508,7 +515,8 @@ def process_chat_message(
 
     ai_cfg = get_or_create_ai_config(db)
     stage = conv.stage or "SALUDO"
-    system_instruction = build_system_instruction(db, ai_cfg, channel, client_name, stage=stage)
+    prompt_cfg = _with_draft(ai_cfg, draft_instructions) if draft_instructions else ai_cfg
+    system_instruction = build_system_instruction(db, prompt_cfg, channel, client_name, stage=stage)
 
     reply_text = _generate_with_failover(db, ai_cfg, system_instruction, history, conv=conv, use_tools=True, stage=stage)
     using_fallback = False

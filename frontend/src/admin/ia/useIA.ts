@@ -123,15 +123,15 @@ export function useIA(datos: Datos, avisos: Avisos) {
     setAiTestLoading(true);
     try {
       await runAction(async () => {
-        const { session_id } = await apiFetch<{ session_id: string }>('/api/admin/ai-test/session', {}, true);
-        const [res, ac] = await Promise.all([
-          apiFetch<{ reply: string; using_fallback: boolean }>('/api/chat', {
-            method: 'POST',
-            body: JSON.stringify({ session_id, message: text }),
-          }),
-          apiFetch<AIConfigData>('/api/admin/ai-config', {}, true),
-        ]);
-        setAiCfg(ac);
+        const draft = Object.fromEntries(AI_SECTION_FIELDS.map(({ key }) => [key, aiCfg[key]]));
+        const res = await apiFetch<{ reply: string; using_fallback: boolean }>(
+          '/api/admin/ai-test/message',
+          { method: 'POST', body: JSON.stringify({ message: text, draft }) },
+          true
+        );
+        // Solo estado y último proveedor: lo que se está escribiendo no se pisa.
+        const ac = await apiFetch<AIConfigData>('/api/admin/ai-config', {}, true);
+        setAiCfg({ ...aiCfg, last_provider_used: ac.last_provider_used, last_error: ac.last_error });
         if (ac.cached_status) setProviderStatus(ac.cached_status);
         setAiTestLog((prev) => [...prev, { role: 'assistant', content: res.reply, fallback: res.using_fallback }]);
         await Promise.all([refreshConversations(), refreshDashboard()]);

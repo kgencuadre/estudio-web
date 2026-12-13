@@ -41,6 +41,8 @@ from backend.models import (
 )
 from backend.routers.public import _photo_to_out
 from backend.schemas import (
+    AiTestMessage,
+    EmailTestDraft,
     AdminLoginRequest,
     PasswordChangeRequest,
     AdminReplyRequest,
@@ -90,7 +92,7 @@ from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
 from backend.validators import BookingStatus, Currency, HexColor, SiteTheme, TimeZoneName, TimesList, WeekdaysList, DatesList, slug_text
-from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
+from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files, process_chat_message
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
 from backend.services.auth import make_admin_token, make_oauth_state, verify_admin_token, verify_oauth_state
@@ -116,7 +118,7 @@ from backend.services.galleries import (
 )
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
 from backend.services.instagram import send_instagram_text
-from backend.services.mailer import get_or_create_email_config, send_email_smtp
+from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, DEFAULT_EMAIL_TEMPLATES, DEFAULT_AI_FALLBACKS
 from backend.services.chat_media import save_chat_image
 from backend.services.upload_safety import check_upload
@@ -1320,6 +1322,22 @@ def reset_ai_test_sandbox(db: Session = Depends(get_db), _: str = Depends(verify
     return {"reset": True}
 
 
+@router.post("/ai-test/message")
+def ai_test_message(
+    payload: AiTestMessage,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    reply, using_fallback = process_chat_message(
+        db,
+        channel="web",
+        session_key=f"web:{AI_TEST_SESSION}",
+        user_message=payload.message.strip(),
+        draft_instructions=payload.draft,
+    )
+    return {"reply": reply, "using_fallback": using_fallback}
+
+
 # --- APPOINTMENTS (AGENDA INTERNA) ---
 @router.get("/appointments", response_model=list[AppointmentOut])
 def list_appointments(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
@@ -1858,10 +1876,14 @@ def send_admin_email(
 
 
 @router.post("/emails/test", response_model=EmailLogOut)
-def send_test_email(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    cfg = get_or_create_email_config(db)
+def send_test_email(
+    draft: EmailTestDraft | None = None,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    cfg = draft_email_config(db, **draft.model_dump()) if draft else get_or_create_email_config(db)
     if not cfg.sender_email.strip():
-        raise HTTPException(status_code=400, detail="Primero guarda tu correo remitente")
+        raise HTTPException(status_code=400, detail="Primero escribe tu correo remitente")
     try:
         return send_email_smtp(
             db,
@@ -1873,6 +1895,7 @@ def send_test_email(db: Session = Depends(get_db), _: str = Depends(verify_admin
                 "Ya puedes enviar enlaces de galerías, seguimientos y políticas de servicio."
             ),
             template_used="test",
+            cfg=cfg,
         )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))

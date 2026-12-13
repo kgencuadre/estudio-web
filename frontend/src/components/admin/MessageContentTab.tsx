@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { usePublicStudio } from '../usePublicStudio';
+import { TemplatePreview } from './mensajes/TemplatePreview';
 import { Check, Mail, MessageSquareText, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
 import type { MessageContentSettingsData } from '../../types';
 
@@ -22,6 +24,7 @@ const BUILT_IN_TEMPLATES = new Set(['appointment_confirmation', 'appointment_pen
 
 export function MessageContentTab({ settings, setSettings, onSave, saving, saved }: Props) {
   const templates = Object.entries(settings.email_templates);
+  const studioName = usePublicStudio()?.studio_name ?? 'Tu estudio';
   const [newTemplateLabel, setNewTemplateLabel] = useState('');
   const [newTemplateSubject, setNewTemplateSubject] = useState('');
   const [newTemplateBody, setNewTemplateBody] = useState('');
@@ -41,11 +44,11 @@ export function MessageContentTab({ settings, setSettings, onSave, saving, saved
   return <div className="mx-auto max-w-5xl space-y-6">
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
       <div><h2 className="text-lg font-bold text-white">Mensajes y respuestas</h2><p className="mt-1 text-sm text-zinc-400">Edita los correos automáticos y cómo responde el asistente cuando no puede usar una API.</p></div>
-      <button type="button" disabled={saving} onClick={() => void onSave()} className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}</button>
+      <button type="button" disabled={saving} onClick={() => void onSave()} className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50"><Save className="h-4 w-4" />{saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}</button>
     </div>
 
     <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
-      <summary className="flex cursor-pointer list-none items-start gap-3"><span className="rounded-xl bg-amber-400/10 p-2 text-amber-300"><Mail className="h-5 w-5" /></span><div><h3 className="font-semibold text-white">Correos predeterminados</h3><p className="text-xs text-zinc-400">Estas plantillas se aplican al redactar y en las automatizaciones.</p></div><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
+      <summary className="min-h-11 flex cursor-pointer list-none items-start gap-3"><span className="rounded-xl bg-amber-400/10 p-2 text-amber-300"><Mail className="h-5 w-5" /></span><div><h3 className="font-semibold text-white">Correos predeterminados</h3><p className="text-xs text-zinc-400">Estas plantillas se aplican al redactar y en las automatizaciones.</p></div><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
       <div className="mt-4 space-y-4">
       <p className="text-xs text-zinc-500">Variables disponibles: {VARIABLES}</p>
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
@@ -54,14 +57,15 @@ export function MessageContentTab({ settings, setSettings, onSave, saving, saved
       </label>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {templates.map(([key, template]) => <details key={key} className="group rounded-xl border border-zinc-800 bg-zinc-950 p-4">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span className="truncate">{template.label}</span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
-          <div className="mt-3 space-y-2"><div className="flex items-center gap-2"><input value={template.label} onChange={(e) => updateTemplateLabel(key, e.target.value)} aria-label={`Nombre de plantilla: ${template.label}`} className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100" />{!BUILT_IN_TEMPLATES.has(key) && <button type="button" onClick={() => setSettings((current) => { const next = { ...current.email_templates }; delete next[key]; return { ...current, email_templates: next }; })} title="Eliminar plantilla" aria-label={`Eliminar plantilla ${template.label}`} className="rounded-lg p-2 text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300"><Trash2 className="h-4 w-4" /></button>}</div><p className="text-[11px] text-zinc-500">{TEMPLATE_HELP[key] || 'Plantilla editable para una automatización.'}</p>
+          <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-zinc-100"><span className="truncate">{template.label}</span><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
+          <div className="mt-3 space-y-2"><div className="flex items-center gap-2"><input value={template.label} onChange={(e) => updateTemplateLabel(key, e.target.value)} aria-label={`Nombre de plantilla: ${template.label}`} className="min-w-0 flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100" />{!BUILT_IN_TEMPLATES.has(key) && <button type="button" onClick={() => setSettings((current) => { const next = { ...current.email_templates }; delete next[key]; return { ...current, email_templates: next }; })} title="Eliminar plantilla" aria-label={`Eliminar plantilla ${template.label}`} className="min-h-11 rounded-lg p-2 text-zinc-500 hover:bg-rose-500/10 hover:text-rose-300"><Trash2 className="h-4 w-4" /></button>}</div><p className="text-xs text-zinc-500">{TEMPLATE_HELP[key] || 'Plantilla editable para una automatización.'}</p>
           <input value={template.subject} onChange={(e) => updateTemplate(key, 'subject', e.target.value)} aria-label={`Asunto: ${template.label}`} placeholder="Asunto del correo" className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" />
           <textarea rows={7} value={template.body} onChange={(e) => updateTemplate(key, 'body', e.target.value)} aria-label={`Mensaje: ${template.label}`} placeholder="Contenido del correo" className="w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm leading-relaxed text-white" />
+          <TemplatePreview subject={template.subject} body={template.body} studioName={studioName} />
           </div>
         </details>)}
       </div>
-      <details className="rounded-xl border border-zinc-800 bg-zinc-950 p-4"><summary className="cursor-pointer text-sm font-medium text-amber-300">Añadir una plantilla</summary><div className="mt-3 grid gap-2"><input value={newTemplateLabel} onChange={(e) => setNewTemplateLabel(e.target.value)} placeholder="Nombre, por ejemplo: Recordatorio de sesión" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><input value={newTemplateSubject} onChange={(e) => setNewTemplateSubject(e.target.value)} placeholder="Asunto (opcional)" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><textarea rows={3} value={newTemplateBody} onChange={(e) => setNewTemplateBody(e.target.value)} placeholder="Mensaje (opcional)" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><button type="button" disabled={!newTemplateLabel.trim()} onClick={addTemplate} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-zinc-800 px-3 text-sm text-zinc-100 disabled:opacity-40"><Plus className="h-4 w-4" />Crear plantilla</button></div></details>
+      <details className="rounded-xl border border-zinc-800 bg-zinc-950 p-4"><summary className="min-h-11 cursor-pointer text-sm font-medium text-amber-300">Añadir una plantilla</summary><div className="mt-3 grid gap-2"><input value={newTemplateLabel} onChange={(e) => setNewTemplateLabel(e.target.value)} placeholder="Nombre, por ejemplo: Recordatorio de sesión" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><input value={newTemplateSubject} onChange={(e) => setNewTemplateSubject(e.target.value)} placeholder="Asunto (opcional)" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><textarea rows={3} value={newTemplateBody} onChange={(e) => setNewTemplateBody(e.target.value)} placeholder="Mensaje (opcional)" className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white" /><button type="button" disabled={!newTemplateLabel.trim()} onClick={addTemplate} className="min-h-11 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-zinc-800 px-3 text-sm text-zinc-100 disabled:opacity-40"><Plus className="h-4 w-4" />Crear plantilla</button></div></details>
       </div>
     </details>
 
@@ -71,7 +75,7 @@ export function MessageContentTab({ settings, setSettings, onSave, saving, saved
     </section>
 
     <details className="group rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
-      <summary className="flex cursor-pointer list-none items-start gap-3"><span className="rounded-xl bg-emerald-400/10 p-2 text-emerald-300"><MessageSquareText className="h-5 w-5" /></span><div><h3 className="font-semibold text-white">IA sin API o cuando las API fallan</h3><p className="text-xs text-zinc-400">Respuestas de respaldo deterministas. La variable disponible es {'{studio_name}'}.</p></div><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
+      <summary className="min-h-11 flex cursor-pointer list-none items-start gap-3"><span className="rounded-xl bg-emerald-400/10 p-2 text-emerald-300"><MessageSquareText className="h-5 w-5" /></span><div><h3 className="font-semibold text-white">IA sin API o cuando las API fallan</h3><p className="text-xs text-zinc-400">Respuestas de respaldo deterministas. La variable disponible es {'{studio_name}'}.</p></div><span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span></summary>
       <div className="mt-4 space-y-4">
       <div className="grid grid-cols-1 gap-3">
         {([
@@ -83,6 +87,6 @@ export function MessageContentTab({ settings, setSettings, onSave, saving, saved
       </div>
     </details>
 
-    <div className="flex justify-end"><button type="button" disabled={saving} onClick={() => void onSave()} className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50">{saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}{saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}</button></div>
+    <div className="flex justify-end"><button type="button" disabled={saving} onClick={() => void onSave()} className="min-h-11 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:opacity-50">{saved ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}{saving ? 'Guardando…' : saved ? 'Guardado' : 'Guardar cambios'}</button></div>
   </div>;
 }

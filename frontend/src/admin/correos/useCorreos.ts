@@ -65,9 +65,11 @@ export function useCorreos(datos: Datos, avisos: Avisos) {
     } finally { setSavingMessageContent(false); }
   };
 
-  const handleTestEmail = async () => {
+  const handleTestEmail = async (appPassword: string) => {
     await runAction(async () => {
-      await apiFetch('/api/admin/emails/test', { method: 'POST' }, true);
+      const { sender_name, sender_email, smtp_port } = emailCfg;
+      const draft = { sender_name, sender_email, smtp_port, app_password: appPassword.trim() };
+      await apiFetch('/api/admin/emails/test', { method: 'POST', body: JSON.stringify(draft) }, true);
       setEmailLogs(await apiFetch<EmailLog[]>('/api/admin/emails/logs', {}, true));
     }, 'Correo de prueba enviado');
   };

@@ -1,6 +1,8 @@
 from datetime import datetime
 from typing import Annotated
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from backend.validators import (
@@ -554,6 +556,20 @@ class EmailConfigUpdate(BaseModel):
     app_password: str | None = None
     service_policies: str = ""
     enabled: bool = True
+
+
+class EmailTestDraft(BaseModel):
+    """Lo escrito en pantalla para probar el correo sin guardarlo. El servidor SMTP no se cambia."""
+
+    sender_name: str = ""
+    sender_email: str = ""
+    smtp_port: Literal[465, 587] = 587
+    app_password: str = ""
+
+
+class AiTestMessage(BaseModel):
+    message: str = Field(min_length=1, max_length=2000)
+    draft: dict[str, str] = Field(default_factory=dict)
 
 
 class MessageContentSettingsUpdate(BaseModel):
