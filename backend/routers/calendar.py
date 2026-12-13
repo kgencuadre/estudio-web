@@ -15,6 +15,7 @@ from backend.services.auth import verify_admin_token
 from backend.services.calendar_sync import sync_ics_feed, validate_feed_url
 
 router = APIRouter(tags=["calendar"])
+OWN_UID_DOMAIN = "kgencuadre.local"
 
 
 class CalendarFeedCreate(BaseModel):
@@ -90,7 +91,7 @@ def export_calendar_ics(token: str, db: Session = Depends(get_db)):
         except ValueError:
             continue
         end_local = start + timedelta(minutes=max(1, item.duration_minutes or 60))
-        uid = item.ics_uid or f"appointment-{item.id}@kgencuadre.local"
+        uid = item.ics_uid or f"appointment-{item.id}@{OWN_UID_DOMAIN}"
         lines.extend(["BEGIN:VEVENT", f"UID:{_esc(uid)}", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART;TZID={settings.CALENDAR_TIMEZONE}:{start.strftime('%Y%m%dT%H%M%S')}", f"DTEND;TZID={settings.CALENDAR_TIMEZONE}:{end_local.strftime('%Y%m%dT%H%M%S')}", f"SUMMARY:{_esc(item.title)}", f"DESCRIPTION:{_esc('Bloqueo personal' if item.is_personal else item.client_name)}", "END:VEVENT"])
     lines.append("END:VCALENDAR")
     return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "no-store"})
@@ -159,15 +160,16 @@ async def import_calendar_ics(file: UploadFile = File(...), db: Session = Depend
     count = 0
     for data in _parse_events(source):
         existing = db.query(Appointment).filter(Appointment.ics_uid == data["ics_uid"], Appointment.ics_uid != "").first() if data["ics_uid"] else None
-        if not existing and data["ics_uid"].startswith("appointment-") and data["ics_uid"].endswith("@kg.encuadre.local"):
+        if not existing and data["ics_uid"].startswith("appointment-") and data["ics_uid"].endswith(f"@{OWN_UID_DOMAIN}"):
             try:
                 own_id = int(data["ics_uid"].split("-", 1)[1].split("@", 1)[0])
                 existing = db.query(Appointment).filter(Appointment.id == own_id).first()
-                if existing:
-                    existing.ics_uid = data["ics_uid"]
             except ValueError:
                 pass
-        if existing:
+        if existing and existing.created_by != "ics":
+            # Cita del estudio: el calendario solo la mueve; no borra cliente, estado ni notas.
+            for key in ("date", "time", "duration_minutes"): setattr(existing, key, data[key])
+        elif existing:
             for key, value in data.items(): setattr(existing, key, value)
             existing.is_personal = True
             existing.status = "confirmada"

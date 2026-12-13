@@ -117,3 +117,22 @@ def test_export_needs_the_private_link(client, auth, monkeypatch):
     assert r"SUMMARY:Boda\; civil" in exported.text
     assert "DTEND;TZID=" in exported.text
     assert client.get("/calendar.ics/otro").status_code == 404
+
+
+def test_reimportar_la_agenda_propia_actualiza_la_cita_sin_duplicarla(client, auth, monkeypatch):
+    monkeypatch.setattr(settings, "CALENDAR_ICS_TOKEN", "llave-de-prueba")
+    ana = client.post("/api/admin/clients", json={"name": "Ana"}, headers=auth).json()
+    created = client.post("/api/admin/appointments", headers=auth, json={
+        "title": "Sesión Ana", "client_id": ana["id"], "date": "2027-05-10", "time": "10:00",
+        "location": "Estudio", "notes": "traer vestido", "status": "pendiente",
+    })
+    assert created.status_code == 200, created.text
+    exported = client.get("/calendar.ics/llave-de-prueba").text
+
+    moved = exported.replace("T100000", "T150000").replace("T110000", "T160000")
+    response = client.post("/api/admin/calendar/import", headers=auth,
+                           files={"file": ("agenda.ics", moved.encode(), "text/calendar")})
+
+    assert response.json() == {"imported": 1}, response.text
+    [saved] = appointments(client, auth)
+    assert saved == {**created.json(), "time": "15:00"}

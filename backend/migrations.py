@@ -38,9 +38,17 @@ def _historic_changes(conn: Connection) -> None:
             index.create(conn, checkfirst=True)
 
 
+def _ai_status_columns(conn: Connection) -> None:
+    present = {column["name"] for column in inspect(conn).get_columns("ai_config")}
+    for name in ("claude_ratelimit_json", "provider_status_json"):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE ai_config ADD COLUMN {name} TEXT DEFAULT '{{}}'"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
+    (2, "estado de los proveedores de IA", _ai_status_columns),
 )
 
 

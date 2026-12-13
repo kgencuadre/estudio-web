@@ -90,3 +90,13 @@ def test_lo_que_no_es_imagen_no_se_abre_en_el_navegador(client):
         assert response.headers["x-content-type-options"] == "nosniff"
     finally:
         old.unlink()
+
+
+def test_una_foto_de_camara_con_varias_imagenes_entra(client, auth, gallery):
+    buffer = BytesIO()
+    first, second = Image.new("RGB", (8, 8), "red"), Image.new("RGB", (8, 8), "blue")
+    first.save(buffer, "MPO", save_all=True, append_images=[second])
+
+    response = upload(client, auth, gallery, ("DSC0001.JPG", buffer.getvalue(), "image/jpeg"))
+
+    assert response.status_code == 200, response.text

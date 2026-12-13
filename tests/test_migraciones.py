@@ -85,3 +85,20 @@ def test_postgresql_migra_con_respaldo(postgres):
         assert conn.execute(text(f'SELECT COUNT(*) FROM "{backup}".packages')).scalar() == 1
     assert apply_migrations(postgres) is None
     postgres.dispose()
+
+
+def test_ai_config_antigua_recupera_todas_sus_columnas(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'ia.db'}")
+    with engine.begin() as conn:
+        conn.execute(text("CREATE TABLE ai_config (id INTEGER PRIMARY KEY)"))
+        # Base ya marcada con la versión 1, que no traía esas dos columnas.
+        conn.execute(text(
+            "CREATE TABLE schema_migrations"
+            " (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at VARCHAR(40) NOT NULL)"
+        ))
+        conn.execute(text("INSERT INTO schema_migrations VALUES (1, 'anterior', '2026-01-01')"))
+
+    apply_migrations(engine)
+
+    columns = {column["name"] for column in inspect(engine).get_columns("ai_config")}
+    assert {"claude_ratelimit_json", "provider_status_json"} <= columns

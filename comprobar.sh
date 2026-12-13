@@ -23,4 +23,8 @@ echo "== Tipos de la web"
 echo "== Compilación de la web (en una carpeta temporal: no toca frontend/dist)"
 (cd frontend && npm run build -- --outDir "$salida/web" --emptyOutDir)
 
+echo "== La web publicada (frontend/dist) es la del código actual"
+diff -rq "$salida/web" frontend/dist > /dev/null ||
+  { echo "frontend/dist está atrasada: ejecuta (cd frontend && npm run build) y confírmala"; exit 1; }
+
 echo "Todo en verde."

@@ -134,6 +134,7 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
             db,
             "booking_requested",
             {
+                "source": "web_form",
                 "booking_id": booking.id,
                 "name": booking.name,
                 "phone": booking.phone,

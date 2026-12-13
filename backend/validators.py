@@ -18,7 +18,8 @@ MAX_MESSAGE = 2000
 MAX_CHAT_MESSAGE = 4000
 MAX_SESSION_TOKEN = 200
 MAX_NOTES = 10_000  # las citas importadas de un calendario traen notas largas
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# El punto separa las partes del dominio sin ambigüedad: así no se puede forzar una búsqueda cuadrática.
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s.]+(\.[^@\s.]+)+$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _HOUR = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -86,7 +87,8 @@ Title = Annotated[str, Field(max_length=MAX_TITLE), AfterValidator(_not_blank)]
 ChatMessage = Annotated[str, Field(max_length=MAX_CHAT_MESSAGE), AfterValidator(_not_blank)]
 PersonName = Annotated[str, Field(max_length=MAX_NAME)]
 Phone = Annotated[str, Field(max_length=MAX_PHONE)]
-BoundedEmail = Annotated[Email, Field(max_length=MAX_EMAIL)]
+# El largo se comprueba antes que el formato.
+BoundedEmail = Annotated[str, Field(max_length=MAX_EMAIL), AfterValidator(_email)]
 Place = Annotated[str, Field(max_length=MAX_PLACE)]
 Message = Annotated[str, Field(max_length=MAX_MESSAGE)]
 Notes = Annotated[str, Field(max_length=MAX_NOTES)]

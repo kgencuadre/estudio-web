@@ -113,6 +113,8 @@ DEFAULT_INCOMING_MESSAGE_NODES = [
 ]
 
 
+UNVERIFIED_SOURCES = frozenset({"chat", "web_form"})
+
 def ensure_default_workflows(db: Session) -> None:
     workflows = db.query(AutomationWorkflow).all()
     existing_names = {w.name for w in workflows}
@@ -408,8 +410,8 @@ def execute_trigger(
         actions_done: list[str] = []
         created_client: Client | None = None
         run_status = "ok"
-        # Lo que pide el chat público no está comprobado: no pisa datos ni toca a terceros.
-        from_chat = context.get("source") == "chat"
+        # Lo que pide el público (chat o formulario web) no está comprobado: no pisa datos ni toca a terceros.
+        unverified = context.get("source") in UNVERIFIED_SOURCES
         verified = (context.get("verified_phone") or "").strip()
 
         for node in nodes:
@@ -446,7 +448,7 @@ def execute_trigger(
                 if phone:
                     existing = find_existing_client(db, phone)
 
-                if existing and from_chat:
+                if existing and unverified:
                     created_client = existing if verified else None
                     actions_done.append(f"Cliente ya registrado, sin cambios: {existing.name} (revisar reserva)")
                 elif existing:
@@ -473,14 +475,14 @@ def execute_trigger(
                         tag_label=cfg.get("tag_label", "Venta Bot"),
                         package_id=pkg.id if pkg else None,
                         package_name=pkg.name if pkg else pkg_name,
-                        amount_paid=0 if from_chat else amount,
+                        amount_paid=0 if unverified else amount,
                         session_date=(context.get("date") or "").strip(),
                         notes=(context.get("notes") or "Registrado automáticamente por el bot").strip(),
                     )
                     db.add(created_client)
                     db.commit()
                     db.refresh(created_client)
-                    if not from_chat or verified:
+                    if not unverified or verified:
                         _link_conversations(db, created_client)
                     db.commit()
                     actions_done.append(f"Cliente creado: {created_client.name}")
@@ -520,7 +522,7 @@ def execute_trigger(
                     package_name=(context.get("package_name") or "").strip(),
                     date=session_date,
                     time=session_time,
-                    status="pendiente" if from_chat else cfg.get("status", "confirmada"),
+                    status="pendiente" if unverified else cfg.get("status", "confirmada"),
                     notes=(context.get("notes") or "").strip(),
                     created_by="bot",
                 )
@@ -528,7 +530,7 @@ def execute_trigger(
                 db.commit()
                 actions_done.append(f"Cita agendada ({session_date} {session_time})")
 
-            elif action == "create_gallery" and from_chat:
+            elif action == "create_gallery" and unverified:
                 actions_done.append("Galería omitida (reserva sin confirmar)")
 
             elif action == "create_gallery":
@@ -558,7 +560,7 @@ def execute_trigger(
                 context["gallery_pin"] = gal.access_pin
                 actions_done.append(f"Galería creada (/cliente/galeria/{slug}, PIN {gal.access_pin})")
 
-            elif action == "send_email" and from_chat:
+            elif action == "send_email" and unverified:
                 actions_done.append("Correo omitido (reserva sin confirmar)")
 
             elif action == "send_email":
@@ -635,7 +637,7 @@ def execute_trigger(
                 phone = (context.get("phone") or "").strip()
                 raw_msg = (cfg.get("message") or "Hola {name}, confirmamos tu {package_name}.").strip()
                 msg = _render_template(raw_msg, context)
-                if from_chat and not verified:
+                if unverified and not verified:
                     actions_done.append("WhatsApp omitido (número sin comprobar)")
                 elif not phone:
                     actions_done.append("WhatsApp omitido (sin teléfono)")
@@ -714,9 +716,9 @@ def execute_trigger(
             elif action == "add_client_note":
                 note_text = _render_template((cfg.get("note") or "Seguimiento pendiente ({package_name})").strip(), context)
                 target_client = created_client
-                if not target_client and not from_chat and context.get("client_id"):
+                if not target_client and not unverified and context.get("client_id"):
                     target_client = db.query(Client).filter(Client.id == int(context["client_id"])).first()
-                if not target_client and not from_chat and context.get("phone"):
+                if not target_client and not unverified and context.get("phone"):
                     target_client = db.query(Client).filter(Client.phone == context["phone"]).first()
                 if target_client:
                     existing_notes = (target_client.notes or "").strip()

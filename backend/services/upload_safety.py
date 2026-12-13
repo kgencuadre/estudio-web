@@ -12,6 +12,7 @@ MAX_PIXELS = 150_000_000
 
 IMAGE_TYPES = {
     "JPEG": (".jpg", "image/jpeg"),
+    "MPO": (".jpg", "image/jpeg"),  # JPEG de cámara o teléfono con una segunda imagen dentro
     "PNG": (".png", "image/png"),
     "WEBP": (".webp", "image/webp"),
     "GIF": (".gif", "image/gif"),
