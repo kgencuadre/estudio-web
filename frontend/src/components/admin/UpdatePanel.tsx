@@ -58,7 +58,7 @@ export function UpdatePanel() {
           {info.cambios.map((change, index) => <li key={index}>{change}</li>)}
         </ul>
       )}
-      {message && <p className="mt-3 text-sm text-amber-300">{message}</p>}
+      <p role="status" className="mt-3 text-sm text-amber-300 empty:mt-0">{message}</p>
       <div className="mt-3 flex gap-2">
         <button disabled={busy} onClick={check} className="min-h-11 rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Buscar actualización</button>
         {!!info?.pendientes && (

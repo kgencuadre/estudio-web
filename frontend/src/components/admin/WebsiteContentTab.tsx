@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ExternalLink, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
 import type { Gallery } from '../../types';
@@ -7,7 +7,6 @@ import { TestimonialsEditor, type Testimonial } from './TestimonialsEditor';
 import { BarraCambios } from './web/BarraCambios';
 import { VistaPrevia } from './web/VistaPrevia';
 import { useMediaQuery } from './web/useMediaQuery';
-import { useAvisoSinGuardar } from '../../admin/web/sinGuardar';
 
 export interface SiteContentData {
   studio_name: string; public_description: string; currency: string; timezone: string;
@@ -68,16 +67,25 @@ const emptyPost = () => ({ title: '', slug: '', excerpt: '', body: '', category:
 const fieldClass = 'mt-1.5 min-h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400';
 const labelClass = 'block text-sm font-medium text-zinc-300';
 
+const soloCambios = (content: SiteContentData, draft: SiteContentData): Partial<SiteContentData> =>
+  Object.fromEntries(Object.entries(draft).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(content[key as keyof SiteContentData])));
+
 export function WebsiteContentTab({
   content,
+  cambios,
+  setCambios,
   onSave,
   galleries,
 }: {
   content: SiteContentData;
-  onSave: (content: SiteContentData) => Promise<void>;
+  cambios: Partial<SiteContentData>;
+  setCambios: Dispatch<SetStateAction<Partial<SiteContentData>>>;
+  onSave: () => Promise<void>;
   galleries: Gallery[];
 }) {
-  const [draft, setDraft] = useState(content);
+  const draft = useMemo(() => ({ ...content, ...cambios }), [content, cambios]);
+  const setDraft = (update: (current: SiteContentData) => SiteContentData) =>
+    setCambios((previous) => soloCambios(content, update({ ...content, ...previous })));
   const [posts, setPosts] = useState<BlogPostData[]>([]);
   const [postDraft, setPostDraft] = useState(emptyPost());
   const [editingPost, setEditingPost] = useState<number | null>(null);
@@ -85,9 +93,7 @@ export function WebsiteContentTab({
   const [postStatus, setPostStatus] = useState('');
   const [postStatusIsError, setPostStatusIsError] = useState(false);
 
-  useEffect(() => setDraft(content), [content]);
-  const hayCambios = useMemo(() => JSON.stringify(draft) !== JSON.stringify(content), [draft, content]);
-  useAvisoSinGuardar(hayCambios);
+  const hayCambios = Object.keys(cambios).length > 0;
   const [viendo, setViendo] = useState(false);
   const ancha = useMediaQuery('(min-width: 1280px)');
   const photos = useMemo(() => galleries.flatMap((gallery) => gallery.photos)
@@ -138,7 +144,7 @@ export function WebsiteContentTab({
           ))}
         </div>
       )}
-      {hayCambios && <BarraCambios onGuardar={() => void onSave(draft)} onDescartar={() => setDraft(content)} />}
+      {hayCambios && <BarraCambios onGuardar={() => void onSave()} onDescartar={() => setCambios({})} />}
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-6">
       <div className={`min-w-0 space-y-8 ${!ancha && viendo ? 'hidden' : ''}`}>
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
@@ -146,7 +152,7 @@ export function WebsiteContentTab({
           <div><h2 className="text-lg font-bold text-white">Contenido de la web principal</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400">Edita aquí los textos y enlaces públicos. Los paquetes se administran en “Paquetes” y las fotos del portfolio en “Galerías”.</p></div>
           <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200 hover:bg-zinc-800"><ExternalLink className="h-4 w-4"/>Ver web</a>
         </div>
-        <form onSubmit={(event) => { event.preventDefault(); void onSave(draft); }} className="space-y-8">
+        <form onSubmit={(event) => { event.preventDefault(); void onSave(); }} className="space-y-8">
           <details className="cms-accordion"><summary className="cms-accordion-summary">Etiquetas de navegación y páginas</summary>
             <fieldset className="grid gap-4 border-t border-zinc-800 pt-5 sm:grid-cols-2">
               <legend className="sr-only">Etiquetas de navegación y páginas</legend>
@@ -307,7 +313,7 @@ export function WebsiteContentTab({
           <label className={labelClass}>Presentación breve<input className={fieldClass} maxLength={300} value={draft.about_subtitle} onChange={(e) => setField('about_subtitle', e.target.value)} /></label>
           <label className={`${labelClass} sm:col-span-2`}>Tu historia, enfoque y experiencia<textarea className={fieldClass} rows={8} maxLength={10000} value={draft.about_body} onChange={(e) => setField('about_body', e.target.value)} placeholder="Escribe aquí tu presentación. Puedes separar párrafos con una línea en blanco." /></label>
           <label className={`${labelClass} sm:col-span-2`}>Fotografía de Sobre nosotros<select className={fieldClass} value={draft.about_photo_id ?? ''} onChange={(e) => setField('about_photo_id', e.target.value ? Number(e.target.value) : null)}><option value="">Sin fotografía</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select></label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" onClick={() => void onSave(draft)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">La presentación y el contacto quedan guardados con este botón.</p></div>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" onClick={() => void onSave()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">La presentación y el contacto quedan guardados con este botón.</p></div>
         </div>
         </details>
       </section>
@@ -338,7 +344,7 @@ export function WebsiteContentTab({
             <div className="flex flex-wrap gap-2"><button disabled={postBusy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-semibold text-zinc-950 disabled:opacity-50">{postBusy ? 'Guardando…' : <><Check className="h-4 w-4"/>Guardar entrada</>}</button>{(editingPost || postDraft.title) && <button type="button" onClick={resetPost} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-300"><X className="h-4 w-4"/>Limpiar</button>}</div>
           </form>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void onSave(draft)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">Incluye el título y la introducción del Blog.</p></div>
+        <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void onSave()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">Incluye el título y la introducción del Blog.</p></div>
         <p className="mt-5 text-xs text-zinc-500">El contenido se muestra como texto y respeta los saltos de párrafo. Solo las fotos ya destacadas en el portfolio se pueden elegir para mantener una selección pública.</p>
         </details>
       </section>

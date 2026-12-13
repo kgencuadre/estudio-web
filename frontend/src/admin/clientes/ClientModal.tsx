@@ -1,3 +1,4 @@
+import { Ventana } from '../Ventana';
 import type { Package } from '../../types';
 import { COLOR_OPTIONS } from '../comun';
 import type { Clientes } from './useClientes';
@@ -13,10 +14,10 @@ export function ClientModal(props: Props) {
   return (
     <>
       {showClientModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <Ventana label={editingClientId ? 'Editar Cliente' : 'Nuevo Cliente'} onClose={() => setShowClientModal(false)}>
           <form
             onSubmit={handleSaveClient}
-            className="w-full max-w-lg space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6"
+            className="space-y-4 p-4 sm:p-6"
           >
             <h2 className="text-lg font-bold text-white">
               {editingClientId ? 'Editar Cliente' : 'Nuevo Cliente'}
@@ -28,29 +29,34 @@ export function ClientModal(props: Props) {
                 value={clientForm.name}
                 onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
                 placeholder="Nombre completo *"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                aria-label="Nombre completo"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <input
                 type="text"
                 value={clientForm.phone}
                 onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })}
                 placeholder="Teléfono / WhatsApp"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                aria-label="Teléfono / WhatsApp"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <input
                 type="email"
                 value={clientForm.email}
                 onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })}
                 placeholder="Correo"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                aria-label="Correo"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <input
                 type="date"
+                aria-label="Fecha de la sesión"
                 value={clientForm.session_date}
                 onChange={(e) => setClientForm({ ...clientForm, session_date: e.target.value })}
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <select
+                aria-label="Paquete comprado"
                 value={clientForm.package_id}
                 onChange={(e) => {
                   const pkg = packages.find((p) => String(p.id) === e.target.value);
@@ -61,7 +67,7 @@ export function ClientModal(props: Props) {
                     amount_paid: pkg ? String(pkg.price) : clientForm.amount_paid,
                   });
                 }}
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
                 <option value="">Paquete comprado</option>
                 {packages.map((p) => (
@@ -74,16 +80,18 @@ export function ClientModal(props: Props) {
                   value={clientForm.amount_paid}
                   onChange={(e) => setClientForm({ ...clientForm, amount_paid: e.target.value })}
                   placeholder="Abonado ($)"
+                  aria-label="Abonado ($)"
                   title="Monto abonado"
-                  className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
                 />
                 <input
                   type="number"
                   value={clientForm.total_amount}
                   onChange={(e) => setClientForm({ ...clientForm, total_amount: e.target.value })}
                   placeholder="Total ($)"
+                  aria-label="Total ($)"
                   title="Precio total del servicio"
-                  className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                  className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
                 />
               </div>
             </div>
@@ -95,19 +103,21 @@ export function ClientModal(props: Props) {
                   key={c.hex}
                   type="button"
                   onClick={() => setClientForm({ ...clientForm, color_tag: c.hex })}
-                  className={`h-6 w-6 rounded-full border-2 ${
-                    clientForm.color_tag === c.hex ? 'border-white scale-110' : 'border-transparent'
-                  }`}
-                  style={{ backgroundColor: c.hex }}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full"
                   title={c.name}
-                />
+                  aria-label={`Color ${c.name}`}
+                  aria-pressed={clientForm.color_tag === c.hex}
+                >
+                  <span className={`h-6 w-6 rounded-full border-2 ${clientForm.color_tag === c.hex ? 'border-white scale-110' : 'border-transparent'}`} style={{ backgroundColor: c.hex }} />
+                </button>
               ))}
               <input
                 type="text"
                 value={clientForm.tag_label}
                 onChange={(e) => setClientForm({ ...clientForm, tag_label: e.target.value })}
                 placeholder="Texto etiqueta (ej. Boda VIP)"
-                className="flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+                aria-label="Texto etiqueta (ej. Boda VIP)"
+                className="flex-1 min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white"
               />
             </div>
 
@@ -116,26 +126,27 @@ export function ClientModal(props: Props) {
               value={clientForm.notes}
               onChange={(e) => setClientForm({ ...clientForm, notes: e.target.value })}
               placeholder="Notas adicionales..."
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              aria-label="Notas adicionales..."
+              className="w-full min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
 
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowClientModal(false)}
-                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+                className="min-h-11 rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
+                className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
               >
                 {editingClientId ? 'Actualizar Cliente' : 'Guardar Cliente'}
               </button>
             </div>
           </form>
-        </div>
+        </Ventana>
       )}
     </>
   );

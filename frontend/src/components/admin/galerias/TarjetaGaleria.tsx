@@ -76,7 +76,7 @@ export function TarjetaGaleria({
             <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300">
               {g.photos.length} {g.photos.length === 1 ? 'foto' : 'fotos'}
             </span>
-            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/70 px-2.5 py-1 text-xs font-medium text-zinc-200">
+            <label className="relative focus-within:ring-2 focus-within:ring-amber-400 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/70 px-2.5 py-1 text-xs font-medium text-zinc-200">
               <input type="checkbox" checked={g.allow_download} disabled={downloadSavingId === g.id} onChange={async e => { const enabled = e.target.checked; setDownloadSavingId(g.id); try { await onUpdateGalleryDownloads(g.id, enabled); } finally { setDownloadSavingId(null); } }} className="h-3.5 w-3.5 accent-amber-400" />
               {downloadSavingId === g.id ? 'Guardando…' : 'Permitir descargas'}
             </label>
@@ -144,26 +144,26 @@ export function TarjetaGaleria({
           >
             <Heart className="h-3.5 w-3.5" /> Favoritos <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-xs">{g.photos.filter(photo => photo.is_client_favorite).length}</span>
           </button>
-          <label className="inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5">
+          <label className="relative focus-within:ring-2 focus-within:ring-amber-400 inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5">
             <Upload className="h-3.5 w-3.5" /> Subir
             <input
               type="file"
               multiple
               accept="image/*"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 uploadWithProgress(g.id, e.target.files);
                 e.target.value = '';
               }}
             />
           </label>
-          <label className={`${ACCION} cursor-pointer bg-zinc-800 text-white hover:bg-zinc-700`}>
+          <label className={`${ACCION} relative focus-within:ring-2 focus-within:ring-amber-400 cursor-pointer bg-zinc-800 text-white hover:bg-zinc-700`}>
             <Camera className="h-3.5 w-3.5" /> Cámara
             <input
               type="file"
               accept="image/*"
               capture="environment"
-              className="hidden"
+              className="sr-only"
               onChange={(e) => {
                 uploadWithProgress(g.id, e.target.files);
                 e.target.value = '';

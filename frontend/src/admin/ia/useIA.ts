@@ -131,7 +131,7 @@ export function useIA(datos: Datos, avisos: Avisos) {
         );
         // Solo estado y último proveedor: lo que se está escribiendo no se pisa.
         const ac = await apiFetch<AIConfigData>('/api/admin/ai-config', {}, true);
-        setAiCfg({ ...aiCfg, last_provider_used: ac.last_provider_used, last_error: ac.last_error });
+        setAiCfg((current) => ({ ...current, last_provider_used: ac.last_provider_used, last_error: ac.last_error }));
         if (ac.cached_status) setProviderStatus(ac.cached_status);
         setAiTestLog((prev) => [...prev, { role: 'assistant', content: res.reply, fallback: res.using_fallback }]);
         await Promise.all([refreshConversations(), refreshDashboard()]);

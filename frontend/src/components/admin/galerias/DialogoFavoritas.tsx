@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Copy, X } from 'lucide-react';
+import { Ventana } from '../../../admin/Ventana';
 import type { Gallery } from '../../../types';
 
 export function DialogoFavoritas({ favoritesGallery, onClose }: { favoritesGallery: Gallery; onClose: () => void }) {
@@ -23,8 +24,8 @@ export function DialogoFavoritas({ favoritesGallery, onClose }: { favoritesGalle
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section role="dialog" aria-modal="true" aria-labelledby="gallery-favorites-title" className="w-full max-w-xl rounded-2xl border border-zinc-700 bg-zinc-900 p-5 text-zinc-100 shadow-2xl sm:p-6">
+    <Ventana cierraFuera labelledBy="gallery-favorites-title" onClose={onClose} forma="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl rounded-2xl border border-zinc-700">
+      <section className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-rose-300">Favoritos de la galería</p>
@@ -43,6 +44,6 @@ export function DialogoFavoritas({ favoritesGallery, onClose }: { favoritesGalle
           </button>
         </div>
       </section>
-    </div>
+    </Ventana>
   );
 }

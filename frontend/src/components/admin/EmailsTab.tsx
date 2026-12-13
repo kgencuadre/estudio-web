@@ -206,14 +206,14 @@ export function EmailsTab({
                   <option value={587}>587 · STARTTLS</option>
                   <option value={465}>465 · SSL/TLS</option>
                 </select>
-                <p className="mt-1 text-xs text-zinc-500">Gmail admite ambos; cambia a 465 si 587 se cierra.</p>
+                <p className="mt-1 text-xs text-zinc-400">Gmail admite ambos; cambia a 465 si 587 se cierra.</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
               <div>
                 <p className="text-xs font-semibold text-zinc-200">Envío autenticado con Google</p>
-                <p className="mt-1 text-xs text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-400">
                   Autoriza Gmail para que Google envíe los mensajes. Requiere el Client ID configurado en Google Drive.
                 </p>
                 {emailCfg.gmail_connected && (
@@ -237,6 +237,7 @@ export function EmailsTab({
               </label>
               <textarea
                 rows={4}
+                aria-label="Políticas de servicio"
                 value={emailCfg.service_policies}
                 onChange={(e) => setEmailCfg({ ...emailCfg, service_policies: e.target.value })}
                 className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
@@ -282,7 +283,7 @@ export function EmailsTab({
         <details className="group self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 md:col-span-2">
           <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-base font-bold text-white">
             <Mail className="h-4 w-4 text-amber-400" /> Redactar Correo
-            <span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span>
+            <span className="ml-auto text-zinc-400 transition group-open:rotate-180">⌄</span>
           </summary>
           <form onSubmit={handleSend} className="mt-4 space-y-4">
           <div className="flex flex-wrap items-center justify-end gap-2">
@@ -361,7 +362,7 @@ export function EmailsTab({
           />
 
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1.5 text-xs text-zinc-400">
               <FileText className="h-3.5 w-3.5" /> Se enviará desde {emailCfg.sender_email || 'tu Gmail configurado'}
             </span>
             <button
@@ -379,11 +380,11 @@ export function EmailsTab({
         <details className="group self-start rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
           <summary className="min-h-11 flex cursor-pointer list-none items-center gap-2 text-sm font-bold text-white">
             <Sparkles className="h-4 w-4 text-amber-400" /> Historial de Envíos
-            <span className="ml-auto text-zinc-500 transition group-open:rotate-180">⌄</span>
+            <span className="ml-auto text-zinc-400 transition group-open:rotate-180">⌄</span>
           </summary>
           <div className="mt-3">
           {emailLogs.length === 0 ? (
-            <p className="py-12 text-center text-xs text-zinc-500">Aún no has enviado correos desde aquí.</p>
+            <p className="py-12 text-center text-xs text-zinc-400">Aún no has enviado correos desde aquí.</p>
           ) : (
             <div className="max-h-[430px] space-y-2.5 overflow-y-auto pr-1">
               {emailLogs.map((log) => (
@@ -400,7 +401,7 @@ export function EmailsTab({
                     </span>
                   </div>
                   <p className="mt-1 truncate text-zinc-300">{log.subject}</p>
-                  <p className="mt-1 text-xs text-zinc-500">
+                  <p className="mt-1 text-xs text-zinc-400">
                     {log.recipient_email} • {new Date(log.created_at).toLocaleString('es-CL')}
                   </p>
                   {log.error_message && <p className="mt-1 text-xs text-red-400">{log.error_message}</p>}

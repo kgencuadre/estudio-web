@@ -23,7 +23,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
       <div className="space-y-2 border-b border-zinc-800 p-2.5">
         <div className="flex gap-1.5">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-4 left-2.5 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="pointer-events-none absolute top-4 left-2.5 h-3.5 w-3.5 text-zinc-400" />
             <input
               type="text"
               value={search}
@@ -77,7 +77,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
       {/* Conversation List */}
       <div className="flex-1 divide-y divide-zinc-800/60 overflow-y-auto">
         {filteredConversations.length === 0 ? (
-          <p className="p-6 text-center text-xs text-zinc-500">No hay chats en esta vista.</p>
+          <p className="p-6 text-center text-xs text-zinc-400">No hay chats en esta vista.</p>
         ) : (
           filteredConversations.map((conv) => {
             const displayName = getDisplayName(conv);
@@ -119,7 +119,18 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="truncate text-xs font-semibold text-white">{displayName}</span>
+                    <button
+                      type="button"
+                      data-abrir
+                      aria-current={isSelected ? 'true' : undefined}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelect(conv.id);
+                      }}
+                      className="-my-2 inline-flex h-11 min-w-0 flex-1 items-center rounded text-left text-xs font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+                    >
+                      <span className="truncate">{displayName}</span>
+                    </button>
                     <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button"
@@ -136,7 +147,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
                           }`}
                         />
                       </button>
-                      <span className="text-xs text-zinc-500">
+                      <span className="text-xs text-zinc-400">
                         {lastMsg ? formatTime(lastMsg.created_at) : formatTime(conv.updated_at)}
                       </span>
                     </div>

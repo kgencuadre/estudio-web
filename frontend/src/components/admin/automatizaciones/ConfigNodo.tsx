@@ -12,6 +12,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
       {node.type === 'condition' && (
         <div className="mt-3 space-y-2 border-t border-zinc-800 pt-2.5 text-xs">
           <select
+            aria-label="Campo de la condición"
             value={node.config.field || 'package_name'}
             onChange={async (e) => {
               const field = e.target.value;
@@ -35,6 +36,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             <option value="notes">Mensaje / notas</option>
           </select>
           <select
+            aria-label="Comparación"
             value={node.config.operator || 'contains'}
             onChange={(e) => onUpdateNodeConfig(wf, node.id, 'operator', e.target.value)}
             className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
@@ -48,6 +50,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           </select>
           <input
             type="text"
+            aria-label="Valor a comparar"
             placeholder={node.config.operator === 'not_empty' ? 'No requiere valor' : 'Valor a comparar (ej: 50000 o Book)'}
             defaultValue={node.config.value || ''}
             disabled={node.config.operator === 'not_empty'}
@@ -63,6 +66,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             <span className="text-zinc-400">Etiqueta:</span>
             <input
               type="text"
+              aria-label="Etiqueta del cliente"
               defaultValue={node.config.tag_label || 'Venta Bot'}
               onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'tag_label', e.target.value)}
               className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-white"
@@ -93,6 +97,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <div className="flex items-center gap-2">
             <span className="text-zinc-400">Estado:</span>
             <select
+              aria-label="Estado de la cita"
               defaultValue={node.config.status || 'confirmada'}
               onChange={(e) => onUpdateNodeConfig(wf, node.id, 'status', e.target.value)}
               className="min-h-11 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
@@ -110,6 +115,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <span className="text-zinc-400">Etiqueta a asignar:</span>
           <input
             type="text"
+            aria-label="Etiqueta a asignar"
             defaultValue={node.config.label || 'Cerrado'}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'label', e.target.value)}
             className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-white"
@@ -122,6 +128,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <span className="text-zinc-400">Nota automática:</span>
           <input
             type="text"
+            aria-label="Nota automática"
             defaultValue={node.config.note || 'Seguimiento ({package_name})'}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'note', e.target.value)}
             className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
@@ -137,6 +144,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
               type="number"
               min={1}
               placeholder="30"
+              aria-label="Expira en días"
               defaultValue={node.config.expires_days || ''}
               onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'expires_days', e.target.value)}
               className="min-h-11 w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
@@ -152,6 +160,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           </span>
           <textarea
             rows={2}
+            aria-label="Mensaje"
             defaultValue={node.config.message || ''}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'message', e.target.value)}
             className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
@@ -169,9 +178,10 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
               {Object.entries(messageTemplates).map(([key, template]) => <option key={key} value={key}>{template.label}</option>)}
             </select>
           </label>
-          <p className="text-xs text-zinc-500">Si dejas asunto y cuerpo vacíos, se usará el texto de la plantilla elegida. Puedes sobreescribirlo abajo.</p>
+          <p className="text-xs text-zinc-400">Si dejas asunto y cuerpo vacíos, se usará el texto de la plantilla elegida. Puedes sobreescribirlo abajo.</p>
           <input
             type="text"
+            aria-label="Asunto del correo"
             defaultValue={node.config.subject || ''}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'subject', e.target.value)}
             placeholder="Asunto..."
@@ -179,6 +189,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           />
           <textarea
             rows={2}
+            aria-label="Cuerpo del correo"
             defaultValue={node.config.body || ''}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'body', e.target.value)}
             placeholder="Cuerpo del correo..."
@@ -192,6 +203,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <p className="text-xs leading-4 text-zinc-400">Este aviso solo se envía a los dispositivos suscritos desde una sesión de administración.</p>
           <input
             type="text"
+            aria-label="Texto del aviso"
             defaultValue={node.config.message || 'Se ejecutó {workflow}'}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'message', e.target.value)}
             className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"

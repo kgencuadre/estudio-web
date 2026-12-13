@@ -27,6 +27,7 @@ export function BarraAgenda({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Buscar sesión"
             placeholder="Buscar sesión por cliente, título, lugar o fecha..."
             className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2 pr-8 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
           />
@@ -34,7 +35,8 @@ export function BarraAgenda({
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-zinc-500 hover:text-white"
+              aria-label="Borrar búsqueda"
+              className="absolute top-1/2 right-0 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-400 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>

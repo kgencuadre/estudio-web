@@ -56,16 +56,18 @@ export function CabeceraChat({
                 <input
                   type="text"
                   autoFocus
+                  aria-label="Nombre del contacto"
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   className="w-40 rounded-lg border border-amber-400 bg-zinc-950 px-2 py-0.5 text-xs font-semibold text-white focus:outline-none sm:w-52"
                 />
-                <button type="submit" className="inline-flex h-11 w-11 items-center justify-center rounded bg-emerald-500 text-zinc-950 hover:bg-emerald-400">
+                <button type="submit" aria-label="Guardar nombre" className="inline-flex h-11 w-11 items-center justify-center rounded bg-emerald-500 text-zinc-950 hover:bg-emerald-400">
                   <Check className="h-3 w-3" />
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingName(false)}
+                  aria-label="Cancelar cambio de nombre"
                   className="inline-flex h-11 w-11 items-center justify-center rounded bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   <X className="h-3 w-3" />

@@ -36,7 +36,7 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
               onClick={() => onDeleteAppt(a.id)}
               title="Eliminar cita"
               aria-label={`Eliminar cita ${a.title}`}
-              className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+              className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -44,14 +44,14 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
         </div>
 
         <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]">{a.title} {a.is_personal && <span className="ml-1 inline-block rounded-full bg-violet-500/15 px-2 py-0.5 text-xs text-violet-300">Personal</span>}</h3>
-        <p className="text-xs text-zinc-500">Duración: {a.duration_minutes >= 60 ? `${Math.floor(a.duration_minutes / 60)} h${a.duration_minutes % 60 ? ` ${a.duration_minutes % 60} min` : ''}` : `${a.duration_minutes} min`}</p>
+        <p className="text-xs text-zinc-400">Duración: {a.duration_minutes >= 60 ? `${Math.floor(a.duration_minutes / 60)} h${a.duration_minutes % 60 ? ` ${a.duration_minutes % 60} min` : ''}` : `${a.duration_minutes} min`}</p>
 
         <div className="min-w-0 space-y-1 text-xs text-zinc-400 [&_p]:min-w-0 [&_p]:break-words [&_p]:[overflow-wrap:anywhere]">
           {a.client_name && (
             <p className="flex flex-wrap items-center gap-1.5">
               <span className="min-w-0 break-words text-zinc-200 [overflow-wrap:anywhere]">{a.client_name}</span>
               {a.phone && (
-              <span className="inline-flex min-w-0 items-center gap-1 break-words text-zinc-500 [overflow-wrap:anywhere]">
+              <span className="inline-flex min-w-0 items-center gap-1 break-words text-zinc-400 [overflow-wrap:anywhere]">
                   <Phone className="h-3 w-3" /> {a.phone}
                 </span>
               )}
@@ -61,7 +61,7 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
           {a.assigned_to && <p>Responsable: <span className="text-zinc-200">{a.assigned_to}</span></p>}
           {a.location && (
             <p className="inline-flex items-start gap-1">
-              <MapPin className="h-3 w-3 text-zinc-500" /> {a.location}
+              <MapPin className="h-3 w-3 text-zinc-400" /> {a.location}
             </p>
           )}
           {a.notes && <p className="italic text-zinc-400">"{a.notes}"</p>}
@@ -69,11 +69,12 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
       </div>
 
       <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5">
-        <span className="text-xs text-zinc-500">Estado:</span>
+        <span className="text-xs text-zinc-400">Estado:</span>
         <select
+          aria-label="Estado de la cita"
           value={a.status}
           onChange={(e) => onQuickStatus(a.id, e.target.value)}
-          className={`max-w-full rounded-lg border px-2.5 py-1 text-xs font-semibold uppercase focus:outline-none ${statusBadgeStyle(a.status)}`}
+          className={`max-w-full rounded-lg border px-2.5 py-1 text-xs font-semibold uppercase focus-visible:ring-2 focus-visible:ring-amber-400 ${statusBadgeStyle(a.status)}`}
         >
           <option value="confirmada" className="bg-zinc-900 text-emerald-300">Confirmada</option>
           <option value="pendiente" className="bg-zinc-900 text-amber-300">Pendiente</option>

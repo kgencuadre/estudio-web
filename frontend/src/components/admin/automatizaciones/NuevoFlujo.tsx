@@ -26,6 +26,7 @@ export function NuevoFlujo({ setShowNewForm, newName, setNewName, newDesc, setNe
         <input
           type="text"
           required
+          aria-label="Nombre del flujo"
           placeholder="Ej: Confirmar Book Profesional por WhatsApp"
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
@@ -35,6 +36,7 @@ export function NuevoFlujo({ setShowNewForm, newName, setNewName, newDesc, setNe
       <div>
         <label className="mb-1 block text-xs font-medium text-zinc-300">Cuándo se inicia</label>
         <select
+          aria-label="Cuándo se inicia"
           value={newTrigger}
           onChange={(e) => setNewTrigger(e.target.value)}
           className="min-h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"
@@ -50,6 +52,7 @@ export function NuevoFlujo({ setShowNewForm, newName, setNewName, newDesc, setNe
         <label className="mb-1 block text-xs font-medium text-zinc-300">Descripción (opcional)</label>
         <input
           type="text"
+          aria-label="Descripción"
           placeholder="Qué hace este flujo..."
           value={newDesc}
           onChange={(e) => setNewDesc(e.target.value)}

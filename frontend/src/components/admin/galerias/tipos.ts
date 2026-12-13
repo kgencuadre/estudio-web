@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { useSubida } from './useSubida';
 import type { Client, Gallery } from '../../../types';
 
 export interface DriveConfigData {
@@ -43,7 +44,7 @@ export interface GalleriesTabProps {
   onUpdateGalleryPin: (galleryId: number, accessPin: string) => Promise<void>;
   onEnsurePortfolio: () => Promise<number>;
   onSyncGalleryDrive: (galleryId: number) => Promise<void>;
-  onRefresh: () => Promise<void>;
+  subida: ReturnType<typeof useSubida>;
   onToggleFeatured: (photoId: number) => Promise<void>;
   onDeletePhoto: (photoId: number) => Promise<void>;
   onDeleteGallery: (galleryId: number) => Promise<void>;

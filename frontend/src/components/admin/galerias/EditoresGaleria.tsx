@@ -71,11 +71,13 @@ export function EditorExpiracion({ g, editExpiryVal, setEditExpiryVal, editExpir
         type="number"
         min={1}
         max={365}
+        aria-label="Cantidad para auto-eliminar"
         value={editExpiryVal}
         onChange={(e) => setEditExpiryVal(e.target.value)}
         className="min-h-11 w-16 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-white"
       />
       <select
+        aria-label="Unidad para auto-eliminar"
         value={editExpiryUnit}
         onChange={(e) => setEditExpiryUnit(e.target.value as ExpiryUnit)}
         className="min-h-11 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-white"

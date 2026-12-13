@@ -60,7 +60,7 @@ export function Contenido({ panel }: { panel: Panel }) {
         {tab === 'settings' && <AjustesTab sesion={sesion} onNavigate={setTab} />}
 
 
-        {tab === 'website' && <WebsiteContentTab content={siteSettingsDraft} onSave={saveSiteContent} galleries={galleries} />}
+        {tab === 'website' && <WebsiteContentTab content={siteSettingsDraft} cambios={panel.web.cambios} setCambios={panel.web.setCambios} onSave={saveSiteContent} galleries={galleries} />}
 
         {/* TAB: CLIENTS */}
         {tab === 'clients' && (
@@ -127,7 +127,7 @@ export function Contenido({ panel }: { panel: Panel }) {
             onUpdateGalleryPin={handleUpdateGalleryPin}
             onEnsurePortfolio={handleEnsurePortfolio}
             onSyncGalleryDrive={handleSyncGalleryDrive}
-            onRefresh={refreshGalleries}
+            subida={panel.subida}
             onToggleFeatured={handleToggleFeatured}
             onDeletePhoto={handleDeletePhoto}
             onDeleteGallery={handleDeleteGallery}

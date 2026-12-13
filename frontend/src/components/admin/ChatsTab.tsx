@@ -33,14 +33,15 @@ export function ChatsTab({
   onUpdateLabels,
   onDeleteConversation,
 }: ChatsTabProps) {
-  const { selectedId, threadOpen, open: openThread, close: closeThread } = useHilo(conversations[0]?.id ?? null);
+  const { selectedId, threadOpen, open: openThread, close: closeThread, keep: keepThread } = useHilo(conversations[0]?.id ?? null);
   const [search, setSearch] = useState('');
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('active');
   const [labelFilter, setLabelFilter] = useState<string>('');
   const [showSimulator, setShowSimulator] = useState(false);
   const [simChannel, setSimChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
 
-  const [draft, setDraft] = useState('');
+  // Un borrador por conversación: nunca se envía a otra.
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
   const [sending, setSending] = useState(false);
   const [drafting, setDrafting] = useState(false);
 
@@ -89,7 +90,12 @@ export function ChatsTab({
     [conversations, selectedId, filteredConversations]
   );
 
+  const draftId = activeConv?.id ?? 0;
+  const draft = drafts[draftId] ?? '';
+  const setDraft = (value: string) => setDrafts((current) => ({ ...current, [draftId]: value }));
+
   useEffect(() => {
+    if (activeConv) keepThread(activeConv.id);
     setEditingName(false);
     setShowLabelMenu(false);
     if (activeConv) {

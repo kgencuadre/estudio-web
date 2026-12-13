@@ -52,6 +52,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         />
         <select
+          aria-label="Cliente"
           value={form.client_id}
           onChange={(e) => setForm({ ...form, client_id: e.target.value })}
           className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
@@ -65,6 +66,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
         </select>
         <input
           type="date"
+          aria-label="Fecha del evento"
           value={form.event_date}
           onChange={(e) => setForm({ ...form, event_date: e.target.value })}
           className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
@@ -80,6 +82,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
         />
         <div className="flex gap-1.5">
           <select
+            aria-label="Unidad de caducidad"
             value={form.expires_unit}
             onChange={(e) => {
               const u = e.target.value as ExpiryUnit;

@@ -6,7 +6,6 @@ import { DialogoFavoritas } from './galerias/DialogoFavoritas';
 import { NuevaGaleria } from './galerias/NuevaGaleria';
 import { TarjetaGaleria } from './galerias/TarjetaGaleria';
 import type { ExpiryUnit, GalleriesTabProps } from './galerias/tipos';
-import { useSubida } from './galerias/useSubida';
 
 export type { DriveConfigData, ExpiryUnit } from './galerias/tipos';
 
@@ -27,7 +26,7 @@ export function GalleriesTab({
   onUpdateGalleryPin,
   onEnsurePortfolio,
   onSyncGalleryDrive,
-  onRefresh,
+  subida,
   onToggleFeatured,
   onDeletePhoto,
   onDeleteGallery,
@@ -44,7 +43,7 @@ export function GalleriesTab({
   const [editPinVal, setEditPinVal] = useState('');
   const [dragOverId, setDragOverId] = useState<number | null>(null);
   const [syncingDriveId, setSyncingDriveId] = useState<number | null>(null);
-  const { uploads, uploadWithProgress, retryUpload, cancelUpload } = useSubida(onRefresh);
+  const { uploads, uploadWithProgress, retryUpload, cancelUpload } = subida;
   const [downloadSavingId, setDownloadSavingId] = useState<number | null>(null);
   const [favoritesGallery, setFavoritesGallery] = useState<Gallery | null>(null);
 

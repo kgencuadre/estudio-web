@@ -1,3 +1,4 @@
+import { Ventana } from '../Ventana';
 import type { Paquetes } from './usePaquetes';
 
 interface Props {
@@ -9,10 +10,10 @@ export function PackageModal(props: Props) {
   return (
     <>
       {showPkgModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <Ventana label={editingPkgId ? 'Editar Paquete' : 'Nuevo Paquete'} onClose={() => setShowPkgModal(false)}>
           <form
             onSubmit={handleSavePackage}
-            className="w-full max-w-lg space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6"
+            className="space-y-4 p-4 sm:p-6"
           >
             <h2 className="text-lg font-bold text-white">
               {editingPkgId ? 'Editar Paquete' : 'Nuevo Paquete'}
@@ -24,7 +25,8 @@ export function PackageModal(props: Props) {
                 value={pkgForm.name}
                 onChange={(e) => setPkgForm({ ...pkgForm, name: e.target.value })}
                 placeholder="Nombre del paquete *"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                aria-label="Nombre del paquete"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <input
                 required
@@ -32,7 +34,8 @@ export function PackageModal(props: Props) {
                 value={pkgForm.price}
                 onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })}
                 placeholder="Precio *"
-                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                aria-label="Precio"
+                className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
             </div>
             <textarea
@@ -40,16 +43,18 @@ export function PackageModal(props: Props) {
               value={pkgForm.description}
               onChange={(e) => setPkgForm({ ...pkgForm, description: e.target.value })}
               placeholder="Descripción breve (ej. Ideal para retratos en estudio o exterior)"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              aria-label="Descripción breve (ej. Ideal para retratos en estudio o exterior)"
+              className="w-full min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
             <textarea
               rows={2}
               value={pkgForm.deliverables}
               onChange={(e) => setPkgForm({ ...pkgForm, deliverables: e.target.value })}
               placeholder="Qué incluye (separado por comas)"
-              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              aria-label="Qué incluye (separado por comas)"
+              className="w-full min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
-            <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <label className="flex min-h-11 items-center gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={pkgForm.is_popular}
@@ -58,7 +63,7 @@ export function PackageModal(props: Props) {
               />
               Destacar como "Más elegido" en la web pública
             </label>
-            <label className="flex items-center gap-2 text-xs text-zinc-300">
+            <label className="flex min-h-11 items-center gap-2 text-xs text-zinc-300">
               <input
                 type="checkbox"
                 checked={pkgForm.is_active}
@@ -71,19 +76,19 @@ export function PackageModal(props: Props) {
               <button
                 type="button"
                 onClick={() => setShowPkgModal(false)}
-                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+                className="min-h-11 rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
+                className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
               >
                 {editingPkgId ? 'Actualizar Paquete' : 'Guardar Paquete'}
               </button>
             </div>
           </form>
-        </div>
+        </Ventana>
       )}
     </>
   );

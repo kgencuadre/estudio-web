@@ -83,18 +83,18 @@ export function SincronizarCalendarios({ onImportComplete }: { onImportComplete:
         <p className="mt-1 text-xs text-zinc-400">Suscribe un enlace HTTPS .ics para actualizar sus bloqueos automáticamente cada 15 minutos; también puedes sincronizar ahora.</p>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_220px_auto]">
-        <input type="url" value={externalIcsUrl} onChange={(e) => setExternalIcsUrl(e.target.value)} placeholder="https://.../calendar.ics" className="min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder:text-zinc-500" />
-        <input type="text" value={externalIcsTitle} onChange={(e) => setExternalIcsTitle(e.target.value)} placeholder="Nombre (opcional)" className="min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder:text-zinc-500" />
+        <input type="url" aria-label="Enlace del calendario" value={externalIcsUrl} onChange={(e) => setExternalIcsUrl(e.target.value)} placeholder="https://.../calendar.ics" className="min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder:text-zinc-500" />
+        <input type="text" aria-label="Nombre del calendario" value={externalIcsTitle} onChange={(e) => setExternalIcsTitle(e.target.value)} placeholder="Nombre (opcional)" className="min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white placeholder:text-zinc-500" />
         <button type="button" disabled={icsBusy || !externalIcsUrl.trim()} onClick={() => void subscribeIcs()} className="min-h-11 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">Suscribir enlace</button>
       </div>
       <div className="flex flex-wrap gap-2 text-xs">
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-zinc-200 hover:bg-zinc-800"><Upload className="h-3.5 w-3.5" /> Importar archivo .ics<input type="file" accept=".ics,text/calendar" className="sr-only" disabled={icsBusy} onChange={(e) => { void importIcs(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label>
+        <label className="relative inline-flex min-h-11 cursor-pointer focus-within:ring-2 focus-within:ring-amber-400 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-zinc-200 hover:bg-zinc-800"><Upload className="h-3.5 w-3.5" /> Importar archivo .ics<input type="file" accept=".ics,text/calendar" className="sr-only" disabled={icsBusy} onChange={(e) => { void importIcs(e.target.files?.[0]); e.currentTarget.value = ''; }} /></label>
         <button type="button" disabled={icsBusy} onClick={() => void handleIcsLink()} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-zinc-700 px-3 py-2 text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"><Link className="h-3.5 w-3.5" /> Copiar mi enlace ICS</button>
         {icsUrl && <a className="basis-full truncate text-xs text-sky-300 underline" href={icsUrl} target="_blank" rel="noreferrer">{icsUrl}</a>}
       </div>
       {calendarFeeds.length > 0 && <div className="divide-y divide-zinc-800 rounded-xl border border-zinc-800">
         {calendarFeeds.map((feed) => <div key={feed.id} className="flex min-w-0 flex-wrap items-center gap-2 p-3">
-          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-200">{feed.title}</p><p className="truncate text-xs text-zinc-500">{feed.last_error || `Última sincronización: ${feed.last_synced_at ? new Date(feed.last_synced_at).toLocaleString('es-CL') : 'pendiente'}`}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-zinc-200">{feed.title}</p><p className="truncate text-xs text-zinc-400">{feed.last_error || `Última sincronización: ${feed.last_synced_at ? new Date(feed.last_synced_at).toLocaleString('es-CL') : 'pendiente'}`}</p></div>
           <button type="button" disabled={icsBusy} onClick={() => void syncFeed(feed)} title="Sincronizar ahora" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"><RefreshCw className="h-4 w-4" /></button>
           <button type="button" disabled={icsBusy} onClick={() => void deleteFeed(feed)} title="Quitar calendario" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-rose-300 hover:bg-rose-500/10 disabled:opacity-50"><Trash className="h-4 w-4" /></button>
         </div>)}

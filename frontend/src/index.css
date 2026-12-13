@@ -57,8 +57,8 @@ p {
 }
 
 /* Prevent background page scroll under native modal <dialog> */
-/* Solo el visor de fotos: las ventanas de ui/ (.ui-dialog) traen su propio aspecto. */
-dialog:modal:not(.ui-dialog) {
+/* Solo el visor de fotos: las demás ventanas traen su propio aspecto. */
+dialog.visor-fotos:modal {
   overscroll-behavior: contain;
   margin: auto;
   border: none;
@@ -68,7 +68,7 @@ dialog:modal:not(.ui-dialog) {
   max-height: 100vh;
 }
 
-dialog:not(.ui-dialog)::backdrop {
+dialog.visor-fotos::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgba(0, 0, 0, 0.92);

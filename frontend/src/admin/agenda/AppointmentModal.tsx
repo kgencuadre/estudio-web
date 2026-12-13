@@ -1,4 +1,5 @@
 import type { Appointment, Client } from '../../types';
+import { Ventana } from '../Ventana';
 import { choque } from './choques';
 import { avisoDeHorario, useHorario } from './horario';
 import type { Citas } from './useCitas';
@@ -26,13 +27,10 @@ export function AppointmentModal(props: Props) {
   return (
     <>
       {showApptModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+        <Ventana label={editingApptId ? 'Editar Cita' : 'Nueva Cita en Agenda'} onClose={() => setShowApptModal(false)}>
           <form
             onSubmit={handleSaveAppt}
-            role="dialog"
-            aria-modal="true"
-            aria-label={editingApptId ? 'Editar Cita' : 'Nueva Cita en Agenda'}
-            className="max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded-3xl border border-zinc-800 bg-zinc-900 p-4 sm:p-6"
+            className="space-y-4 p-4 sm:p-6"
           >
             <h2 className="text-lg font-bold text-white">
               {editingApptId ? 'Editar Cita' : 'Nueva Cita en Agenda'}
@@ -46,17 +44,18 @@ export function AppointmentModal(props: Props) {
               value={apptForm.title}
               onChange={(e) => setApptForm({ ...apptForm, title: e.target.value })}
               placeholder="Título (ej. Sesión Retrato - Sofía) *"
+              aria-label="Título"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
             <div className="grid grid-cols-2 gap-3">
-              {!apptForm.is_personal && <select required value={apptForm.client_id ?? ''} onChange={(e) => {
+              {!apptForm.is_personal && <select required aria-label="Cliente" value={apptForm.client_id ?? ''} onChange={(e) => {
                 const client = clients.find((c) => c.id === Number(e.target.value));
                 setApptForm({ ...apptForm, client_id: client?.id ?? null, client_name: client?.name ?? '', phone: client?.phone ?? '', package_name: client?.package_name ?? '' });
               }} className="col-span-2 rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white">
                 <option value="">Selecciona un cliente registrado *</option>
                 {clients.map((client) => <option key={client.id} value={client.id}>{client.name} · {client.phone || client.email || 'sin teléfono'}</option>)}
               </select>}
-              {!apptForm.is_personal && <p className="col-span-2 -mt-2 text-xs text-zinc-500">Teléfono y paquete se completan con la ficha del cliente.</p>}
+              {!apptForm.is_personal && <p className="col-span-2 -mt-2 text-xs text-zinc-400">Teléfono y paquete se completan con la ficha del cliente.</p>}
               <input
                 required
                 type="date"
@@ -82,9 +81,11 @@ export function AppointmentModal(props: Props) {
                 value={apptForm.package_name}
                 onChange={(e) => setApptForm({ ...apptForm, package_name: e.target.value })}
                 placeholder="Paquete"
+                aria-label="Paquete"
                 className="rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
               />
               <select
+                aria-label="Estado"
                 value={apptForm.status}
                 onChange={(e) => setApptForm({ ...apptForm, status: e.target.value })}
                 className="rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
@@ -100,6 +101,7 @@ export function AppointmentModal(props: Props) {
               value={apptForm.location}
               onChange={(e) => setApptForm({ ...apptForm, location: e.target.value })}
               placeholder="Ubicación / Estudio / Dirección"
+              aria-label="Ubicación / Estudio / Dirección"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
             <input
@@ -107,6 +109,7 @@ export function AppointmentModal(props: Props) {
               value={apptForm.assigned_to}
               onChange={(e) => setApptForm({ ...apptForm, assigned_to: e.target.value })}
               placeholder="Empleado / fotógrafo asignado (opcional)"
+              aria-label="Empleado / fotógrafo asignado"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
             <textarea
@@ -114,6 +117,7 @@ export function AppointmentModal(props: Props) {
               value={apptForm.notes}
               onChange={(e) => setApptForm({ ...apptForm, notes: e.target.value })}
               placeholder="Notas..."
+              aria-label="Notas"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
             <Avisos citas={props.citas} appointments={props.appointments} />
@@ -133,7 +137,7 @@ export function AppointmentModal(props: Props) {
               </button>
             </div>
           </form>
-        </div>
+        </Ventana>
       )}
     </>
   );

@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { Ventana } from './Ventana';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Calendar, LayoutDashboard, Menu, MessageSquare, Users } from 'lucide-react';
@@ -32,6 +34,14 @@ export function Shell({ standaloneChat, tab, setTab, menuOpen, setMenuOpen, side
     ? `min-h-0 overflow-hidden ${standaloneChat || threadOpen ? '' : 'max-lg:pb-[calc(3.75rem+env(safe-area-inset-bottom))]'} ${threadOpen && !standaloneChat ? 'md:max-lg:pb-[calc(3.75rem+env(safe-area-inset-bottom))]' : ''}`
     : `${ancho} px-5 pt-6 pb-24 lg:pb-6`;
 
+  // Al pasar a pantalla ancha el menú lateral ya está a la vista: la ventana se cierra.
+  useEffect(() => {
+    const ancha = window.matchMedia('(min-width: 1024px)');
+    const cerrar = () => { if (ancha.matches) setMenuOpen(false); };
+    ancha.addEventListener('change', cerrar);
+    return () => ancha.removeEventListener('change', cerrar);
+  }, [setMenuOpen]);
+
   return (
     <div className={`flex bg-zinc-950 text-zinc-100 ${chats ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen'}`}>
       {!standaloneChat && <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-zinc-800/80 bg-zinc-900/60 lg:block">
@@ -39,12 +49,9 @@ export function Shell({ standaloneChat, tab, setTab, menuOpen, setMenuOpen, side
       </aside>}
 
       {!standaloneChat && menuOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div aria-hidden="true" className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
-          <aside id="admin-mobile-nav" className="relative z-10 h-full w-60 overflow-y-auto border-r border-zinc-800 bg-zinc-900">
-            {sidebar}
-          </aside>
-        </div>
+        <Ventana cierraFuera label="Menú" onClose={() => setMenuOpen(false)} forma="m-0 h-dvh max-h-none w-60 max-w-full border-r border-zinc-800 lg:hidden">
+          <aside id="admin-mobile-nav">{sidebar}</aside>
+        </Ventana>
       )}
 
       <div className={`flex min-w-0 flex-1 flex-col overflow-x-clip ${chats ? 'min-h-0' : ''}`}>

@@ -58,7 +58,7 @@ export function PhotoViewer({ photos, index, onChange, label = 'Visor de fotogra
       onKeyDown={onKeyDown}
       aria-label={label}
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="h-full w-full select-none"
+      className="visor-fotos h-full w-full select-none"
     >
       {photo && current !== null && (
         <div className="grid h-full w-full grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-3 sm:gap-4 sm:p-5">

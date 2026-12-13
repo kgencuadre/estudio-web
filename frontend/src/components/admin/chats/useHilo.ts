@@ -30,5 +30,6 @@ export function useHilo(firstId: number | null) {
     else setParams(withConversation(null), { replace: true });
   };
 
-  return { selectedId: fromUrl ?? chosen ?? firstId, threadOpen: fromUrl !== null, open, close };
+  // Fija la conversación que se está viendo: la lista se reordena sola cuando llegan mensajes.
+  return { selectedId: fromUrl ?? chosen ?? firstId, threadOpen: fromUrl !== null, open, close, keep: setChosen };
 }
