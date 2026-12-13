@@ -79,3 +79,27 @@ test('convertir una solicitud desde el celular', async () => {
   await card(page, 'Diego Imaginario').waitFor();
   await page.context().close();
 });
+
+test('registrar un abono baja el saldo, deja comprobante y avisa si se pasa', async () => {
+  const page = await open('clients');
+  await expand(page, 'Bruno Ficticio');
+  const pagos = card(page, 'Bruno Ficticio').getByRole('region', { name: 'Pagos' });
+  await pagos.getByRole('button', { name: 'Registrar abono' }).click();
+  assert.deepEqual(await page.evaluate(measurePage), CLEAN, 'formulario de abono');
+  await pagos.getByLabel('Monto').fill('5000');
+  await pagos.getByLabel('Medio de pago').selectOption('efectivo');
+  await pagos.getByRole('button', { name: 'Guardar abono' }).click();
+  await pagos.getByText('$15.000').waitFor();
+  const download = page.waitForEvent('download');
+  await pagos.getByRole('button', { name: /Comprobante del/ }).click();
+  assert.match((await download).suggestedFilename(), /^comprobante-\d+\.pdf$/);
+
+  await pagos.getByRole('button', { name: 'Registrar abono' }).click();
+  await pagos.getByLabel('Monto').fill('90000');
+  await pagos.getByRole('button', { name: 'Guardar abono' }).click();
+  await pagos.getByRole('alert').getByText(/más que el total/).waitFor();
+  assert.deepEqual(await page.evaluate(measurePage), CLEAN, 'aviso de abono de más');
+  await pagos.getByRole('button', { name: 'Registrar de todos modos' }).click();
+  await pagos.getByText('$115.000').waitFor();
+  await page.context().close();
+});

@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react';
 import type { Appointment, Client } from '../../types';
 import { longDate } from '../../components/portal/format';
-import { balance, money } from '../inicio/pendientes';
 import { AccesoCliente } from './AccesoCliente';
+import { Pagos } from './Pagos';
 
 const CANALES = { web: 'Web', whatsapp: 'WhatsApp', instagram: 'Instagram' } as const;
 const ICONO = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg';
@@ -14,6 +14,7 @@ export interface FichaProps {
   appointments: Appointment[];
   onEdit: (client: Client) => void;
   onDelete: (clientId: number) => Promise<void>;
+  onPaid: () => Promise<void>;
   copiedSlug: string;
   onCopyGalleryLink: (slug: string) => void;
 }
@@ -24,27 +25,6 @@ function Parte({ titulo, vacio, children }: { titulo: string; vacio?: string; ch
       <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">{titulo}</h4>
       {vacio ? <p className="text-xs text-zinc-400">{vacio}</p> : children}
     </section>
-  );
-}
-
-function Pagos({ client }: { client: Client }) {
-  const cifras = [
-    ['Total', money(client.total_amount || 0), 'text-white'],
-    ['Pagado', money(client.amount_paid || 0), 'text-emerald-400'],
-    ['Saldo', money(balance(client)), balance(client) > 0 ? 'text-amber-300' : 'text-white'],
-  ];
-  return (
-    <Parte titulo="Pagos">
-      <p className="text-zinc-300">{client.package_name || 'Sin paquete'}</p>
-      <dl className="grid grid-cols-3 gap-2">
-        {cifras.map(([nombre, valor, color]) => (
-          <div key={nombre}>
-            <dt className="text-xs text-zinc-400">{nombre}</dt>
-            <dd className={`font-bold ${color}`}>{valor}</dd>
-          </div>
-        ))}
-      </dl>
-    </Parte>
   );
 }
 
@@ -105,7 +85,7 @@ function Galerias({ client, copiedSlug, onCopyGalleryLink }: Pick<FichaProps, 'c
 }
 
 /** Historia completa de un cliente. */
-export function Ficha({ client, appointments, onEdit, onDelete, copiedSlug, onCopyGalleryLink }: FichaProps) {
+export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSlug, onCopyGalleryLink }: FichaProps) {
   const citas = appointments
     .filter((a) => a.client_id === client.id)
     .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
@@ -122,7 +102,7 @@ export function Ficha({ client, appointments, onEdit, onDelete, copiedSlug, onCo
       {client.email && <p className="break-all text-sm text-zinc-300">{client.email}</p>}
       {client.notes && <Parte titulo="Notas"><p className="whitespace-pre-wrap text-zinc-300">{client.notes}</p></Parte>}
       <div className="grid gap-3 md:grid-cols-2">
-        <Pagos client={client} />
+        <Pagos client={client} onPaid={onPaid} />
         <Citas appointments={citas} />
         <Chats client={client} />
         <Galerias client={client} copiedSlug={copiedSlug} onCopyGalleryLink={onCopyGalleryLink} />

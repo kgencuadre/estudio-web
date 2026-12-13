@@ -46,6 +46,19 @@ class Client(Base):
     conversations: Mapped[list["Conversation"]] = relationship(
         "Conversation", back_populates="client"
     )
+    payments: Mapped[list["Payment"]] = relationship("Payment", cascade="all, delete-orphan")
+
+
+class Payment(Base):
+    """Un abono. El total pagado del cliente sigue en Client.amount_paid."""
+    __tablename__ = "payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"), index=True)
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    paid_on: Mapped[str] = mapped_column(String, nullable=False)
+    method: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Gallery(Base):

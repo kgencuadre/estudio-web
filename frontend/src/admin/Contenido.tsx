@@ -20,7 +20,7 @@ export function Contenido({ panel }: { panel: Panel }) {
   const {
     stats, siteSettings, siteSettingsDraft, clients, galleries, bookings, packages, conversations, appointments, workflows,
     automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, messageContent, setMessageContent, aiCfg, setAiCfg,
-    providerStatus, selectedClient, setSelectedClient, refreshAppointments, refreshGalleries,
+    providerStatus, selectedClient, setSelectedClient, refreshAppointments, refreshClients, refreshGalleries,
   } = datos;
   const { openNewClient, openEditClient, handleDeleteClient, handleConvertBooking } = clientes;
   const { openNewPackage, openEditPackage, handleDeletePackage } = paquetes;
@@ -72,6 +72,7 @@ export function Contenido({ panel }: { panel: Panel }) {
             onNewClient={openNewClient}
             onEdit={openEditClient}
             onDelete={handleDeleteClient}
+            onPaid={refreshClients}
             copiedSlug={copiedSlug}
             onCopyGalleryLink={copyGalleryLink}
           />
