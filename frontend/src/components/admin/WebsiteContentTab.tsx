@@ -26,6 +26,7 @@ export interface SiteContentData {
   home_blog_all_label: string; about_contact_cta_label: string; about_blog_cta_label: string;
   blog_back_label: string; blog_more_label: string; blog_read_label: string; blog_empty_label: string; blog_error_label: string; blog_post_error_label: string;
   booking_sending_label: string;
+  booking_times: string; booking_weekdays: string; booking_blocked_dates: string;
   chat_phone_label: string; chat_phone_placeholder: string; chat_input_placeholder: string; chat_loading_label: string; chat_error_message: string; chat_send_label: string; chat_upload_title: string; chat_fullpage_hint: string;
 }
 
@@ -55,6 +56,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   home_blog_all_label: 'Ver todas las entradas', about_contact_cta_label: 'Consultar una sesión', about_blog_cta_label: 'Leer el blog',
   blog_back_label: 'Volver al blog', blog_more_label: 'Más entradas', blog_read_label: 'Leer artículo', blog_empty_label: 'Todavía no hay artículos publicados.',
   blog_error_label: 'No pudimos cargar las entradas en este momento.', blog_post_error_label: 'No pudimos abrir esta entrada.', booking_sending_label: 'Enviando...',
+  booking_times: '10:00, 11:00, 12:00, 15:00, 16:00, 17:00', booking_weekdays: '1,2,3,4,5,6,7', booking_blocked_dates: '',
   chat_phone_label: 'WhatsApp opcional', chat_phone_placeholder: 'Tu WhatsApp (opcional, para enviarte info)', chat_input_placeholder: 'Pregunta por precios, fechas...', chat_loading_label: 'Escribiendo...', chat_error_message: 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', chat_send_label: 'Enviar mensaje', chat_upload_title: 'Enviar imagen (máximo 10 MB antes de comprimir)', chat_fullpage_hint: 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.',
 };
 
@@ -220,6 +222,14 @@ export function WebsiteContentTab({
                 <label className={labelClass}>Moneda<input className={fieldClass} maxLength={8} value={draft.currency} onChange={(e) => setField('currency', e.target.value)} /></label>
                 <label className={`${labelClass} sm:col-span-2`}>Zona horaria<input className={fieldClass} maxLength={80} value={draft.timezone} onChange={(e) => setField('timezone', e.target.value)} /></label>
               </fieldset>
+            </details>
+            <details className="cms-accordion sm:col-span-2">
+              <summary className="cms-accordion-summary">Horario de reservas</summary>
+              <div className="grid gap-3 p-3 sm:grid-cols-2">
+                <label className={labelClass}>Horas que se ofrecen (separadas por comas)<input className={fieldClass} maxLength={400} value={draft.booking_times} onChange={(e) => setField('booking_times', e.target.value)} /></label>
+                <label className={labelClass}>Días de atención (1 = lunes … 7 = domingo)<input className={fieldClass} maxLength={20} value={draft.booking_weekdays} onChange={(e) => setField('booking_weekdays', e.target.value)} /></label>
+                <label className={`${labelClass} sm:col-span-2`}>Días bloqueados (AAAA-MM-DD, separados por comas)<textarea className={fieldClass} rows={2} maxLength={4000} value={draft.booking_blocked_dates} onChange={(e) => setField('booking_blocked_dates', e.target.value)} /></label>
+              </div>
             </details>
             <details className="cms-accordion sm:col-span-2">
               <summary className="cms-accordion-summary">Formulario de reserva</summary>

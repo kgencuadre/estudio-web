@@ -92,6 +92,7 @@ export interface Booking {
   package_id: number | null;
   package_name: string;
   preferred_date: string;
+  preferred_time: string;
   message: string;
   status: string;
   client_id: number | null;

@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from backend.validators import (
-    AppointmentStatus, BoundedEmail, Email, FutureDate, Hour, IsoDate, Message,
+    AppointmentStatus, BoundedEmail, Email, FutureDate, OptionalHour, Hour, IsoDate, Message,
     Money, Name, Notes, NotNull, PersonName, Phone, Place, Title,
     MAX_EXPIRY, MAX_PIN, MAX_TITLE, ExpiryUnit, Slug,
     MAX_SESSION_TOKEN, ChatMessage,
@@ -302,6 +302,7 @@ class BookingBase(BaseModel):
     package_id: int | None = None
     package_name: str = ""
     preferred_date: str = ""
+    preferred_time: str = ""
     message: str = ""
 
 
@@ -311,7 +312,14 @@ class BookingCreate(BookingBase):
     email: BoundedEmail = ""
     package_name: PersonName = ""
     preferred_date: FutureDate = ""
+    preferred_time: OptionalHour = ""
     message: Message = ""
+
+    @model_validator(mode="after")
+    def _time_needs_date(self):
+        if self.preferred_time and not self.preferred_date:
+            raise ValueError("elige la fecha antes de la hora")
+        return self
 
 
 class BookingOut(BookingBase):

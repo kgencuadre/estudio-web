@@ -1,77 +1,106 @@
-import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Send } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, CheckCircle2, MessageSquare } from 'lucide-react';
 import { apiFetch } from '../../api';
-import { Button } from '../../ui/Button';
-import { SelectField, TextArea, TextField } from '../../ui/Field';
+import { Button, buttonClass } from '../../ui/Button';
+import { BookingData } from './BookingData';
+import { BookingWhen } from './BookingWhen';
+import { chosenPackage, EMPTY_BOOKING, summaryText, whatsappLink, type BookingForm, type BookingStep } from './bookingForm';
 import { Section } from './Section';
 import { formatPrice, type StudioData } from './types';
 
-export interface BookingForm { name: string; phone: string; email: string; package_id: string; preferred_date: string; message: string }
-export const EMPTY_BOOKING: BookingForm = { name: '', phone: '', email: '', package_id: '', preferred_date: '', message: '' };
+export { EMPTY_BOOKING };
+
+const TITLES: Record<BookingStep, string> = { service: 'Elige el servicio', when: 'Elige día y hora', data: 'Tus datos' };
 
 async function sendBooking(form: BookingForm, studio: StudioData) {
-  const chosen = studio.packages.find((pkg) => String(pkg.id) === form.package_id);
+  const chosen = chosenPackage(form, studio);
+  const { step: _step, ...fields } = form;
   await apiFetch('/api/bookings', {
     method: 'POST',
-    body: JSON.stringify({ ...form, package_id: chosen?.id ?? null, package_name: chosen?.name ?? '' }),
+    body: JSON.stringify({ ...fields, package_id: chosen?.id ?? null, package_name: chosen?.name ?? '' }),
   });
 }
 
+function Services({ studio, onPick }: { studio: StudioData; onPick: (packageId: string) => void }) {
+  const option = `${buttonClass('secondary')} w-full justify-between! gap-3 text-left`;
+  return (
+    <ul className="space-y-2">
+      {studio.packages.map((pkg) => (
+        <li key={pkg.id}>
+          <button type="button" className={option} onClick={() => onPick(String(pkg.id))}>
+            <span>{pkg.name}</span><span className="text-ui-brand-text">{formatPrice(studio.currency, pkg.price)}</span>
+          </button>
+        </li>
+      ))}
+      <li><button type="button" className={option} onClick={() => onPick('')}>{studio.content.booking_package_empty_label}</button></li>
+    </ul>
+  );
+}
+
+function Done({ studio, sent, onAgain }: { studio: StudioData; sent: BookingForm; onAgain: () => void }) {
+  const link = whatsappLink(sent, studio);
+  return (
+    <div className="space-y-4">
+      <div role="status" className="flex items-start gap-3">
+        <CheckCircle2 aria-hidden="true" className="mt-0.5 h-6 w-6 shrink-0 text-ui-success" />
+        <div>
+          <p className="font-semibold text-ui-success">{studio.content.booking_success_title}</p>
+          <p className="text-sm">{studio.content.booking_success_description}</p>
+          <p className="mt-2 text-sm text-ui-muted">{summaryText(sent, studio)}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        {link && <a href={link} target="_blank" rel="noreferrer" className={buttonClass('primary')}><MessageSquare aria-hidden="true" className="h-4 w-4" />Escribir por WhatsApp</a>}
+        <Button variant="secondary" onClick={onAgain}>Hacer otra reserva</Button>
+      </div>
+    </div>
+  );
+}
+
 export function Booking({ studio, form, onChange }: { studio: StudioData; form: BookingForm; onChange: (form: BookingForm) => void }) {
-  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [sent, setSent] = useState<BookingForm | null>(null);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const { content } = studio;
-  const field = (key: keyof BookingForm) => ({
-    name: key,
-    value: form[key],
-    onChange: (event: { target: { value: string } }) => onChange({ ...form, [key]: event.target.value }),
-  });
+  const hasServices = studio.packages.length > 0;
+  const step: BookingStep = form.step === 'service' && !hasServices ? 'when' : form.step;
+  const steps: BookingStep[] = hasServices ? ['service', 'when', 'data'] : ['when', 'data'];
+  const position = steps.indexOf(step);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!form.name.trim()) return;
-    setState('sending');
+  const go = (changes: Partial<BookingForm>) => { setError(''); onChange({ ...form, ...changes }); };
+
+  const submit = async () => {
+    setSending(true);
     setError('');
     try {
       await sendBooking(form, studio);
-      setState('sent');
+      setSent(form);
       onChange(EMPTY_BOOKING);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Error al enviar la solicitud');
-      setState('idle');
+    } finally {
+      setSending(false);
     }
   };
 
   return (
     <Section id="reservar" title={content.booking_title} intro={content.booking_description} narrow>
       <div className="rounded-ui border border-ui-border bg-ui-surface p-5 sm:p-8">
-        {state === 'sent' ? (
-          <div role="status" className="flex items-center gap-3 text-ui-success">
-            <CheckCircle2 aria-hidden="true" className="h-6 w-6 shrink-0" />
-            <div><p className="font-semibold">{content.booking_success_title}</p><p className="text-sm">{content.booking_success_description}</p></div>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4">
-            <p className="text-xs text-ui-muted">{content.booking_required_note}</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField id="book-name" label={`${content.booking_name_label} *`} required autoComplete="name" placeholder={content.booking_name_placeholder} {...field('name')} />
-              <TextField id="book-phone" label={`${content.booking_phone_label} *`} required type="tel" autoComplete="tel" placeholder={content.booking_phone_placeholder} {...field('phone')} />
-              <TextField id="book-email" label={content.booking_email_label} type="email" autoComplete="email" placeholder={content.booking_email_placeholder} {...field('email')} />
-              <TextField id="book-date" label={content.booking_date_label} type="date" {...field('preferred_date')} />
+        {sent && form === EMPTY_BOOKING ? <Done studio={studio} sent={sent} onAgain={() => setSent(null)} /> : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="font-semibold"><span className="block text-xs font-normal text-ui-muted">Paso {position + 1} de {steps.length}</span>{TITLES[step]}</h3>
+              {position > 0 && <Button variant="quiet" onClick={() => go({ step: steps[position - 1] })}><ArrowLeft aria-hidden="true" className="h-4 w-4" />Atrás</Button>}
             </div>
-            {studio.packages.length > 0 && (
-              <SelectField id="book-package" label={content.booking_package_label} {...field('package_id')}>
-                <option value="">{content.booking_package_empty_label}</option>
-                {studio.packages.map((pkg) => <option key={pkg.id} value={pkg.id}>{pkg.name} ({formatPrice(studio.currency, pkg.price)})</option>)}
-              </SelectField>
+            {step !== 'service' && (
+              <p data-resumen className="rounded-ui border border-ui-border px-3 py-2 text-sm text-ui-muted">
+                {step === 'data' ? summaryText(form, studio) : chosenPackage(form, studio)?.name ?? content.booking_package_empty_label}
+              </p>
             )}
-            <TextArea id="book-message" label={content.booking_message_label} rows={3} placeholder={content.booking_message_placeholder} {...field('message')} />
-            {error && <p role="alert" className="text-sm text-ui-danger">{error}</p>}
-            <Button type="submit" loading={state === 'sending'} className="w-full">
-              <Send aria-hidden="true" className="h-4 w-4" />
-              {state === 'sending' ? content.booking_sending_label : content.booking_submit_label}
-            </Button>
-          </form>
+            {step === 'service' && <Services studio={studio} onPick={(package_id) => go({ package_id, step: 'when' })} />}
+            {step === 'when' && <BookingWhen onPick={(preferred_date, preferred_time) => go({ preferred_date, preferred_time, step: 'data' })} />}
+            {step === 'data' && <BookingData studio={studio} form={form} sending={sending} error={error} onChange={onChange} onSubmit={submit} onPickAgain={() => go({ step: 'when' })} />}
+          </div>
         )}
       </div>
     </Section>

@@ -1,6 +1,7 @@
 import json
 from sqlalchemy.orm import Session
 
+from backend.services.availability import DEFAULT_TIMES, DEFAULT_WEEKDAYS
 from backend.config import settings
 from backend.models import Photo, SiteSettings
 from backend.services.auth import make_photo_token
@@ -67,6 +68,9 @@ def site_content_out(db: Session) -> dict:
         "booking_phone_placeholder": (cfg.booking_phone_placeholder if cfg else "") or "+56 9 ...",
         "booking_email_label": (cfg.booking_email_label if cfg else "") or "Correo electrónico",
         "booking_email_placeholder": (cfg.booking_email_placeholder if cfg else "") or "laura@correo.com",
+        "booking_times": (cfg.booking_times if cfg else "") or DEFAULT_TIMES,
+        "booking_weekdays": (cfg.booking_weekdays if cfg else "") or DEFAULT_WEEKDAYS,
+        "booking_blocked_dates": (cfg.booking_blocked_dates if cfg else "") or "",
         "booking_date_label": (cfg.booking_date_label if cfg else "") or "Fecha deseada",
         "booking_package_label": (cfg.booking_package_label if cfg else "") or "Paquete de interés",
         "booking_package_empty_label": (cfg.booking_package_empty_label if cfg else "") or "Aún no decido / Consultar",

@@ -20,6 +20,7 @@ from backend.services.drive import download_file_from_drive
 from backend.services.galleries import delete_gallery_and_files, is_gallery_expired
 from backend.services.rate_limit import check_rate_limit
 from backend.services.automations import execute_trigger
+from backend.services.availability import available_days, booking_error
 from backend.services.site_content import photo_url, site_content_out
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -105,9 +106,18 @@ def list_public_packages(db: Session = Depends(get_db)):
     )
 
 
+@router.get("/availability")
+def get_availability(request: Request, db: Session = Depends(get_db)):
+    check_rate_limit(request, "availability", max_requests=60, window_seconds=60)
+    return {"days": available_days(db)}
+
+
 @router.post("/bookings", response_model=BookingOut)
 def create_booking(payload: BookingCreate, request: Request, db: Session = Depends(get_db)):
     check_rate_limit(request, "bookings", max_requests=10, window_seconds=60)
+    reason = booking_error(db, payload.preferred_date, payload.preferred_time)
+    if reason:
+        raise HTTPException(status_code=409, detail=reason)
     pkg_name = payload.package_name
     if payload.package_id and not pkg_name:
         pkg = db.query(Package).filter(Package.id == payload.package_id).first()
@@ -123,6 +133,7 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
         package_id=package_id,
         package_name=pkg_name,
         preferred_date=payload.preferred_date.strip(),
+        preferred_time=payload.preferred_time,
         message=payload.message.strip(),
         status="nuevo",
     )
@@ -141,6 +152,7 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
                 "email": booking.email,
                 "package_name": booking.package_name,
                 "date": booking.preferred_date,
+                "time": booking.preferred_time,
                 "notes": booking.message,
             },
         )

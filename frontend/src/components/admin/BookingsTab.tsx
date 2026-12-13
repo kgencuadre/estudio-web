@@ -27,7 +27,7 @@ export function BookingsTab({ bookings, onConvertBooking }: BookingsTabProps) {
               </div>
               <p className="mt-1 text-xs text-zinc-400">
                 Tel: {b.phone} • Email: {b.email || '—'} • Paquete: {b.package_name || 'Por definir'} • Fecha:{' '}
-                {b.preferred_date || '—'}
+                {b.preferred_date ? `${b.preferred_date} ${b.preferred_time}`.trim() : '—'}
               </p>
               {b.message && <p className="mt-1.5 text-xs text-zinc-300">"{b.message}"</p>}
             </div>

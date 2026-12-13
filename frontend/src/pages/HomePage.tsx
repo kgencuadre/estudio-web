@@ -33,7 +33,7 @@ export function HomePage() {
         )}
         <Hero studio={studio} />
         <Steps content={content} />
-        <Packages studio={studio} onChoose={(package_id) => setForm((current) => ({ ...current, package_id }))} />
+        <Packages studio={studio} onChoose={(package_id) => setForm((current) => ({ ...current, package_id, step: 'when' }))} />
         <Works studio={studio} />
         <Testimonials content={content} />
         <BlogPreview content={content} posts={posts} />

@@ -13,6 +13,7 @@ FIELD_LABELS = {
     "package_id": "Paquete",
     "package_name": "Paquete",
     "preferred_date": "Fecha preferida",
+    "preferred_time": "Hora preferida",
     "date": "Fecha",
     "time": "Hora",
     "status": "Estado",

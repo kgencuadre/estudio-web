@@ -93,10 +93,10 @@ test('el visor de fotos se abre, pasa de foto y se cierra con Escape', async () 
   assert.equal(await viewer.isVisible(), false);
 });
 
-test('elegir un paquete lo deja puesto en la reserva', async () => {
+test('elegir un paquete lleva a elegir día con ese paquete puesto', async () => {
   await open(375);
   await page.locator('#paquetes a').first().click();
-  assert.notEqual(await page.locator('#book-package').inputValue(), '');
+  assert.match(await page.locator('#reservar [data-resumen]').innerText(), /5 Fotografías/);
 });
 
 test('las opiniones se añaden desde el panel y salen en la portada', async () => {

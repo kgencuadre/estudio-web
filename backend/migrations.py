@@ -85,6 +85,20 @@ def _testimonial_columns(conn: Connection) -> None:
     )
 
 
+def _availability_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    for table, columns in (
+        ("site_settings", ("booking_times", "booking_weekdays", "booking_blocked_dates")),
+        ("bookings", ("preferred_time",)),
+    ):
+        if not inspector.has_table(table):
+            continue
+        present = {column["name"] for column in inspector.get_columns(table)}
+        for name in columns:
+            if name not in present:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} TEXT DEFAULT ''"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -92,6 +106,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (3, "color de marca y tema de la web", _theme_columns),
     (4, "textos del menú en español", _spanish_labels),
     (5, "opiniones de la portada", _testimonial_columns),
+    (6, "horario de reservas y hora pedida", _availability_columns),
 )
 
 

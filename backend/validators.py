@@ -158,6 +158,31 @@ def _site_theme(value: str) -> str:
     return text
 
 
+def _times_list(value: str) -> str:
+    items = [_hour(item) for item in value.split(",") if item.strip()]
+    return ", ".join(sorted(set(items)))
+
+
+def _weekdays_list(value: str) -> str:
+    items = {item.strip() for item in value.split(",") if item.strip()}
+    if not items <= set("1234567"):
+        raise ValueError("usa números del 1 (lunes) al 7 (domingo), separados por comas")
+    return ",".join(sorted(items))
+
+
+def _dates_list(value: str) -> str:
+    items = [_iso_date(item) for item in value.split(",") if item.strip()]
+    return ", ".join(sorted(set(items)))
+
+
+def _optional_hour(value: str) -> str:
+    return _hour(value) if value.strip() else ""
+
+
+TimesList = Annotated[str, AfterValidator(_times_list)]
+WeekdaysList = Annotated[str, AfterValidator(_weekdays_list)]
+DatesList = Annotated[str, AfterValidator(_dates_list)]
+OptionalHour = Annotated[str, AfterValidator(_optional_hour)]
 Currency = Annotated[str, AfterValidator(_currency)]
 TimeZoneName = Annotated[str, AfterValidator(_timezone)]
 HexColor = Annotated[str, AfterValidator(_hex_color)]
