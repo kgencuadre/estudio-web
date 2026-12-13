@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from backend.config import settings
 from backend.models import AutomationRun, Gallery
 from backend.services.drive import delete_file_from_drive
+from backend.services.thumbnails import delete_copies
 from backend.services.whatsapp import send_whatsapp_text
 
 
@@ -51,6 +52,7 @@ def is_gallery_expired(gallery: Gallery) -> bool:
 def delete_gallery_and_files(db: Session, gallery: Gallery) -> None:
     """Elimina las fotos (de Drive o disco local), la subcarpeta en Drive y luego la galería."""
     for p in list(gallery.photos):
+        delete_copies(p.filename)
         if p.storage_type == "drive" and p.drive_file_id:
             try:
                 delete_file_from_drive(db, p.drive_file_id)

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Instagram } from 'lucide-react';
 import { buttonClass } from '../../ui/Button';
 import { FOCUS_RING } from '../../ui/styles';
-import { PhotoViewer } from './PhotoViewer';
+import { PhotoViewer } from '../PhotoViewer';
 import { Section } from './Section';
 import type { StudioData } from './types';
 

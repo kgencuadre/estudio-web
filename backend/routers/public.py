@@ -1,7 +1,9 @@
 import hmac
 import io
+import logging
 import zipfile
 from pathlib import Path
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
@@ -22,7 +24,9 @@ from backend.services.rate_limit import check_rate_limit
 from backend.services.automations import execute_trigger
 from backend.services.availability import available_days, booking_error
 from backend.services.site_content import photo_url, site_content_out
+from backend.services.thumbnails import cached_copy, make_copy
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["public"])
 PORTFOLIO_SLUG = "portafolio-publico"
 
@@ -224,7 +228,9 @@ def get_public_gallery(slug: str, pt: str = "", db: Session = Depends(get_db)):
 
 
 @router.get("/photos/{photo_id}/file")
-def view_photo_proxy(photo_id: int, pt: str = "", db: Session = Depends(get_db)):
+def view_photo_proxy(
+    photo_id: int, pt: str = "", size: Literal["thumb", "view"] | None = None, db: Session = Depends(get_db)
+):
     """Proxy photo bytes from Google Drive or local disk without exposing Drive URLs."""
     photo = db.query(Photo).filter(Photo.id == photo_id).first()
     if not photo:
@@ -235,6 +241,8 @@ def view_photo_proxy(photo_id: int, pt: str = "", db: Session = Depends(get_db))
     ):
         raise HTTPException(status_code=404, detail="Foto no encontrada")
 
+    if size:
+        return _photo_copy(db, photo, size)
     if photo.storage_type == "drive" and photo.drive_file_id:
         data, content_type = download_file_from_drive(db, photo.drive_file_id)
         return Response(content=data, media_type=content_type)
@@ -243,6 +251,25 @@ def view_photo_proxy(photo_id: int, pt: str = "", db: Session = Depends(get_db))
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="Archivo no encontrado")
     return FileResponse(path=file_path)
+
+
+def _photo_copy(db: Session, photo: Photo, size: str) -> FileResponse:
+    target = cached_copy(photo.filename, size)
+    if not target.exists():
+        if photo.storage_type == "drive" and photo.drive_file_id:
+            data, _ = download_file_from_drive(db, photo.drive_file_id)
+        else:
+            source = Path(settings.UPLOAD_DIR) / photo.filename
+            if not source.exists():
+                raise HTTPException(status_code=404, detail="Archivo no encontrado")
+            data = source.read_bytes()
+        try:
+            target = make_copy(data, photo.filename, size)
+        except (OSError, ValueError) as error:
+            logger.warning("No se pudo reducir la foto %s: %s", photo.id, error)
+            raise HTTPException(status_code=422, detail="No se pudo preparar la foto") from error
+    # El enlace firmado cambia cada día: el navegador puede guardar la copia ese tiempo.
+    return FileResponse(path=target, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/galleries/{slug}/photos/{photo_id}/download")

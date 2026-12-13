@@ -82,6 +82,7 @@ from backend.schemas import (
     Testimonial,
     ProcessStep,
 )
+from backend.services.thumbnails import delete_copies, prepare_thumbnail
 from backend.services.agenda_rules import check_new_date
 from backend.services.automation_preview import preview_trigger
 from backend.services.chat_session import issue_token
@@ -839,6 +840,7 @@ def upload_photos(
                 is_portfolio_featured=False,
                 storage_type="local",
             )
+        prepare_thumbnail(safe.data, unique_name)
         db.add(photo)
         db.commit()
         db.refresh(photo)
@@ -870,6 +872,7 @@ def delete_photo(photo_id: int, db: Session = Depends(get_db), _: str = Depends(
         file_path = Path(settings.UPLOAD_DIR) / photo.filename
         if file_path.exists():
             file_path.unlink()
+    delete_copies(photo.filename)
     db.delete(photo)
     db.commit()
     return {"deleted": True}
