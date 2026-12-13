@@ -24,6 +24,17 @@ import {
 import { getAdminToken } from '../../api';
 import type { Client, Gallery } from '../../types';
 
+/** El motivo que da el servidor; si no viene, al menos el código. */
+function uploadErrorMessage(xhr: XMLHttpRequest): string {
+  try {
+    const detail: unknown = JSON.parse(xhr.responseText).detail;
+    if (typeof detail === 'string' && detail) return detail;
+  } catch {
+    // La respuesta no era JSON (por ejemplo, un corte del servidor intermedio).
+  }
+  return `Error HTTP ${xhr.status}`;
+}
+
 export interface DriveConfigData {
   enabled: boolean;
   connected: boolean;
@@ -241,7 +252,7 @@ export function GalleriesTab({
               });
               resolve();
             } else {
-              reject(new Error(`Error HTTP ${xhr.status}`));
+              reject(new Error(uploadErrorMessage(xhr)));
             }
           };
           xhr.onerror = () => reject(new Error('Error de red al subir fotos'));
