@@ -99,6 +99,14 @@ def _availability_columns(conn: Connection) -> None:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} TEXT DEFAULT ''"))
 
 
+def _upload_key_column(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("photos"):
+        return
+    if "upload_key" not in {column["name"] for column in inspector.get_columns("photos")}:
+        conn.execute(text("ALTER TABLE photos ADD COLUMN upload_key VARCHAR DEFAULT ''"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -107,6 +115,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (4, "textos del menú en español", _spanish_labels),
     (5, "opiniones de la portada", _testimonial_columns),
     (6, "horario de reservas y hora pedida", _availability_columns),
+    (7, "llave de subida de fotos", _upload_key_column),
 )
 
 

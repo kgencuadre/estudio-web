@@ -1,69 +1,87 @@
-import { useState } from 'react';
-import { getAdminToken } from '../../../api';
-import { uploadErrorMessage } from './formato';
+import { useRef, useState } from 'react';
+import { conReintentos, FotoRechazada, subirFoto } from './enviarFoto';
+
+export interface Subida {
+  done: number;
+  total: number;
+  percent: number;
+  /** La red se cortó y se está por probar de nuevo. */
+  waiting?: boolean;
+  finished?: boolean;
+  error?: string;
+  rejected?: string;
+}
+
+interface Pendiente { file: File; key: string }
+
+const OCULTAR_MS = 6000;
+// La llave permite reenviar sin duplicar. randomUUID no existe sin HTTPS (celular en la red local).
+const nuevaLlave = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 export function useSubida(onRefresh: () => unknown) {
-  const [uploadState, setUploadState] = useState<{
-    galleryId: number;
-    done: number;
-    total: number;
-    percent: number;
-    error?: string;
-  } | null>(null);
+  const [uploads, setUploads] = useState<Record<number, Subida>>({});
+  const colas = useRef(new Map<number, Pendiente[]>());
+  const totales = useRef(new Map<number, number>());
+  const activas = useRef(new Set<number>());
 
-  const uploadWithProgress = async (galleryId: number, fileList: FileList | File[] | null) => {
-    const files = Array.from(fileList || []).filter((f) => f.type.startsWith('image/'));
-    if (files.length === 0) return;
-    const total = files.length;
-    const token = getAdminToken();
-    const BATCH_SIZE = 3;
-    setUploadState({ galleryId, done: 0, total, percent: 0 });
+  const mostrar = (galleryId: number, subida: Subida | null) =>
+    setUploads((prev) => {
+      const { [galleryId]: _anterior, ...resto } = prev;
+      return subida ? { ...resto, [galleryId]: subida } : resto;
+    });
 
+  const procesar = async (galleryId: number) => {
+    if (activas.current.has(galleryId)) return;
+    activas.current.add(galleryId);
+    let rejected = '';
+    const estado = (extra: Partial<Subida> = {}, fraction = 0): Subida => {
+      const total = totales.current.get(galleryId) ?? 0;
+      const done = total - (colas.current.get(galleryId)?.length ?? 0);
+      return { done, total, percent: total ? Math.round(((done + fraction) / total) * 100) : 0, rejected, ...extra };
+    };
     try {
-      for (let i = 0; i < total; i += BATCH_SIZE) {
-        const batch = files.slice(i, i + BATCH_SIZE);
-        await new Promise<void>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open('POST', `/api/admin/galleries/${galleryId}/photos`);
-          if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-          xhr.upload.onprogress = (ev) => {
-            if (!ev.lengthComputable) return;
-            const batchFraction = ev.loaded / ev.total;
-            const overall = Math.min(99, Math.round(((i + batch.length * batchFraction) / total) * 100));
-            setUploadState({ galleryId, done: i, total, percent: overall });
-          };
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) {
-              const finished = Math.min(total, i + batch.length);
-              setUploadState({
-                galleryId,
-                done: finished,
-                total,
-                percent: Math.round((finished / total) * 100),
-              });
-              resolve();
-            } else {
-              reject(new Error(uploadErrorMessage(xhr)));
-            }
-          };
-          xhr.onerror = () => reject(new Error('Error de red al subir fotos'));
-          const fd = new FormData();
-          batch.forEach((f) => fd.append('files', f));
-          xhr.send(fd);
-        });
+      for (let next = colas.current.get(galleryId)?.[0]; next; next = colas.current.get(galleryId)?.[0]) {
+        const { file, key } = next;
+        mostrar(galleryId, estado());
+        try {
+          await conReintentos(
+            () => subirFoto(galleryId, file, key, (fraction) => mostrar(galleryId, estado({}, fraction))),
+            () => mostrar(galleryId, estado({ waiting: true })),
+          );
+        } catch (err) {
+          if (!(err instanceof FotoRechazada)) throw err;
+          rejected = err.message;
+        }
+        colas.current.set(galleryId, (colas.current.get(galleryId) ?? []).slice(1));
       }
-      await onRefresh();
-      setTimeout(() => setUploadState(null), 1500);
+      mostrar(galleryId, estado({ finished: true }));
+      totales.current.delete(galleryId);
+      if (!rejected) setTimeout(() => !activas.current.has(galleryId) && mostrar(galleryId, null), OCULTAR_MS);
     } catch (err) {
-      setUploadState({
-        galleryId,
-        done: 0,
-        total,
-        percent: 0,
-        error: err instanceof Error ? err.message : 'Error subiendo fotos',
-      });
+      mostrar(galleryId, estado({ error: err instanceof Error ? err.message : 'Error subiendo fotos' }));
+    } finally {
+      activas.current.delete(galleryId);
+      await onRefresh();
     }
   };
 
-  return { uploadState, setUploadState, uploadWithProgress };
+  const uploadWithProgress = (galleryId: number, fileList: FileList | File[] | null) => {
+    const nuevas = Array.from(fileList || [])
+      .filter((f) => f.type.startsWith('image/'))
+      .map((file) => ({ file, key: nuevaLlave() }));
+    if (nuevas.length === 0) return;
+    colas.current.set(galleryId, [...(colas.current.get(galleryId) ?? []), ...nuevas]);
+    totales.current.set(galleryId, (totales.current.get(galleryId) ?? 0) + nuevas.length);
+    void procesar(galleryId);
+  };
+
+  const retryUpload = (galleryId: number) => void procesar(galleryId);
+
+  const cancelUpload = (galleryId: number) => {
+    colas.current.delete(galleryId);
+    totales.current.delete(galleryId);
+    mostrar(galleryId, null);
+  };
+
+  return { uploads, uploadWithProgress, retryUpload, cancelUpload };
 }

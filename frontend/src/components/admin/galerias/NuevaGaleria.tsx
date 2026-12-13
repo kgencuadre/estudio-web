@@ -40,7 +40,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
     >
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Nueva Galería</h3>
-        <span className="text-[11px] text-zinc-500">El cronómetro elimina la galería y sus fotos al vencer</span>
+        <span className="text-xs text-zinc-500">El cronómetro elimina la galería y sus fotos al vencer</span>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <input
@@ -49,12 +49,12 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           placeholder="Título (ej. Cumpleaños Sofía)"
-          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         />
         <select
           value={form.client_id}
           onChange={(e) => setForm({ ...form, client_id: e.target.value })}
-          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         >
           <option value="">Sin cliente asignado</option>
           {clients.map((c) => (
@@ -67,7 +67,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           type="date"
           value={form.event_date}
           onChange={(e) => setForm({ ...form, event_date: e.target.value })}
-          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         />
         <input
           type="text"
@@ -76,7 +76,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           value={form.access_pin}
           onChange={(e) => setForm({ ...form, access_pin: e.target.value })}
           placeholder="PIN opcional (ej. 1234)"
-          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         />
         <div className="flex gap-1.5">
           <select
@@ -89,7 +89,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
                 expires_value: u && !form.expires_value ? (u === 'days' ? '30' : u === 'months' ? '3' : '1') : form.expires_value,
               });
             }}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+            className="min-h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
           >
             <option value="">Sin expiración</option>
             <option value="days">Días</option>
@@ -104,13 +104,13 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
               value={form.expires_value}
               onChange={(e) => setForm({ ...form, expires_value: e.target.value })}
               placeholder="Cant."
-              className="w-20 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              className="min-h-11 w-20 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
             />
           )}
         </div>
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
+          className="min-h-11 min-w-11 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
         >
           <Plus className="h-4 w-4" /> Crear Galería
         </button>
@@ -130,7 +130,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
             setExpandedGalleries((prev) => ({ ...prev, [id]: true }));
             setSearch('Portafolio');
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 font-semibold text-amber-300 hover:bg-amber-400/20"
+          className="min-h-11 min-w-11 inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 font-semibold text-amber-300 hover:bg-amber-400/20"
         >
           <Sparkles className="h-3.5 w-3.5" /> Abrir Galería de Portafolio
         </button>

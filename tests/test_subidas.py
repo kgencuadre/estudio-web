@@ -100,3 +100,18 @@ def test_una_foto_de_camara_con_varias_imagenes_entra(client, auth, gallery):
     response = upload(client, auth, gallery, ("DSC0001.JPG", buffer.getvalue(), "image/jpeg"))
 
     assert response.status_code == 200, response.text
+
+
+def test_reintentar_la_misma_foto_no_la_duplica(client, auth, gallery):
+    """P039: si se corta la red, el teléfono reenvía; la llave evita la copia."""
+    def send(key):
+        return client.post(
+            f"/api/admin/galleries/{gallery}/photos",
+            files=[("files", ("image.jpg", jpeg(), "image/jpeg"))], data={"upload_keys": [key]}, headers=auth,
+        ).json()["uploaded"][0]["id"]
+
+    first = send("abc-1")
+    before = stored_files()
+    assert send("abc-1") == first
+    assert stored_files() == before
+    assert send("abc-2") != first

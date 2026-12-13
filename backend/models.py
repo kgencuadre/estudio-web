@@ -105,6 +105,7 @@ class Photo(Base):
     is_client_favorite: Mapped[bool] = mapped_column(Boolean, default=False)
     storage_type: Mapped[str] = mapped_column(String, default="local")
     drive_file_id: Mapped[str] = mapped_column(String, default="")
+    upload_key: Mapped[str] = mapped_column(String, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     gallery: Mapped["Gallery"] = relationship("Gallery", back_populates="photos")

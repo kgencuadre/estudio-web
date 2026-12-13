@@ -12,7 +12,7 @@ import unicodedata
 from datetime import datetime, timezone
 from html import escape as html_escape
 from pathlib import Path
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
@@ -792,6 +792,7 @@ def update_gallery(
 def upload_photos(
     gallery_id: int,
     files: list[UploadFile] = File(...),
+    upload_keys: list[str] = Form(default=[]),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
@@ -809,7 +810,13 @@ def upload_photos(
         check_upload(file)
         file.file.seek(0)
 
-    for file in files:
+    for index, file in enumerate(files):
+        key = upload_keys[index][:64] if index < len(upload_keys) else ""
+        # Un reintento tras un corte reenvía la foto: si ya entró, no se guarda otra vez.
+        saved = db.query(Photo).filter(Photo.gallery_id == gallery.id, Photo.upload_key == key).first() if key else None
+        if saved:
+            uploaded.append(_photo_to_out(saved))
+            continue
         safe = check_upload(file)
         unique_name = f"{gallery.slug}_{uuid.uuid4().hex[:10]}{safe.extension}"
 
@@ -829,6 +836,7 @@ def upload_photos(
                 is_portfolio_featured=False,
                 storage_type="drive",
                 drive_file_id=drive_id,
+                upload_key=key,
             )
         else:
             dest = upload_dir / unique_name
@@ -839,6 +847,7 @@ def upload_photos(
                 original_name=safe.name,
                 is_portfolio_featured=False,
                 storage_type="local",
+                upload_key=key,
             )
         prepare_thumbnail(safe.data, unique_name)
         db.add(photo)

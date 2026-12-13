@@ -24,7 +24,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
                 ? `Google Drive conectado (${driveCfg.connected_email || 'activo'})`
                 : 'Almacenamiento local (Google Drive sin conectar)'}
             </p>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-xs text-zinc-400">
               {driveCfg.connected && driveCfg.enabled
                 ? 'Las fotos nuevas se suben a Drive y se muestran por proxy privado en tu web.'
                 : 'Las fotos se guardan en disco local del servidor.'}
@@ -37,7 +37,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
           <button
             type="button"
             onClick={() => setDriveOpen((o) => !o)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            className="min-h-11 min-w-11 inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
           >
             <Settings2 className="h-3.5 w-3.5" />
             {driveOpen ? 'Ocultar Drive' : 'Configurar Drive'}
@@ -53,7 +53,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
               value={driveCfg.client_id}
               onChange={(e) => setDriveCfg({ ...driveCfg, client_id: e.target.value })}
               placeholder="Google OAuth Client ID"
-              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
             />
             <input
               type="password"
@@ -61,7 +61,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
               value={driveSecret}
               onChange={(e) => setDriveSecret(e.target.value)}
               placeholder={driveCfg.has_client_secret ? 'Client Secret guardado (dejar vacío para mantener)' : 'Google OAuth Client Secret'}
-              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+              className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
             />
             <label className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-200">
               <input
@@ -72,14 +72,14 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
               Subir nuevas fotos a Google Drive
             </label>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-[11px] text-zinc-400">
-            <span>
-              URI autorizada: <code className="text-amber-300">{window.location.origin}/api/admin/drive/callback</code>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-400">
+            <span className="min-w-0">
+              URI autorizada: <code className="break-all text-amber-300">{window.location.origin}/api/admin/drive/callback</code>
             </span>
             <div className="flex items-center gap-2">
               <button
                 type="submit"
-                className="rounded-xl bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-700"
+                className="min-h-11 min-w-11 rounded-xl bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-700"
               >
                 Guardar Credenciales
               </button>
@@ -87,7 +87,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
                 <button
                   type="button"
                   onClick={onConnectDrive}
-                  className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300"
+                  className="min-h-11 min-w-11 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-amber-300"
                 >
                   Conectar con Google Drive
                 </button>
@@ -95,7 +95,7 @@ export function BarraDrive({ driveCfg, setDriveCfg, driveSecret, setDriveSecret,
                 <button
                   type="button"
                   onClick={onDisconnectDrive}
-                  className="rounded-xl border border-red-500/40 px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/10"
+                  className="min-h-11 min-w-11 rounded-xl border border-red-500/40 px-3.5 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/10"
                 >
                   Desconectar Drive
                 </button>

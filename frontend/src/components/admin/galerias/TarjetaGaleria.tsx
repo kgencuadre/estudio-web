@@ -1,6 +1,8 @@
 import type React from 'react';
-import { Check, ChevronDown, ChevronUp, Clock, Copy, ExternalLink, Heart, Image as ImageIcon, Lock, RefreshCw, Timer, Trash2, Upload } from 'lucide-react';
+import { Camera, Check, ChevronDown, ChevronUp, Clock, Copy, ExternalLink, Heart, Image as ImageIcon, Lock, MessageCircle, RefreshCw, Timer, Trash2, Upload } from 'lucide-react';
 import type { Gallery } from '../../../types';
+import { AvanceSubida } from './AvanceSubida';
+import { enlaceWhatsApp } from './compartir';
 import { EditorExpiracion, EditorPin } from './EditoresGaleria';
 import { formatCountdown } from './formato';
 import { FotosGaleria } from './FotosGaleria';
@@ -13,6 +15,7 @@ type Props = Pick<
 > &
   ReturnType<typeof useSubida> & {
     g: Gallery;
+    clientPhone: string;
     nowMs: number;
     isExpanded: boolean;
     toggleExpand: (id: number) => void;
@@ -35,18 +38,21 @@ type Props = Pick<
     onShowFavorites: (gallery: Gallery) => void;
   };
 
+const ACCION = 'inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-3 text-center text-xs font-medium leading-tight';
+
 export function TarjetaGaleria({
-  g, nowMs, isExpanded, toggleExpand, isDragging, setDragOverId, uploadState, setUploadState, uploadWithProgress,
+  g, nowMs, isExpanded, toggleExpand, isDragging, setDragOverId, uploads, uploadWithProgress, retryUpload, cancelUpload, clientPhone,
   driveCfg, syncingDriveId, setSyncingDriveId, downloadSavingId, setDownloadSavingId, editingPinId, setEditingPinId,
   editPinVal, setEditPinVal, editingExpiryId, setEditingExpiryId, editExpiryVal, setEditExpiryVal, editExpiryUnit,
   setEditExpiryUnit, onShowFavorites, onUpdateGalleryDownloads, onUpdateGalleryExpiry, onUpdateGalleryPin,
   onSyncGalleryDrive, onToggleFeatured, onDeletePhoto, onDeleteGallery, copiedSlug, onCopyLink,
 }: Props) {
   const countdown = g.expires_at ? formatCountdown(g.expires_at, nowMs) : null;
-  const activeUpload = uploadState?.galleryId === g.id ? uploadState : null;
+  const activeUpload = uploads[g.id];
 
   return (
-    <div
+    <article
+      aria-label={g.title}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOverId(g.id);
@@ -67,10 +73,10 @@ export function TarjetaGaleria({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="min-w-0 max-w-full break-words text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]">{g.title}</h3>
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">
+            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300">
               {g.photos.length} {g.photos.length === 1 ? 'foto' : 'fotos'}
             </span>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-medium text-zinc-200">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/70 px-2.5 py-1 text-xs font-medium text-zinc-200">
               <input type="checkbox" checked={g.allow_download} disabled={downloadSavingId === g.id} onChange={async e => { const enabled = e.target.checked; setDownloadSavingId(g.id); try { await onUpdateGalleryDownloads(g.id, enabled); } finally { setDownloadSavingId(null); } }} className="h-3.5 w-3.5 accent-amber-400" />
               {downloadSavingId === g.id ? 'Guardando…' : 'Permitir descargas'}
             </label>
@@ -81,7 +87,7 @@ export function TarjetaGaleria({
                 setEditPinVal(g.access_pin || '');
               }}
               title="Configurar PIN de acceso"
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium transition ${
                 g.has_pin
                   ? 'bg-sky-500/15 text-sky-300 hover:bg-sky-500/25'
                   : 'bg-zinc-800/80 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
@@ -99,7 +105,7 @@ export function TarjetaGaleria({
                   setEditExpiryUnit('days');
                 }}
                 title="Editar cronómetro de eliminación"
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                className={`inline-flex min-h-11 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold transition ${
                   countdown.urgent
                     ? 'bg-red-500/15 text-red-300 hover:bg-red-500/25'
                     : 'bg-amber-400/15 text-amber-300 hover:bg-amber-400/25'
@@ -116,7 +122,7 @@ export function TarjetaGaleria({
                   setEditExpiryUnit('days');
                 }}
                 title="Agregar cronómetro de auto-eliminación"
-                className="inline-flex items-center gap-1 rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full bg-zinc-800/80 px-2.5 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
               >
                 <Timer className="h-3 w-3" /> Sin expiración
               </button>
@@ -134,11 +140,11 @@ export function TarjetaGaleria({
             type="button"
             onClick={() => { onShowFavorites(g); }}
             aria-label={`Ver nombres de las fotos favoritas de ${g.title}`}
-            className="inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl border border-rose-500/30 bg-rose-500/10 px-2 py-2 text-center text-xs font-medium leading-tight text-rose-200 hover:bg-rose-500/20 sm:px-3 sm:py-1.5"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl border border-rose-500/30 bg-rose-500/10 px-2 py-2 text-center text-xs font-medium leading-tight text-rose-200 hover:bg-rose-500/20 sm:px-3 sm:py-1.5"
           >
-            <Heart className="h-3.5 w-3.5" /> Favoritos <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-[10px]">{g.photos.filter(photo => photo.is_client_favorite).length}</span>
+            <Heart className="h-3.5 w-3.5" /> Favoritos <span className="rounded-full bg-rose-500/20 px-1.5 py-0.5 text-xs">{g.photos.filter(photo => photo.is_client_favorite).length}</span>
           </button>
-          <label className="inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5">
+          <label className="inline-flex min-h-11 min-w-0 cursor-pointer items-center justify-center gap-1.5 whitespace-normal break-words rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5">
             <Upload className="h-3.5 w-3.5" /> Subir
             <input
               type="file"
@@ -151,6 +157,28 @@ export function TarjetaGaleria({
               }}
             />
           </label>
+          <label className={`${ACCION} cursor-pointer bg-zinc-800 text-white hover:bg-zinc-700`}>
+            <Camera className="h-3.5 w-3.5" /> Cámara
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                uploadWithProgress(g.id, e.target.files);
+                e.target.value = '';
+              }}
+            />
+          </label>
+          <a
+            href={enlaceWhatsApp(g, clientPhone)}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`Compartir ${g.title} por WhatsApp`}
+            className={`${ACCION} bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+          </a>
           {driveCfg.connected && driveCfg.enabled && (
             <button
               type="button"
@@ -164,7 +192,7 @@ export function TarjetaGaleria({
                 }
               }}
               title="Sincronizar fotos nuevas o borradas desde la carpeta de Google Drive"
-              className="inline-flex min-w-0 items-center justify-center gap-1 whitespace-normal break-words rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-2 text-center text-xs font-medium leading-tight text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 sm:px-2.5 sm:py-1.5"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-normal break-words rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2 py-2 text-center text-xs font-medium leading-tight text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50 sm:px-2.5 sm:py-1.5"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncingDriveId === g.id ? 'animate-spin' : ''}`} />
               {syncingDriveId === g.id ? 'Sincronizando...' : 'Sincronizar Drive'}
@@ -173,7 +201,7 @@ export function TarjetaGaleria({
           <button
             type="button"
             onClick={() => onCopyLink(g.slug)}
-            className="inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl bg-zinc-800 px-2 py-2 text-center text-xs font-medium leading-tight text-white hover:bg-zinc-700 sm:px-3 sm:py-1.5"
           >
             {copiedSlug === g.slug ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
             Copiar
@@ -182,7 +210,7 @@ export function TarjetaGaleria({
             href={`/cliente/galeria/${g.slug}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 sm:px-3 sm:py-1.5"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 sm:px-3 sm:py-1.5"
             aria-label={`Abrir galería ${g.title} en el área del cliente`}
           >
             <ExternalLink className="h-3.5 w-3.5" /> Abrir
@@ -191,7 +219,7 @@ export function TarjetaGaleria({
             <button
               type="button"
               onClick={() => toggleExpand(g.id)}
-              className="inline-flex min-w-0 items-center justify-center gap-1 whitespace-normal rounded-xl border border-zinc-700 bg-zinc-950 px-2 py-2 text-center text-xs font-medium leading-tight text-zinc-200 hover:bg-zinc-800 sm:px-3 sm:py-1.5"
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-normal rounded-xl border border-zinc-700 bg-zinc-950 px-2 py-2 text-center text-xs font-medium leading-tight text-zinc-200 hover:bg-zinc-800 sm:px-3 sm:py-1.5"
             >
               <ImageIcon className="h-3.5 w-3.5" />
               {isExpanded ? 'Ocultar' : 'Fotos'}
@@ -203,40 +231,13 @@ export function TarjetaGaleria({
             onClick={() => onDeleteGallery(g.id)}
             title="Eliminar galería completa"
             aria-label={`Eliminar galería ${g.title}`}
-            className="inline-flex min-h-10 min-w-0 items-center justify-center rounded-xl p-2 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+            className="inline-flex min-h-11 min-w-11 min-w-0 items-center justify-center rounded-xl p-2 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
           >
             <Trash2 className="h-4 w-4" />
           </button>
         </div>
       </div>
-      {/* Upload Progress Bar / Drag & Drop hint */}
-      {activeUpload && (
-        <div className="border-t border-zinc-800/80 bg-zinc-950/70 px-4 py-2.5">
-          {activeUpload.error ? (
-            <div className="flex items-center justify-between text-xs text-red-400">
-              <span>{activeUpload.error}</span>
-              <button type="button" onClick={() => setUploadState(null)} className="underline">
-                Cerrar
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-zinc-200">
-                  Subiendo {activeUpload.done} de {activeUpload.total} fotos...
-                </span>
-                <span className="font-bold text-amber-400">{activeUpload.percent}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-800">
-                <div
-                  className="h-full rounded-full bg-amber-400 transition-all duration-300"
-                  style={{ width: `${activeUpload.percent}%` }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {activeUpload && <AvanceSubida subida={activeUpload} onRetry={() => retryUpload(g.id)} onClose={() => cancelUpload(g.id)} />}
 
       {/* Inline PIN Editor */}
       {editingPinId === g.id && (
@@ -253,6 +254,6 @@ export function TarjetaGaleria({
 
       {/* Expanded Photos: Compact 1-Column Scrollable List with Individual Delete */}
       {isExpanded && g.photos.length > 0 && <FotosGaleria g={g} onToggleFeatured={onToggleFeatured} onDeletePhoto={onDeletePhoto} />}
-    </div>
+    </article>
   );
 }

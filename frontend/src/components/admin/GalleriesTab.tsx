@@ -44,7 +44,7 @@ export function GalleriesTab({
   const [editPinVal, setEditPinVal] = useState('');
   const [dragOverId, setDragOverId] = useState<number | null>(null);
   const [syncingDriveId, setSyncingDriveId] = useState<number | null>(null);
-  const { uploadState, setUploadState, uploadWithProgress } = useSubida(onRefresh);
+  const { uploads, uploadWithProgress, retryUpload, cancelUpload } = useSubida(onRefresh);
   const [downloadSavingId, setDownloadSavingId] = useState<number | null>(null);
   const [favoritesGallery, setFavoritesGallery] = useState<Gallery | null>(null);
 
@@ -93,13 +93,14 @@ export function GalleriesTab({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar galería por título, cliente o enlace..."
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2 pr-8 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 min-h-11 py-2 pr-12 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-zinc-500 hover:text-white"
+              aria-label="Borrar búsqueda"
+              className="absolute top-1/2 right-0 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-zinc-400 hover:text-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -117,7 +118,7 @@ export function GalleriesTab({
               key={f.id}
               type="button"
               onClick={() => setFilterMode(f.id as typeof filterMode)}
-              className={`rounded-lg px-3 py-1.5 font-medium transition ${
+              className={`min-h-11 rounded-lg px-3 py-1.5 font-medium transition ${
                 filterMode === f.id
                   ? 'bg-amber-400 text-zinc-950'
                   : 'bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
@@ -143,7 +144,8 @@ export function GalleriesTab({
               key={g.id}
               g={g} nowMs={nowMs} isExpanded={!!expandedGalleries[g.id]} toggleExpand={toggleExpand}
               isDragging={dragOverId === g.id} setDragOverId={setDragOverId}
-              uploadState={uploadState} setUploadState={setUploadState} uploadWithProgress={uploadWithProgress}
+              uploads={uploads} uploadWithProgress={uploadWithProgress} retryUpload={retryUpload} cancelUpload={cancelUpload}
+              clientPhone={clients.find((c) => c.id === g.client_id)?.phone ?? ''}
               driveCfg={driveCfg} syncingDriveId={syncingDriveId} setSyncingDriveId={setSyncingDriveId}
               downloadSavingId={downloadSavingId} setDownloadSavingId={setDownloadSavingId}
               editingPinId={editingPinId} setEditingPinId={setEditingPinId} editPinVal={editPinVal} setEditPinVal={setEditPinVal}
