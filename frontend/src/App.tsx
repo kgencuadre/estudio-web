@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 import { AboutPage } from './pages/AboutPage';
 import { BlogPage } from './pages/BlogPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { SiteTheme } from './ui/SiteTheme';
 
 const SamplePage = lazy(() => import('./ui/SamplePage').then((module) => ({ default: module.SamplePage })));
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/muestra" element={<Suspense fallback={null}><SamplePage /></Suspense>} />
         <Route path="/admin" element={<AdminPage />} />
         <Route path="/admin-chat" element={<AdminPage standaloneChat />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

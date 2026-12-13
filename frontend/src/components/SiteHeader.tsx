@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { FOCUS_RING } from '../ui/styles';
 import { navLabels, type PublicNavLabels } from './siteNav';
 
-export type PublicPage = 'home' | 'about' | 'blog' | 'client';
+export type PublicPage = 'home' | 'about' | 'blog' | 'client' | 'other';
 
 const LINK = `flex min-h-(--ui-tap) items-center rounded-ui-sm px-3 text-sm font-medium text-ui-muted hover:text-ui-text aria-[current=page]:text-ui-text aria-[current=page]:underline aria-[current=page]:underline-offset-4 ${FOCUS_RING}`;
 const CLIENT_LINK = `flex min-h-(--ui-tap) items-center justify-center rounded-full bg-ui-brand px-4 text-sm font-semibold text-ui-on-brand hover:bg-ui-brand-hover ${FOCUS_RING}`;

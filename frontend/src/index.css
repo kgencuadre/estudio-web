@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* La web ya compilada no cuenta como código: si no, cada compilación arrastra la anterior. */
+@source not "../dist";
 @import "./ui/tokens.css";
 
 :root {
