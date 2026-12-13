@@ -1,0 +1,247 @@
+import { useEffect, useState } from 'react';
+import { ApiError, apiFetch, clearAdminToken } from '../api';
+import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
+import type { DriveConfigData } from '../components/admin/GalleriesTab';
+import { DEFAULT_SITE_CONTENT, type SiteContentData } from '../components/admin/WebsiteContentTab';
+import type {
+  Appointment,
+  AutomationRun,
+  AutomationWorkflow,
+  Booking,
+  Client,
+  Conversation,
+  EmailConfigData,
+  EmailLog,
+  MessageContentSettingsData,
+  Gallery,
+  Package,
+} from '../types';
+import type { DashboardStats, Tab } from './comun';
+
+interface OpcionesDatos {
+  token: string | null;
+  setToken: (token: string | null) => void;
+  tab: Tab;
+  standaloneChat: boolean;
+  showToast: (type: 'error' | 'success', message: string) => void;
+}
+
+export function useDatos({ token, setToken, tab, standaloneChat, showToast }: OpcionesDatos) {
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [siteSettings, setSiteSettings] = useState<SiteContentData>(DEFAULT_SITE_CONTENT);
+  const [siteSettingsDraft, setSiteSettingsDraft] = useState<SiteContentData>(siteSettings);
+  useEffect(() => {
+    if (siteSettings.studio_name) document.title = standaloneChat ? `Bandeja | ${siteSettings.studio_name}` : `Panel de administración | ${siteSettings.studio_name}`;
+  }, [siteSettings.studio_name, standaloneChat]);
+  const [clients, setClients] = useState<Client[]>([]);
+  const [galleries, setGalleries] = useState<Gallery[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [packages, setPackages] = useState<Package[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [workflows, setWorkflows] = useState<AutomationWorkflow[]>([]);
+  const [automationRuns, setAutomationRuns] = useState<AutomationRun[]>([]);
+
+  // Google Drive Config
+  const [driveCfg, setDriveCfg] = useState<DriveConfigData>({
+    enabled: false,
+    connected: false,
+    connected_email: '',
+    client_id: '',
+    has_client_secret: false,
+    root_folder_id: '',
+    last_error: '',
+  });
+
+  // Email System Config
+  const [emailCfg, setEmailCfg] = useState<EmailConfigData>({
+    smtp_host: 'smtp.gmail.com',
+    smtp_port: 587,
+    sender_name: '',
+    sender_email: '',
+    has_app_password: false,
+    service_policies: '',
+    enabled: false,
+    last_error: '',
+    gmail_connected: false,
+    gmail_connected_email: '',
+  });
+  const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
+  const [messageContent, setMessageContent] = useState<MessageContentSettingsData>({
+    email_templates: {
+      appointment_confirmation: { label: 'Confirmación de cita', subject: '', body: '' },
+      gallery_link: { label: 'Enlace de galería', subject: '', body: '' },
+      followup: { label: 'Seguimiento', subject: '', body: '' },
+      policies: { label: 'Políticas de servicio', subject: '', body: '' },
+    },
+    ai_guidance: '',
+    ai_fallback: { booking: '', gallery: '', general: '' },
+    appointment_email_enabled: true,
+  });
+
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+
+  // AI Training Config
+  const [aiCfg, setAiCfg] = useState<AIConfigData>({
+    has_gemini_key: false,
+    gemini_key_preview: '',
+    has_deepseek_key: false,
+    deepseek_key_preview: '',
+    has_claude_key: false,
+    claude_key_preview: '',
+    has_openai_key: false,
+    openai_key_preview: '',
+    has_openrouter_key: false,
+    openrouter_key_preview: '',
+    gemini_model: 'gemini-3.5-flash',
+    deepseek_model: 'deepseek-chat',
+    claude_model: 'claude-sonnet-4-20250514',
+    openai_model: 'gpt-4o-mini',
+    openrouter_model: 'openrouter/free',
+    provider_priority: ['gemini', 'deepseek', 'claude', 'openai', 'openrouter'],
+    last_provider_used: '',
+    identity: '',
+    personality: '',
+    conversation_flow: '',
+    studio_info: '',
+    faq: '',
+    limits: '',
+    examples: '',
+    conversation_files: [],
+    last_error: '',
+  });
+  const [providerStatus, setProviderStatus] = useState<Record<string, ProviderStatusInfo>>({});
+
+  const loadAll = async () => {
+    try {
+      const [st, cl, ga, bk, pk, cv, ac, ap, wf, ar, dc, ec, el, mc, ss] = await Promise.all([
+        apiFetch<DashboardStats>('/api/admin/dashboard', {}, true),
+        apiFetch<Client[]>('/api/admin/clients', {}, true),
+        apiFetch<Gallery[]>('/api/admin/galleries', {}, true),
+        apiFetch<Booking[]>('/api/admin/bookings', {}, true),
+        apiFetch<Package[]>('/api/admin/packages', {}, true),
+        apiFetch<Conversation[]>('/api/admin/conversations', {}, true),
+        apiFetch<AIConfigData>('/api/admin/ai-config', {}, true),
+        apiFetch<Appointment[]>('/api/admin/appointments', {}, true),
+        apiFetch<AutomationWorkflow[]>('/api/admin/automations', {}, true),
+        apiFetch<AutomationRun[]>('/api/admin/automations/runs', {}, true),
+        apiFetch<DriveConfigData>('/api/admin/drive-config', {}, true),
+        apiFetch<EmailConfigData>('/api/admin/email-config', {}, true),
+        apiFetch<EmailLog[]>('/api/admin/emails/logs', {}, true),
+        apiFetch<MessageContentSettingsData>('/api/admin/message-content-settings', {}, true),
+        apiFetch<SiteContentData>('/api/admin/site-settings', {}, true),
+      ]);
+      setStats(st);
+      setClients(cl);
+      setGalleries(ga);
+      setBookings(bk);
+      setPackages(pk);
+      setConversations(cv);
+      setAiCfg(ac);
+      if (ac.cached_status) {
+        setProviderStatus(ac.cached_status);
+      }
+      setAppointments(ap);
+      setWorkflows(wf);
+      setAutomationRuns(ar);
+      setDriveCfg(dc);
+      setEmailCfg(ec);
+      setEmailLogs(el);
+      setMessageContent(mc);
+      setSiteSettings(ss);
+      setSiteSettingsDraft(ss);
+      if (selectedClient) {
+        const updated = cl.find((c) => c.id === selectedClient.id);
+        if (updated) setSelectedClient(updated);
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearAdminToken();
+        setToken(null);
+        return;
+      }
+      showToast('error', err instanceof Error ? err.message : 'No se pudo cargar el panel. Revisa tu conexión e inténtalo de nuevo.');
+    }
+  };
+
+  const refreshDashboard = async () => {
+    setStats(await apiFetch<DashboardStats>('/api/admin/dashboard', {}, true));
+  };
+
+  const refreshClients = async () => {
+    const cl = await apiFetch<Client[]>('/api/admin/clients', {}, true);
+    setClients(cl);
+    if (selectedClient) {
+      setSelectedClient(cl.find((c) => c.id === selectedClient.id) ?? null);
+    }
+  };
+
+  const refreshGalleries = async () => {
+    setGalleries(await apiFetch<Gallery[]>('/api/admin/galleries', {}, true));
+  };
+
+  const refreshAppointments = async () => {
+    setAppointments(await apiFetch<Appointment[]>('/api/admin/appointments', {}, true));
+  };
+
+  const refreshPackages = async () => {
+    setPackages(await apiFetch<Package[]>('/api/admin/packages', {}, true));
+  };
+
+  const refreshBookings = async () => {
+    setBookings(await apiFetch<Booking[]>('/api/admin/bookings', {}, true));
+  };
+
+  const refreshConversations = async () => {
+    setConversations(await apiFetch<Conversation[]>('/api/admin/conversations', {}, true));
+  };
+
+  const refreshAutomations = async () => {
+    const [wf, ar] = await Promise.all([
+      apiFetch<AutomationWorkflow[]>('/api/admin/automations', {}, true),
+      apiFetch<AutomationRun[]>('/api/admin/automations/runs', {}, true),
+    ]);
+    setWorkflows(wf);
+    setAutomationRuns(ar);
+  };
+
+  useEffect(() => {
+    if (token) {
+      loadAll();
+    }
+  }, [token]);
+
+  useEffect(() => {
+    if (!token || tab !== 'chats') return;
+
+    let cancelled = false;
+    let timer = 0;
+    const refreshWhileOpen = async () => {
+      if (document.visibilityState === 'visible') {
+        try {
+          const updated = await apiFetch<Conversation[]>('/api/admin/conversations', {}, true);
+          if (!cancelled) setConversations(updated);
+        } catch {
+          // A transient network error should not stop the live refresh loop.
+        }
+      }
+      if (!cancelled) timer = window.setTimeout(refreshWhileOpen, 3000);
+    };
+
+    void refreshWhileOpen();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [token, tab]);
+
+  return {
+    stats, siteSettings, setSiteSettings, siteSettingsDraft, setSiteSettingsDraft, clients, galleries, bookings, packages,
+    conversations, appointments, workflows, automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, setEmailLogs,
+    messageContent, setMessageContent, aiCfg, setAiCfg, providerStatus, setProviderStatus, selectedClient, setSelectedClient,
+    loadAll, refreshDashboard, refreshClients, refreshGalleries, refreshAppointments, refreshPackages, refreshBookings,
+    refreshConversations, refreshAutomations,
+  };
+}
+
+export type Datos = ReturnType<typeof useDatos>;

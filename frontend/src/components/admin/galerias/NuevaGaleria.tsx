@@ -1,0 +1,140 @@
+import React, { useState } from 'react';
+import { Plus, Sparkles } from 'lucide-react';
+import type { ExpiryUnit, GalleriesTabProps } from './tipos';
+
+type Props = Pick<GalleriesTabProps, 'clients' | 'onCreateGallery' | 'onEnsurePortfolio'> & {
+  setExpandedGalleries: React.Dispatch<React.SetStateAction<Record<number, boolean>>>;
+  setSearch: (value: string) => void;
+};
+
+export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setExpandedGalleries, setSearch }: Props) {
+  const [form, setForm] = useState({
+    title: '',
+    client_id: '',
+    event_date: '',
+    access_pin: '',
+    expires_value: '',
+    expires_unit: '' as ExpiryUnit,
+    allow_download: true,
+  });
+
+  const handleSubmitCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    await onCreateGallery({
+      title: form.title.trim(),
+      client_id: form.client_id ? Number(form.client_id) : null,
+      event_date: form.event_date,
+      access_pin: form.access_pin.trim(),
+      expires_value: form.expires_unit && form.expires_value ? Number(form.expires_value) : null,
+      expires_unit: form.expires_unit,
+      allow_download: form.allow_download,
+    });
+    setForm({ title: '', client_id: '', event_date: '', access_pin: '', expires_value: '', expires_unit: '', allow_download: true });
+  };
+
+  return (
+    <form
+      onSubmit={handleSubmitCreate}
+      className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-4 space-y-3"
+    >
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Nueva Galería</h3>
+        <span className="text-[11px] text-zinc-500">El cronómetro elimina la galería y sus fotos al vencer</span>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <input
+          required
+          type="text"
+          value={form.title}
+          onChange={(e) => setForm({ ...form, title: e.target.value })}
+          placeholder="Título (ej. Cumpleaños Sofía)"
+          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+        />
+        <select
+          value={form.client_id}
+          onChange={(e) => setForm({ ...form, client_id: e.target.value })}
+          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+        >
+          <option value="">Sin cliente asignado</option>
+          {clients.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <input
+          type="date"
+          value={form.event_date}
+          onChange={(e) => setForm({ ...form, event_date: e.target.value })}
+          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+        />
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={20}
+          value={form.access_pin}
+          onChange={(e) => setForm({ ...form, access_pin: e.target.value })}
+          placeholder="PIN opcional (ej. 1234)"
+          className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+        />
+        <div className="flex gap-1.5">
+          <select
+            value={form.expires_unit}
+            onChange={(e) => {
+              const u = e.target.value as ExpiryUnit;
+              setForm({
+                ...form,
+                expires_unit: u,
+                expires_value: u && !form.expires_value ? (u === 'days' ? '30' : u === 'months' ? '3' : '1') : form.expires_value,
+              });
+            }}
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+          >
+            <option value="">Sin expiración</option>
+            <option value="days">Días</option>
+            <option value="months">Meses</option>
+            <option value="years">Años</option>
+          </select>
+          {form.expires_unit && (
+            <input
+              type="number"
+              min={1}
+              max={365}
+              value={form.expires_value}
+              onChange={(e) => setForm({ ...form, expires_value: e.target.value })}
+              placeholder="Cant."
+              className="w-20 rounded-xl border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+            />
+          )}
+        </div>
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
+        >
+          <Plus className="h-4 w-4" /> Crear Galería
+        </button>
+      </div>
+      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+        <input type="checkbox" checked={form.allow_download} onChange={e => setForm({ ...form, allow_download: e.target.checked })} className="h-4 w-4 accent-amber-400" />
+        Permitir que los clientes descarguen las fotos
+      </label>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs">
+        <span className="text-zinc-400">
+          ¿Quieres subir fotos directamente a la web pública? Usa la galería permanente del portafolio y marca ★ en las fotos.
+        </span>
+        <button
+          type="button"
+          onClick={async () => {
+            const id = await onEnsurePortfolio();
+            setExpandedGalleries((prev) => ({ ...prev, [id]: true }));
+            setSearch('Portafolio');
+          }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 font-semibold text-amber-300 hover:bg-amber-400/20"
+        >
+          <Sparkles className="h-3.5 w-3.5" /> Abrir Galería de Portafolio
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -1,0 +1,142 @@
+import type { Package } from '../../types';
+import { COLOR_OPTIONS } from '../comun';
+import type { Clientes } from './useClientes';
+
+interface Props {
+  clientes: Clientes;
+  packages: Package[];
+}
+
+export function ClientModal(props: Props) {
+  const { showClientModal, setShowClientModal, editingClientId, clientForm, setClientForm, handleSaveClient } = props.clientes;
+  const { packages } = props;
+  return (
+    <>
+      {showClientModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <form
+            onSubmit={handleSaveClient}
+            className="w-full max-w-lg space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6"
+          >
+            <h2 className="text-lg font-bold text-white">
+              {editingClientId ? 'Editar Cliente' : 'Nuevo Cliente'}
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                required
+                type="text"
+                value={clientForm.name}
+                onChange={(e) => setClientForm({ ...clientForm, name: e.target.value })}
+                placeholder="Nombre completo *"
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="text"
+                value={clientForm.phone}
+                onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })}
+                placeholder="Teléfono / WhatsApp"
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="email"
+                value={clientForm.email}
+                onChange={(e) => setClientForm({ ...clientForm, email: e.target.value })}
+                placeholder="Correo"
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="date"
+                value={clientForm.session_date}
+                onChange={(e) => setClientForm({ ...clientForm, session_date: e.target.value })}
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <select
+                value={clientForm.package_id}
+                onChange={(e) => {
+                  const pkg = packages.find((p) => String(p.id) === e.target.value);
+                  setClientForm({
+                    ...clientForm,
+                    package_id: e.target.value,
+                    total_amount: pkg ? String(pkg.price) : clientForm.total_amount,
+                    amount_paid: pkg ? String(pkg.price) : clientForm.amount_paid,
+                  });
+                }}
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              >
+                <option value="">Paquete comprado</option>
+                {packages.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="number"
+                  value={clientForm.amount_paid}
+                  onChange={(e) => setClientForm({ ...clientForm, amount_paid: e.target.value })}
+                  placeholder="Abonado ($)"
+                  title="Monto abonado"
+                  className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                />
+                <input
+                  type="number"
+                  value={clientForm.total_amount}
+                  onChange={(e) => setClientForm({ ...clientForm, total_amount: e.target.value })}
+                  placeholder="Total ($)"
+                  title="Precio total del servicio"
+                  className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-zinc-400">Etiqueta de color:</span>
+              {COLOR_OPTIONS.map((c) => (
+                <button
+                  key={c.hex}
+                  type="button"
+                  onClick={() => setClientForm({ ...clientForm, color_tag: c.hex })}
+                  className={`h-6 w-6 rounded-full border-2 ${
+                    clientForm.color_tag === c.hex ? 'border-white scale-110' : 'border-transparent'
+                  }`}
+                  style={{ backgroundColor: c.hex }}
+                  title={c.name}
+                />
+              ))}
+              <input
+                type="text"
+                value={clientForm.tag_label}
+                onChange={(e) => setClientForm({ ...clientForm, tag_label: e.target.value })}
+                placeholder="Texto etiqueta (ej. Boda VIP)"
+                className="flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs text-white"
+              />
+            </div>
+
+            <textarea
+              rows={2}
+              value={clientForm.notes}
+              onChange={(e) => setClientForm({ ...clientForm, notes: e.target.value })}
+              placeholder="Notas adicionales..."
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+            />
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowClientModal(false)}
+                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
+              >
+                {editingClientId ? 'Actualizar Cliente' : 'Guardar Cliente'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

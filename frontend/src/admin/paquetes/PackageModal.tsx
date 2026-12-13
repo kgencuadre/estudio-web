@@ -1,0 +1,90 @@
+import type { Paquetes } from './usePaquetes';
+
+interface Props {
+  paquetes: Paquetes;
+}
+
+export function PackageModal(props: Props) {
+  const { showPkgModal, setShowPkgModal, editingPkgId, pkgForm, setPkgForm, handleSavePackage } = props.paquetes;
+  return (
+    <>
+      {showPkgModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <form
+            onSubmit={handleSavePackage}
+            className="w-full max-w-lg space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900 p-6"
+          >
+            <h2 className="text-lg font-bold text-white">
+              {editingPkgId ? 'Editar Paquete' : 'Nuevo Paquete'}
+            </h2>
+            <div className="grid grid-cols-2 gap-3">
+              <input
+                required
+                type="text"
+                value={pkgForm.name}
+                onChange={(e) => setPkgForm({ ...pkgForm, name: e.target.value })}
+                placeholder="Nombre del paquete *"
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                required
+                type="number"
+                value={pkgForm.price}
+                onChange={(e) => setPkgForm({ ...pkgForm, price: e.target.value })}
+                placeholder="Precio *"
+                className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+              />
+            </div>
+            <textarea
+              rows={2}
+              value={pkgForm.description}
+              onChange={(e) => setPkgForm({ ...pkgForm, description: e.target.value })}
+              placeholder="Descripción breve (ej. Ideal para retratos en estudio o exterior)"
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+            />
+            <textarea
+              rows={2}
+              value={pkgForm.deliverables}
+              onChange={(e) => setPkgForm({ ...pkgForm, deliverables: e.target.value })}
+              placeholder="Qué incluye (separado por comas)"
+              className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
+            />
+            <label className="flex items-center gap-2 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={pkgForm.is_popular}
+                onChange={(e) => setPkgForm({ ...pkgForm, is_popular: e.target.checked })}
+                className="rounded border-zinc-700 bg-zinc-950"
+              />
+              Destacar como "Más elegido" en la web pública
+            </label>
+            <label className="flex items-center gap-2 text-xs text-zinc-300">
+              <input
+                type="checkbox"
+                checked={pkgForm.is_active}
+                onChange={(e) => setPkgForm({ ...pkgForm, is_active: e.target.checked })}
+                className="rounded border-zinc-700 bg-zinc-950"
+              />
+              Paquete activo (visible en la web y disponible para el chatbot)
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPkgModal(false)}
+                className="rounded-xl border border-zinc-700 px-4 py-2 text-sm text-zinc-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
+              >
+                {editingPkgId ? 'Actualizar Paquete' : 'Guardar Paquete'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

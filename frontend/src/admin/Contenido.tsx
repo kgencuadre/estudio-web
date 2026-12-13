@@ -1,0 +1,227 @@
+import { AgendaTab } from '../components/admin/AgendaTab';
+import { AiTrainingTab } from '../components/admin/AiTrainingTab';
+import { AutomationsTab } from '../components/admin/AutomationsTab';
+import { BookingsTab } from '../components/admin/BookingsTab';
+import { ChatsTab } from '../components/admin/ChatsTab';
+import { ClientsTab } from '../components/admin/ClientsTab';
+import { DashboardTab } from '../components/admin/DashboardTab';
+import { EmailsTab } from '../components/admin/EmailsTab';
+import { GalleriesTab } from '../components/admin/GalleriesTab';
+import { MessageContentTab } from '../components/admin/MessageContentTab';
+import { PackagesTab } from '../components/admin/PackagesTab';
+import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
+import { AjustesTab } from './ajustes/AjustesTab';
+import { COLOR_OPTIONS } from './comun';
+import type { Panel } from './usePanel';
+
+/** La pantalla del módulo abierto. */
+export function Contenido({ panel }: { panel: Panel }) {
+  const { standaloneChat, tab, setTab, sesion, datos, clientes, paquetes, citas, galerias, chats, ia, automatizaciones, correos, web } = panel;
+  const {
+    stats, siteSettings, siteSettingsDraft, clients, galleries, bookings, packages, conversations, appointments, workflows,
+    automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, messageContent, setMessageContent, aiCfg, setAiCfg,
+    providerStatus, selectedClient, setSelectedClient, refreshAppointments, refreshGalleries,
+  } = datos;
+  const { openNewClient, openEditClient, handleDeleteClient, handleConvertBooking } = clientes;
+  const { openNewPackage, openEditPackage, handleDeletePackage } = paquetes;
+  const { openNewAppt, openEditAppt, handleDeleteAppt, handleQuickApptStatus } = citas;
+  const {
+    driveSecret, setDriveSecret, driveSaved, copiedSlug, copyGalleryLink, handleCreateGallery, handleUpdateGalleryDownloads,
+    handleUpdateGalleryExpiry, handleUpdateGalleryPin, handleToggleFeatured, handleDeletePhoto, handleDeleteGallery,
+    handleEnsurePortfolio, handleSyncGalleryDrive, handleSaveDriveConfig, handleConnectDrive, handleDisconnectDrive,
+  } = galerias;
+  const {
+    waSim, setWaSim, waLoading, igSim, setIgSim, igLoading, handleToggleConvAi, handleManualReply, handleRenameConversation,
+    handleSaveConversationClient, handleToggleArchive, handleToggleStar, handleUpdateLabels, handleDeleteConversation,
+    handleSimulateWhatsApp, handleSimulateInstagram, handleDraftReply,
+  } = chats;
+  const {
+    apiKeysDraft, setApiKeysDraft, checkingStatus, applyingAi, aiSaved, aiTestMsg, setAiTestMsg, aiTestLog, aiTestLoading,
+    handleResetAiTest, handleSaveAiConfig, handleRefreshAiStatus, handleApplyAiProviders, handleQuickSaveAiRouting, handleTestAi,
+  } = ia;
+  const {
+    autoTesting, handleToggleWorkflow, handleToggleNode, handleUpdateNodeConfig, handleTestAutomation, handleCreateWorkflow,
+    handleDeleteWorkflow, handleUpdateWorkflowNodes,
+  } = automatizaciones;
+  const {
+    savingMessageContent, messageContentSaved, handleConnectGmail, handleDisconnectGmail, handleSaveEmailConfig,
+    handleSaveMessageContent, handleTestEmail, handleSendEmail,
+  } = correos;
+  const { saveSiteContent } = web;
+
+  return (
+    <>
+        {tab === 'dashboard' && <DashboardTab
+          clients={clients} bookings={bookings} conversations={conversations} appointments={appointments}
+          galleries={galleries} automationRuns={automationRuns} stats={stats} studioName={siteSettings.studio_name}
+          onNavigate={setTab}
+        />}
+
+        {tab === 'settings' && <AjustesTab sesion={sesion} />}
+
+
+        {tab === 'website' && <WebsiteContentTab content={siteSettingsDraft} onSave={saveSiteContent} galleries={galleries} />}
+
+        {/* TAB: CLIENTS */}
+        {tab === 'clients' && (
+          <ClientsTab
+            clients={clients}
+            selectedClient={selectedClient}
+            onSelectClient={setSelectedClient}
+            onNewClient={openNewClient}
+            onEditClient={openEditClient}
+            onDeleteClient={handleDeleteClient}
+            copiedSlug={copiedSlug}
+            onCopyGalleryLink={copyGalleryLink}
+          />
+        )}
+
+        {/* TAB: AGENDA INTERNA */}
+        {tab === 'agenda' && (
+          <AgendaTab
+            appointments={appointments}
+            onNewAppt={openNewAppt}
+            onEditAppt={openEditAppt}
+            onDeleteAppt={handleDeleteAppt}
+            onQuickStatus={handleQuickApptStatus}
+            onImportComplete={refreshAppointments}
+          />
+        )}
+
+        {/* TAB: AUTOMATIONS */}
+        {tab === 'automations' && (
+          <AutomationsTab
+            workflows={workflows}
+            automationRuns={automationRuns}
+            colorOptions={COLOR_OPTIONS}
+            messageTemplates={messageContent.email_templates}
+            autoTesting={autoTesting}
+            onToggleWorkflow={handleToggleWorkflow}
+            onTestAutomation={handleTestAutomation}
+            onToggleNode={handleToggleNode}
+            onUpdateNodeConfig={handleUpdateNodeConfig}
+            onCreateWorkflow={handleCreateWorkflow}
+            onDeleteWorkflow={handleDeleteWorkflow}
+            onUpdateWorkflowNodes={handleUpdateWorkflowNodes}
+          />
+        )}
+
+        {/* TAB: GALLERIES */}
+        {tab === 'galleries' && (
+          <GalleriesTab
+            galleries={galleries}
+            clients={clients}
+            driveCfg={driveCfg}
+            setDriveCfg={setDriveCfg}
+            driveSecret={driveSecret}
+            setDriveSecret={setDriveSecret}
+            driveSaved={driveSaved}
+            onSaveDriveConfig={handleSaveDriveConfig}
+            onConnectDrive={handleConnectDrive}
+            onDisconnectDrive={handleDisconnectDrive}
+            onCreateGallery={handleCreateGallery}
+            onUpdateGalleryDownloads={handleUpdateGalleryDownloads}
+            onUpdateGalleryExpiry={handleUpdateGalleryExpiry}
+            onUpdateGalleryPin={handleUpdateGalleryPin}
+            onEnsurePortfolio={handleEnsurePortfolio}
+            onSyncGalleryDrive={handleSyncGalleryDrive}
+            onRefresh={refreshGalleries}
+            onToggleFeatured={handleToggleFeatured}
+            onDeletePhoto={handleDeletePhoto}
+            onDeleteGallery={handleDeleteGallery}
+            copiedSlug={copiedSlug}
+            onCopyLink={copyGalleryLink}
+          />
+        )}
+
+        {/* TAB: BOOKINGS */}
+        {tab === 'bookings' && (
+          <BookingsTab bookings={bookings} onConvertBooking={handleConvertBooking} />
+        )}
+
+        {/* TAB: PACKAGES */}
+        {tab === 'packages' && (
+          <PackagesTab
+            packages={packages}
+            onNewPackage={openNewPackage}
+            onEditPackage={openEditPackage}
+            onDeletePackage={handleDeletePackage}
+          />
+        )}
+
+        {/* TAB: CHATS & WHATSAPP */}
+        {tab === 'chats' && (
+          <ChatsTab
+            standalone={standaloneChat}
+            fullSpace={!standaloneChat}
+            conversations={conversations}
+            waSim={waSim}
+            setWaSim={setWaSim}
+            waLoading={waLoading}
+            onSimulateWhatsApp={handleSimulateWhatsApp}
+            igSim={igSim}
+            setIgSim={setIgSim}
+            igLoading={igLoading}
+            onSimulateInstagram={handleSimulateInstagram}
+            onToggleAi={handleToggleConvAi}
+            onManualReply={handleManualReply}
+            onDraftReply={handleDraftReply}
+            onRenameConversation={handleRenameConversation}
+            onSaveConversationClient={handleSaveConversationClient}
+            onToggleArchive={handleToggleArchive}
+            onToggleStar={handleToggleStar}
+            onUpdateLabels={handleUpdateLabels}
+            onDeleteConversation={handleDeleteConversation}
+          />
+        )}
+
+        {/* TAB: EMAILS */}
+        {tab === 'emails' && (
+          <EmailsTab
+            clients={clients}
+            emailCfg={emailCfg}
+            setEmailCfg={setEmailCfg}
+            emailLogs={emailLogs}
+            messageSettings={messageContent}
+            onSaveEmailConfig={handleSaveEmailConfig}
+            onTestEmail={handleTestEmail}
+            onConnectGmail={handleConnectGmail}
+            onDisconnectGmail={handleDisconnectGmail}
+            onSendEmail={handleSendEmail}
+          />
+        )}
+
+        {tab === 'messages' && <MessageContentTab
+          settings={messageContent}
+          setSettings={setMessageContent}
+          onSave={handleSaveMessageContent}
+          saving={savingMessageContent}
+          saved={messageContentSaved}
+        />}
+
+        {/* TAB: ENTRAIN AI */}
+        {tab === 'ai' && (
+          <AiTrainingTab
+            aiCfg={aiCfg}
+            setAiCfg={setAiCfg}
+            apiKeysDraft={apiKeysDraft}
+            setApiKeysDraft={setApiKeysDraft}
+            providerStatus={providerStatus}
+            checkingStatus={checkingStatus}
+            applyingAi={applyingAi}
+            onRefreshStatus={handleRefreshAiStatus}
+            onApplyAiProviders={handleApplyAiProviders}
+            onQuickSaveRouting={handleQuickSaveAiRouting}
+            aiSaved={aiSaved}
+            onSaveAiConfig={handleSaveAiConfig}
+            aiTestMsg={aiTestMsg}
+            setAiTestMsg={setAiTestMsg}
+            aiTestLog={aiTestLog}
+            aiTestLoading={aiTestLoading}
+            onTestAi={handleTestAi}
+            onResetAiTest={handleResetAiTest}
+          />
+        )}
+    </>
+  );
+}
