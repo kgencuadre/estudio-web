@@ -7,7 +7,6 @@ from zoneinfo import ZoneInfo, available_timezones
 
 from pydantic import AfterValidator, BeforeValidator, Field
 
-from backend.config import settings
 
 MAX_NAME = 120
 MAX_PHONE = 40
@@ -58,7 +57,9 @@ def _iso_date(value: str) -> str:
 
 
 def studio_today() -> date:
-    return datetime.now(ZoneInfo(settings.CALENDAR_TIMEZONE)).date()
+    from backend.services import business  # aquí: business lee la base, que usa estos validadores
+
+    return business.today()
 
 
 def not_past(value: str) -> str:
@@ -144,6 +145,13 @@ def _timezone(value: str) -> str:
     return text
 
 
+def _country(value: str) -> str:
+    text = value.strip().upper()
+    if text and not re.fullmatch(r"[A-Z]{2}", text):
+        raise ValueError("escribe las dos letras del país, como CL, PE o CO")
+    return text
+
+
 def _hex_color(value: str) -> str:
     text = value.strip().lower()
     if text and not re.fullmatch(r"#[0-9a-f]{6}", text):
@@ -184,6 +192,7 @@ WeekdaysList = Annotated[str, AfterValidator(_weekdays_list)]
 DatesList = Annotated[str, AfterValidator(_dates_list)]
 OptionalHour = Annotated[str, AfterValidator(_optional_hour)]
 Currency = Annotated[str, AfterValidator(_currency)]
+CountryCode = Annotated[str, AfterValidator(_country)]
 TimeZoneName = Annotated[str, AfterValidator(_timezone)]
 HexColor = Annotated[str, AfterValidator(_hex_color)]
 SiteTheme = Annotated[str, AfterValidator(_site_theme)]

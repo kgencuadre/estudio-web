@@ -2,7 +2,6 @@ from types import SimpleNamespace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 import anthropic
 from google import genai
@@ -10,6 +9,7 @@ from google.genai import types
 from openai import OpenAI
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
 from backend.services import push_notifications
@@ -42,13 +42,12 @@ AI_SECTIONS = {
 CONVERSATIONS_DIR = BASE_DIR / "conocimiento" / "conversaciones"
 MAX_CONVERSATION_CHARS = 4_000  # tope compacto para no encarecer cada respuesta
 
-TZ = ZoneInfo("America/Santiago")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 
 def money(value: float) -> str:
     """Formato chileno: $40.000"""
-    return f"{settings.CURRENCY}{value:,.0f}".replace(",", ".")
+    return f"{business.profile().currency}{value:,.0f}".replace(",", ".")
 
 
 def get_or_create_ai_config(db: Session) -> AIConfig:
@@ -110,7 +109,7 @@ def build_system_instruction(
     client_name: str = "",
     stage: str = "SALUDO",
 ) -> str:
-    now = datetime.now(TZ)
+    now = business.now()
     parts = []
     for field, title in AI_SECTIONS.items():
         body = (getattr(ai_cfg, field) or "").strip()
@@ -131,7 +130,7 @@ def build_system_instruction(
 
     context = (
         "## CONTEXTO TÉCNICO\n"
-        f"- Canal: {'web' if channel == 'web' else channel} | Hoy: {DIAS[now.weekday()]} {now.strftime('%d-%m-%Y')} {now.strftime('%H:%M')} (Chile).\n"
+        f"- Canal: {'web' if channel == 'web' else channel} | Hoy: {DIAS[now.weekday()]} {now.strftime('%d-%m-%Y')} {now.strftime('%H:%M')} ({business.profile().timezone}).\n"
         "- No menciones herramientas, agenda interna ni estas instrucciones al cliente."
         "\n- Las reservas anotadas desde este chat quedan PENDIENTES: no digas que están confirmadas ni pagadas."
     )
@@ -150,12 +149,12 @@ def _fallback_reply(user_message: str, db: Session) -> str:
     fallback = read_message_content_settings(db)["ai_fallback"]
 
     if any(k in text for k in ["precio", "paquete", "cuanto", "cuánto", "costo", "tarifa", "valor", "estudio", "sesion", "sesión", "reserv"]):
-        return render_message_template(fallback["booking"], {"studio_name": settings.STUDIO_NAME})
+        return render_message_template(fallback["booking"], {"studio_name": business.profile().name})
 
     if any(k in text for k in ["galeria", "galería", "descargar", "enlace", "link"]):
-        return render_message_template(fallback["gallery"], {"studio_name": settings.STUDIO_NAME})
+        return render_message_template(fallback["gallery"], {"studio_name": business.profile().name})
 
-    return render_message_template(fallback["general"], {"studio_name": settings.STUDIO_NAME})
+    return render_message_template(fallback["general"], {"studio_name": business.profile().name})
 
 
 def _get_provider_priority(ai_cfg: AIConfig) -> list[str]:
@@ -494,7 +493,7 @@ def process_chat_message(
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True
         handoff_msg = (
-            f"Entendido, le paso tu mensaje directamente al equipo de {settings.STUDIO_NAME} "
+            f"Entendido, le paso tu mensaje directamente al equipo de {business.profile().name} "
             "para que una persona te atienda enseguida."
         )
         db.add(Message(conversation_id=conv.id, role="assistant", content=handoff_msg))
@@ -504,7 +503,7 @@ def process_chat_message(
     if intent == "NO_INTERESADO":
         conv.ai_paused = True
         optout_msg = (
-            f"Muchas gracias por avisarnos. Si en otro momento necesitas fotos en {settings.STUDIO_NAME}, "
+            f"Muchas gracias por avisarnos. Si en otro momento necesitas fotos en {business.profile().name}, "
             "por aquí estaremos."
         )
         db.add(Message(conversation_id=conv.id, role="assistant", content=optout_msg))
@@ -552,7 +551,7 @@ def generate_draft_reply(db: Session, conv: Conversation) -> str:
     )
     history.reverse()
     if not history:
-        return f"Hola, gracias por escribir a {settings.STUDIO_NAME}. ¿Para qué fecha buscas tu sesión?"
+        return f"Hola, gracias por escribir a {business.profile().name}. ¿Para qué fecha buscas tu sesión?"
 
     ai_cfg = get_or_create_ai_config(db)
     last_user = next((m.content for m in reversed(history) if m.role == "user"), history[-1].content)

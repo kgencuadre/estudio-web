@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.config import settings
 from backend.database import get_db
 from backend.models import (
@@ -93,7 +94,7 @@ from backend.services.chat_session import issue_token
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
-from backend.validators import BookingStatus, Currency, HexColor, SiteTheme, TimeZoneName, TimesList, WeekdaysList, DatesList, slug_text
+from backend.validators import BookingStatus, CountryCode, Currency, Slug, HexColor, SiteTheme, TimeZoneName, TimesList, WeekdaysList, DatesList, slug_text
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files, process_chat_message
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -141,6 +142,9 @@ class SiteSettingsIn(BaseModel):
     studio_name: str | None = None
     public_description: str | None = None
     currency: Currency | None = None
+    country: CountryCode | None = None
+    address: str | None = None
+    rubro: Slug | None = None
     timezone: TimeZoneName | None = None
     brand_color: HexColor | None = None
     site_theme: SiteTheme | None = None
@@ -235,7 +239,7 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
         cfg = SiteSettings(id=1)
         db.add(cfg)
     limits = {
-        "studio_name": 120, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 5,
+        "studio_name": 120, "country": 2, "address": 200, "rubro": 60, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 5,
         "booking_times": 400, "booking_weekdays": 20, "booking_blocked_dates": 4000,
         "location_text": 180, "hero_kicker": 180, "hero_title": 180, "hero_portfolio_cta": 80, "hero_contact_cta": 80, "hero_caption": 180,
         "process_title": 180, "portfolio_title": 180, "portfolio_description": 500, "instagram_url": 500, "instagram_label": 100, "portfolio_empty_message": 220,
@@ -275,9 +279,6 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
                 raise HTTPException(status_code=422, detail="Elige una fotografía publicada en el portfolio")
             setattr(cfg, field, photo_id)
     db.commit()
-    settings.STUDIO_NAME = cfg.studio_name or settings.STUDIO_NAME
-    settings.CURRENCY = cfg.currency or settings.CURRENCY
-    settings.CALENDAR_TIMEZONE = cfg.timezone or settings.CALENDAR_TIMEZONE
     return site_content_out(db)
 
 
@@ -294,6 +295,15 @@ def _blog_post_out(post: BlogPost, db: Session) -> BlogPostOut:
         "cover_image_url": photo_url(cover), "is_published": post.is_published,
         "created_at": post.created_at, "updated_at": post.updated_at,
     })
+
+
+@router.post("/business/logo")
+async def upload_business_logo(file: UploadFile = File(...), db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    content = await file.read(business.MAX_LOGO_BYTES + 1)
+    try:
+        return {"logo_url": business.save_logo(db, content).logo_url}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/blog-posts")
@@ -431,7 +441,7 @@ def admin_login(payload: AdminLoginRequest, request: Request):
         )
     if not hmac.compare_digest(payload.password.encode("utf-8"), settings.ADMIN_PASSWORD.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Contraseña incorrecta")
-    return {"token": make_admin_token(), "studio_name": settings.STUDIO_NAME}
+    return {"token": make_admin_token(), "studio_name": business.profile().name}
 
 
 @router.post("/password")
@@ -1792,7 +1802,7 @@ def update_email_config(
     cfg = get_or_create_email_config(db)
     cfg.smtp_host = payload.smtp_host.strip() or "smtp.gmail.com"
     cfg.smtp_port = payload.smtp_port or 587
-    cfg.sender_name = payload.sender_name.strip() or settings.STUDIO_NAME
+    cfg.sender_name = payload.sender_name.strip() or business.profile(db).name
     cfg.sender_email = payload.sender_email.strip()
     if payload.app_password is not None and payload.app_password.strip():
         app_password = payload.app_password.strip().replace(" ", "")
@@ -1895,9 +1905,9 @@ def send_test_email(
             db,
             to_email=cfg.sender_email,
             to_name=cfg.sender_name,
-            subject=f"Prueba de correo — {settings.STUDIO_NAME}",
+            subject=f"Prueba de correo — {business.profile(db).name}",
             body=(
-                f"¡Hola! Esta es una prueba exitosa desde tu servidor {settings.STUDIO_NAME}.\n\n"
+                f"¡Hola! Esta es una prueba exitosa desde tu servidor {business.profile(db).name}.\n\n"
                 "Ya puedes enviar enlaces de galerías, seguimientos y políticas de servicio."
             ),
             template_used="test",

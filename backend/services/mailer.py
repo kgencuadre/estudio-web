@@ -2,7 +2,7 @@ from email.message import EmailMessage
 import smtplib
 from sqlalchemy.orm import Session
 
-from backend.config import settings
+from backend.services import business
 from backend.models import EmailConfig, EmailLog
 from backend.services.drive import get_or_create_drive_config
 from backend.services.gmail_api import send_gmail_api
@@ -22,7 +22,7 @@ def get_or_create_email_config(db: Session) -> EmailConfig:
     if not cfg:
         cfg = EmailConfig(
             id=1,
-            sender_name=settings.STUDIO_NAME,
+            sender_name=business.profile().name,
             service_policies=DEFAULT_POLICIES,
         )
         db.add(cfg)
@@ -80,7 +80,7 @@ def send_email_smtp(
         raise RuntimeError(err)
 
     msg = EmailMessage()
-    sender_display = f"{cfg.sender_name.strip() or settings.STUDIO_NAME} <{cfg.sender_email.strip()}>"
+    sender_display = f"{cfg.sender_name.strip() or business.profile().name} <{cfg.sender_email.strip()}>"
     msg["From"] = sender_display
     msg["To"] = f"{to_name.strip()} <{recipient}>" if to_name.strip() else recipient
     msg["Subject"] = subject.strip()

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
-from backend.config import settings
+from backend.services import business
 from backend.database import get_db
 from backend.models import Client, Payment, SiteSettings
 from backend.services.auth import verify_admin_token
@@ -89,6 +89,6 @@ def payment_receipt(payment_id: int, db: Session = Depends(get_db)):
         ("Pagado a la fecha", money(paid, currency)),
         ("Saldo", money(max(total - paid, 0), currency) if total else "—"),
     ]
-    studio = (site.studio_name if site else "") or settings.STUDIO_NAME
+    studio = business.profile(db).name
     pdf = render_receipt(studio[:34], f"Comprobante de pago N.° {payment.id}", rows)
     return Response(pdf, media_type="application/pdf")

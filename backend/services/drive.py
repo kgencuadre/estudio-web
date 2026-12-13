@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 import httpx
 from sqlalchemy.orm import Session
 
-from backend.config import settings
+from backend.services import business
 from backend.models import DriveConfig, Gallery, Photo
 
 DRIVE_SCOPE = "https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email"
@@ -145,8 +145,8 @@ def ensure_gallery_folder(db: Session, cfg: DriveConfig, gallery: Gallery) -> st
     if gallery.drive_folder_id:
         return gallery.drive_folder_id
     if not cfg.root_folder_id:
-        existing_root = _find_folder_by_name(db, cfg, f"{settings.STUDIO_NAME} - Galerías")
-        cfg.root_folder_id = existing_root or _create_folder(db, cfg, f"{settings.STUDIO_NAME} - Galerías")
+        existing_root = _find_folder_by_name(db, cfg, f"{business.profile(db).name} - Galerías")
+        cfg.root_folder_id = existing_root or _create_folder(db, cfg, f"{business.profile(db).name} - Galerías")
         db.commit()
     existing_sub = _find_folder_by_name(db, cfg, gallery.title, parent_id=cfg.root_folder_id)
     folder_id = existing_sub or _create_folder(db, cfg, gallery.title, parent_id=cfg.root_folder_id)

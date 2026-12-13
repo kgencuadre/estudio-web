@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.config import settings
 from backend.database import get_db
 from backend.models import Appointment, ExternalCalendarFeed
@@ -82,7 +83,8 @@ def _esc(value: str) -> str:
 def export_calendar_ics(token: str, db: Session = Depends(get_db)):
     if not settings.CALENDAR_ICS_TOKEN or not hmac.compare_digest(token.encode(), settings.CALENDAR_ICS_TOKEN.encode()):
         raise HTTPException(status_code=404, detail="Calendario no encontrado")
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KG.Encuadre//Agenda//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-TIMEZONE:{settings.CALENDAR_TIMEZONE}"]
+    tz_name = business.profile(db).timezone
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KG.Encuadre//Agenda//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-TIMEZONE:{tz_name}"]
     for item in db.query(Appointment).filter(Appointment.status != "cancelada").order_by(Appointment.date, Appointment.time).all():
         day = item.date.replace("-", "")
         time = item.time.replace(":", "")[:4].ljust(4, "0") + "00"
@@ -92,7 +94,7 @@ def export_calendar_ics(token: str, db: Session = Depends(get_db)):
             continue
         end_local = start + timedelta(minutes=max(1, item.duration_minutes or 60))
         uid = item.ics_uid or f"appointment-{item.id}@{OWN_UID_DOMAIN}"
-        lines.extend(["BEGIN:VEVENT", f"UID:{_esc(uid)}", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART;TZID={settings.CALENDAR_TIMEZONE}:{start.strftime('%Y%m%dT%H%M%S')}", f"DTEND;TZID={settings.CALENDAR_TIMEZONE}:{end_local.strftime('%Y%m%dT%H%M%S')}", f"SUMMARY:{_esc(item.title)}", f"DESCRIPTION:{_esc('Bloqueo personal' if item.is_personal else item.client_name)}", "END:VEVENT"])
+        lines.extend(["BEGIN:VEVENT", f"UID:{_esc(uid)}", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART;TZID={tz_name}:{start.strftime('%Y%m%dT%H%M%S')}", f"DTEND;TZID={tz_name}:{end_local.strftime('%Y%m%dT%H%M%S')}", f"SUMMARY:{_esc(item.title)}", f"DESCRIPTION:{_esc('Bloqueo personal' if item.is_personal else item.client_name)}", "END:VEVENT"])
     lines.append("END:VCALENDAR")
     return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "no-store"})
 
@@ -123,15 +125,15 @@ def _parse_events(text: str):
                 start_dt = datetime.strptime(start.rstrip("Z"), "%Y%m%dT%H%M%S" if len(start.rstrip("Z")) >= 15 else "%Y%m%dT%H%M")
                 start_params = props.get("DTSTART", ({}, ""))[0]
                 if start.endswith("Z"):
-                    start_dt = start_dt.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(settings.CALENDAR_TIMEZONE)).replace(tzinfo=None)
+                    start_dt = start_dt.replace(tzinfo=timezone.utc).astimezone(business.zone()).replace(tzinfo=None)
                 elif start_params.get("TZID"):
-                    try: start_dt = start_dt.replace(tzinfo=ZoneInfo(start_params["TZID"])).astimezone(ZoneInfo(settings.CALENDAR_TIMEZONE)).replace(tzinfo=None)
+                    try: start_dt = start_dt.replace(tzinfo=ZoneInfo(start_params["TZID"])).astimezone(business.zone()).replace(tzinfo=None)
                     except Exception: pass
                 local_start = start_dt
                 if end and len(end) >= 15:
                     end_dt = datetime.strptime(end.rstrip("Z"), "%Y%m%dT%H%M%S" if len(end.rstrip("Z")) >= 15 else "%Y%m%dT%H%M")
                     if end.endswith("Z"):
-                        end_dt = end_dt.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(settings.CALENDAR_TIMEZONE)).replace(tzinfo=None)
+                        end_dt = end_dt.replace(tzinfo=timezone.utc).astimezone(business.zone()).replace(tzinfo=None)
                     duration = max(5, int((end_dt - local_start).total_seconds() / 60))
                 else:
                     duration = 60

@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.config import settings
 from backend.database import get_db
-from backend.models import BlogPost, Booking, Gallery, Package, Photo, SiteSettings
+from backend.models import BlogPost, Booking, Gallery, Package, Photo
 from backend.schemas import BlogPostOut, BookingCreate, BookingOut, GalleryOut, GalleryPinVerify, PackageOut, PhotoOut
 from backend.services import push_notifications
 from backend.services.auth import (
@@ -50,9 +51,16 @@ def _photo_to_out(p: Photo) -> PhotoOut:
     )
 
 
+@router.get("/business/logo")
+def business_logo():
+    path = business.logo_path()
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Todavía no hay logo")
+    return FileResponse(path, media_type="image/png")
+
+
 @router.get("/studio")
 def get_studio_info(db: Session = Depends(get_db)):
-    site_cfg = db.query(SiteSettings).filter(SiteSettings.id == 1).first()
     packages = (
         db.query(Package)
         .filter(Package.is_active.is_(True))
@@ -67,10 +75,11 @@ def get_studio_info(db: Session = Depends(get_db)):
         .all()
     )
     content = site_content_out(db)
+    profile = business.profile(db)
     return {
-        "studio_name": (site_cfg.studio_name if site_cfg else "") or settings.STUDIO_NAME,
+        "studio_name": profile.name,
         "public_description": content["public_description"],
-        "currency": (site_cfg.currency if site_cfg else "") or settings.CURRENCY,
+        "currency": profile.currency,
         "packages": [PackageOut.model_validate(p) for p in packages],
         "portfolio": [_photo_to_out(ph) for ph in featured],
         "content": content,

@@ -6,17 +6,16 @@ texto que propone el modelo puede ser inventado.
 """
 
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.models import Appointment, Client, Conversation, Package
 from backend.services import push_notifications
 from backend.services.agenda import find_appointment_conflict
 from backend.services.automations import execute_trigger
 
-TZ = ZoneInfo("America/Santiago")
 PHONE_MATCH_DIGITS = 8
 MAX_NAME = 80
 MAX_NOTES = 500
@@ -55,7 +54,7 @@ def _slot_error(fecha: str, hora: str) -> str:
         when = datetime.strptime(f"{fecha} {hora}", "%Y-%m-%d %H:%M")
     except ValueError:
         return "Fecha u hora no válidas. Usa AAAA-MM-DD y HH:MM."
-    if when.date() < datetime.now(TZ).date():
+    if when.date() < business.today():
         return "Esa fecha ya pasó. Pide otra."
     return ""
 
@@ -69,7 +68,7 @@ def _limit_error(db: Session, verified: str, typed_phone: str) -> str:
     pending = db.query(Appointment).filter(
         Appointment.created_by == "bot",
         Appointment.status == "pendiente",
-        Appointment.date >= datetime.now(TZ).date().isoformat(),
+        Appointment.date >= business.today().isoformat(),
     )
     contact = verified or _digits(typed_phone)
     if sum(_owns(a, contact) for a in pending.all()) >= MAX_PENDING_PER_CONTACT:
@@ -124,7 +123,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
         if day:
             query = query.filter(Appointment.date == day)
         else:
-            query = query.filter(Appointment.date >= datetime.now(TZ).date().isoformat())
+            query = query.filter(Appointment.date >= business.today().isoformat())
         items = query.order_by(Appointment.date.asc(), Appointment.time.asc()).all()
         if not items:
             return f"La agenda está libre para '{day or 'las próximas fechas'}'."

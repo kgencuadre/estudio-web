@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.config import settings
 from backend.database import SessionLocal, get_db
 from backend.models import Appointment, Client, ClientPortalAccount, Gallery, SiteSettings
@@ -173,7 +174,7 @@ def overview(authorization: str | None = Header(default=None), db: Session = Dep
     site = db.get(SiteSettings, 1)
     return {
         "name": account.client.name,
-        "currency": site.currency if site else settings.CURRENCY,
+        "currency": business.profile(db).currency,
         "payment": _payment(account.client),
         "appointments": _appointments(db, account.client_id),
         "galleries": _galleries(db, account.client_id),

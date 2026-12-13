@@ -107,6 +107,16 @@ def _upload_key_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE photos ADD COLUMN upload_key VARCHAR DEFAULT ''"))
 
 
+def _business_profile_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("site_settings"):
+        return
+    present = {column["name"] for column in inspector.get_columns("site_settings")}
+    for name, default in (("rubro", "fotografia"), ("logo_file", ""), ("country", ""), ("address", "")):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} VARCHAR DEFAULT '{default}'"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -116,6 +126,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (5, "opiniones de la portada", _testimonial_columns),
     (6, "horario de reservas y hora pedida", _availability_columns),
     (7, "llave de subida de fotos", _upload_key_column),
+    (8, "perfil del negocio", _business_profile_columns),
 )
 
 

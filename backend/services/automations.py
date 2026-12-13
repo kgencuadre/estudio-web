@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 from sqlalchemy.orm import Session, object_session
 
+from backend.services import business
 from backend.config import BASE_DIR, settings
 from backend.models import (
     Appointment,
@@ -377,7 +378,7 @@ def _render_template(template: str, context: dict) -> str:
         "{gallery_pin}": str(context.get("gallery_pin") or ""),
         "{duration}": str(context.get("duration") or context.get("duration_minutes") or "60"),
         "{duration_minutes}": str(context.get("duration_minutes") or context.get("duration") or "60"),
-        "{studio_name}": str(context.get("studio_name") or settings.STUDIO_NAME),
+        "{studio_name}": str(context.get("studio_name") or business.profile().name),
     }
     text = template
     for k, v in replacements.items():
@@ -585,7 +586,7 @@ def execute_trigger(
                             "cancelada": "appointment_cancelled",
                         }.get(str(context.get("status") or "confirmada"), "appointment_confirmation")
                     template = content_settings["email_templates"].get(template_id) or content_settings["email_templates"]["appointment_confirmation"]
-                    ctx_with_policies = {**context, "policies": email_cfg.service_policies or "", "studio_name": email_cfg.sender_name or settings.STUDIO_NAME}
+                    ctx_with_policies = {**context, "policies": email_cfg.service_policies or "", "studio_name": email_cfg.sender_name or business.profile().name}
                     subject_template = (cfg.get("subject") or template.get("subject") or "Confirmación de tu sesión").strip()
                     body_tpl = (cfg.get("body") or template.get("body") or "Hola {name}, tu cita quedó agendada para el {date} a las {time}.").strip()
                     subj = render_message_template(subject_template, ctx_with_policies)

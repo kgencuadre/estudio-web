@@ -9,12 +9,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 
+from backend.services import business
 from backend.errors import validation_error_handler
 from backend.file_headers import add_file_safety_headers
 from backend.config import BASE_DIR, settings
 from backend.database import SessionLocal, engine
 from backend.migrations import apply_migrations
-from backend.models import ExternalCalendarFeed, Package, SiteSettings
+from backend.models import ExternalCalendarFeed, Package
 from backend.routers import admin, calendar, chat, instagram, passkeys, public, whatsapp, client_portal, system, payments
 from backend.services.automations import ensure_default_workflows
 from backend.services.galleries import cleanup_expired_galleries, notify_expiring_galleries
@@ -78,15 +79,6 @@ async def _gallery_expiration_worker():
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     apply_migrations(engine)
-    db = SessionLocal()
-    try:
-        site_cfg = db.query(SiteSettings).filter(SiteSettings.id == 1).first()
-        if site_cfg:
-            settings.STUDIO_NAME = site_cfg.studio_name or settings.STUDIO_NAME
-            settings.CURRENCY = site_cfg.currency or settings.CURRENCY
-            settings.CALENDAR_TIMEZONE = site_cfg.timezone or settings.CALENDAR_TIMEZONE
-    finally:
-        db.close()
     _seed_initial_data()
     task = asyncio.create_task(_gallery_expiration_worker())
     try:
@@ -95,7 +87,7 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title=f"{settings.STUDIO_NAME} - API", lifespan=lifespan)
+app = FastAPI(title="API del negocio", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -136,8 +128,7 @@ app.mount("/uploads/chat", StaticFiles(directory=str(CHAT_UPLOADS)), name="chat-
 def _app_manifest(label: str, start_url: str, scope: str) -> JSONResponse:
     """Datos para instalar la web como app, con el nombre del negocio de los ajustes."""
     with SessionLocal() as db:
-        site_cfg = db.get(SiteSettings, 1)
-        name = (site_cfg.studio_name if site_cfg else "") or settings.STUDIO_NAME
+        name = business.profile(db).name
     return JSONResponse({
         "id": start_url,
         "name": f"{label} {name}".strip(),

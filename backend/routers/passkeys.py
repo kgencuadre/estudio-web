@@ -22,7 +22,7 @@ from webauthn.helpers.structs import (
     UserVerificationRequirement,
 )
 
-from backend.config import settings
+from backend.services import business
 from backend.database import get_db
 from backend.models import AdminPasskey, AdminPasskeySetting, WebAuthnChallenge
 from backend.services.auth import make_admin_token, verify_admin_token
@@ -129,7 +129,7 @@ def registration_options(
     ]
     options = generate_registration_options(
         rp_id=rp_id,
-        rp_name=settings.STUDIO_NAME or "KG.Encuadre",
+        rp_name=business.profile().name,
         user_id=b"kgencuadre-admin",
         user_name="administracion",
         user_display_name="Administración KG.Encuadre",

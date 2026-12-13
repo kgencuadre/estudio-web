@@ -1,8 +1,8 @@
 import json
 from sqlalchemy.orm import Session
 
+from backend.services import business
 from backend.services.availability import DEFAULT_TIMES, DEFAULT_WEEKDAYS
-from backend.config import settings
 from backend.models import Photo, SiteSettings
 from backend.services.auth import make_photo_token
 
@@ -29,12 +29,16 @@ def site_content_out(db: Session) -> dict:
     about_photo = db.query(Photo).filter(Photo.id == cfg.about_photo_id).first() if cfg and cfg.about_photo_id else None
     hero_photo = db.query(Photo).filter(Photo.id == cfg.hero_photo_id).first() if cfg and cfg.hero_photo_id else None
     return {
-        "studio_name": (cfg.studio_name if cfg else "") or settings.STUDIO_NAME,
+        "studio_name": business.profile(db).name,
         "public_description": (cfg.public_description if cfg else "") or "Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.",
-        "currency": (cfg.currency if cfg else "") or settings.CURRENCY,
-        "timezone": (cfg.timezone if cfg else "") or settings.CALENDAR_TIMEZONE,
+        "currency": business.profile(db).currency,
+        "timezone": business.profile(db).timezone,
         "brand_color": (cfg.brand_color if cfg else "") or "#fbbf24",
         "site_theme": (cfg.site_theme if cfg else "") or "dark",
+        "rubro": business.profile(db).rubro,
+        "country": business.profile(db).country,
+        "address": business.profile(db).address,
+        "logo_url": business.profile(db).logo_url,
         "location_text": (cfg.location_text if cfg else "") or "Santiago, Chile · Estudio fotográfico",
         "hero_kicker": (cfg.hero_kicker if cfg else "") or "Fotografía Editorial • Eventos • Retratos",
         "hero_title": (cfg.hero_title if cfg else "") or "Historias reales capturadas con luz, emoción y detalle.",
