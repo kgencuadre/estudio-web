@@ -601,8 +601,8 @@ def execute_trigger(
                             template_used=template_id,
                         )
                         actions_done.append(f"Correo enviado a {email_addr}")
-                    except Exception:
-                        actions_done.append(f"Correo pendiente de SMTP ({email_addr})")
+                    except Exception as exc:
+                        actions_done.append(f"Correo falló para {email_addr}: {exc}")
 
             elif action == "send_instagram":
                 ig_id = (context.get("instagram_id") or "").strip()
@@ -616,7 +616,7 @@ def execute_trigger(
                 if not ig_id:
                     actions_done.append("Instagram omitido (sin ID de DM)")
                 elif not settings.INSTAGRAM_ACCESS_TOKEN:
-                    actions_done.append(f"Instagram pendiente de token ({ig_id})")
+                    actions_done.append(f"Instagram DM falló ({ig_id}): falta el token de acceso")
                 else:
                     try:
                         acct = settings.INSTAGRAM_ACCOUNT_ID.strip() or "me"
@@ -644,7 +644,7 @@ def execute_trigger(
                 else:
                     sent = _send_whatsapp_sync(phone, msg)
                     actions_done.append(
-                        f"WhatsApp enviado a {phone}" if sent else f"WhatsApp pendiente de credenciales ({phone})"
+                        f"WhatsApp enviado a {phone}" if sent else f"WhatsApp falló ({phone}): revisa la conexión de WhatsApp"
                     )
 
             elif action == "send_admin_push":
@@ -729,6 +729,8 @@ def execute_trigger(
                     actions_done.append("Nota omitida (sin cliente vinculado)")
 
         summary = " → ".join(actions_done) if actions_done else "Sin nodos de acción activos"
+        if any(" falló" in step for step in actions_done):
+            run_status = "error"
         run = AutomationRun(
             workflow_id=wf.id,
             workflow_name=wf.name,

@@ -20,7 +20,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
                 await onUpdateNodeConfig(wf, node.id, 'operator', 'contains');
               }
             }}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+            className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           >
             <option value="package_name">Paquete</option>
             <option value="amount">Monto ($ CLP)</option>
@@ -37,7 +37,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <select
             value={node.config.operator || 'contains'}
             onChange={(e) => onUpdateNodeConfig(wf, node.id, 'operator', e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+            className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           >
             <option value="contains">Contiene</option>
             <option value="equals">Es igual a</option>
@@ -52,7 +52,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             defaultValue={node.config.value || ''}
             disabled={node.config.operator === 'not_empty'}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'value', e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+            className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           />
         </div>
       )}
@@ -95,7 +95,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             <select
               defaultValue={node.config.status || 'confirmada'}
               onChange={(e) => onUpdateNodeConfig(wf, node.id, 'status', e.target.value)}
-              className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+              className="min-h-11 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
             >
               <option value="confirmada">Confirmada</option>
               <option value="pendiente">Pendiente</option>
@@ -124,7 +124,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             type="text"
             defaultValue={node.config.note || 'Seguimiento ({package_name})'}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'note', e.target.value)}
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+            className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           />
         </div>
       )}
@@ -139,7 +139,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
               placeholder="30"
               defaultValue={node.config.expires_days || ''}
               onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'expires_days', e.target.value)}
-              className="w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+              className="min-h-11 w-20 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
             />
           </div>
         </div>
@@ -147,7 +147,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
 
       {(node.action === 'send_whatsapp' || node.action === 'send_instagram') && (
         <div className="mt-3 space-y-1.5 border-t border-zinc-800 pt-2.5 text-xs">
-          <span className="text-[10px] leading-4 text-zinc-400">
+          <span className="text-xs leading-4 text-zinc-400">
             Variables: {'{name}'}, {'{package_name}'}, {'{date}'}, {'{time}'}, {'{notes}'}. Requiere credenciales de WhatsApp o Meta.
           </span>
           <textarea
@@ -161,21 +161,21 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
 
       {node.action === 'send_email' && (
         <div className="mt-3 space-y-1.5 border-t border-zinc-800 pt-2.5 text-xs">
-          <span className="text-[10px] leading-4 text-zinc-400">
+          <span className="text-xs leading-4 text-zinc-400">
             Variables: {'{name}'}, {'{package_name}'}, {'{date}'}, {'{gallery_url}'}, {'{gallery_pin}'}, {'{policies}'}. Requiere SMTP configurado.
           </span>
           <label className="block text-zinc-400">Plantilla editable
-            <select value={node.config.template_id || 'appointment_confirmation'} onChange={(e) => onUpdateNodeConfig(wf, node.id, 'template_id', e.target.value)} className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs text-white">
+            <select value={node.config.template_id || 'appointment_confirmation'} onChange={(e) => onUpdateNodeConfig(wf, node.id, 'template_id', e.target.value)} className="min-h-11 mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs text-white">
               {Object.entries(messageTemplates).map(([key, template]) => <option key={key} value={key}>{template.label}</option>)}
             </select>
           </label>
-          <p className="text-[10px] text-zinc-500">Si dejas asunto y cuerpo vacíos, se usará el texto de la plantilla elegida. Puedes sobreescribirlo abajo.</p>
+          <p className="text-xs text-zinc-500">Si dejas asunto y cuerpo vacíos, se usará el texto de la plantilla elegida. Puedes sobreescribirlo abajo.</p>
           <input
             type="text"
             defaultValue={node.config.subject || ''}
             onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'subject', e.target.value)}
             placeholder="Asunto..."
-            className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
+            className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           />
           <textarea
             rows={2}
@@ -189,7 +189,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
 
       {node.action === 'send_admin_push' && (
         <div className="mt-3 space-y-1.5 border-t border-zinc-800 pt-2.5 text-xs">
-          <p className="text-[10px] leading-4 text-zinc-400">Este aviso solo se envía a los dispositivos suscritos desde una sesión de administración.</p>
+          <p className="text-xs leading-4 text-zinc-400">Este aviso solo se envía a los dispositivos suscritos desde una sesión de administración.</p>
           <input
             type="text"
             defaultValue={node.config.message || 'Se ejecutó {workflow}'}

@@ -61,11 +61,11 @@ export function useAutomatizaciones(datos: Datos, avisos: Avisos) {
     }
   };
 
-  const handleCreateWorkflow = async (payload: { name: string; description: string; trigger_type: string }) => {
+  const handleCreateWorkflow = async (payload: { name: string; description: string; trigger_type: string; nodes?: AutomationWorkflow['nodes'] }) => {
     await runAction(async () => {
       await apiFetch(
         '/api/admin/automations',
-        { method: 'POST', body: JSON.stringify({ ...payload, is_active: false, nodes: [] }) },
+        { method: 'POST', body: JSON.stringify({ nodes: [], ...payload, is_active: false }) },
         true
       );
       await refreshAutomations();

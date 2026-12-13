@@ -4,6 +4,7 @@ import type { AutomationWorkflow } from '../../types';
 import { TRIGGER_OPTIONS, type AutomationsTabProps } from './automatizaciones/catalogo';
 import { Ejecuciones } from './automatizaciones/Ejecuciones';
 import { NuevoFlujo } from './automatizaciones/NuevoFlujo';
+import { Plantillas } from './automatizaciones/ListaPlantillas';
 import { TarjetaFlujo } from './automatizaciones/TarjetaFlujo';
 
 export function AutomationsTab({
@@ -21,6 +22,7 @@ export function AutomationsTab({
   onUpdateWorkflowNodes,
 }: AutomationsTabProps) {
   const [showNewForm, setShowNewForm] = useState(false);
+  const [openTrigger, setOpenTrigger] = useState('');
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newTrigger, setNewTrigger] = useState('sale_closed');
@@ -60,6 +62,8 @@ export function AutomationsTab({
         </button>
       </div>
 
+      {showNewForm && <Plantillas onUse={async (payload) => { await onCreateWorkflow(payload); setOpenTrigger(payload.trigger_type); setShowNewForm(false); }} />}
+
       {showNewForm && (
         <NuevoFlujo
           setShowNewForm={setShowNewForm} newName={newName} setNewName={setNewName} newDesc={newDesc} setNewDesc={setNewDesc}
@@ -78,9 +82,9 @@ export function AutomationsTab({
       <section aria-label="Automatizaciones agrupadas por disparador" className="space-y-3">
       {workflowFolders.map(([triggerType, folderWorkflows]) => {
         const folderName = TRIGGER_OPTIONS.find((trigger) => trigger.value === triggerType)?.label || triggerType;
-        return <details key={triggerType} className="group overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/55">
+        return <details key={triggerType} open={openTrigger === triggerType || undefined} className="group overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/55">
         <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-zinc-200 marker:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 sm:px-5">
-          <span className="flex min-w-0 items-center gap-2"><Workflow className="h-4 w-4 shrink-0 text-amber-400" /><span className="truncate">{folderName}</span><span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">{folderWorkflows.length}</span></span>
+          <span className="flex min-w-0 items-center gap-2"><Workflow className="h-4 w-4 shrink-0 text-amber-400" /><span className="truncate">{folderName}</span><span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400">{folderWorkflows.length}</span></span>
           <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500 transition group-open:rotate-180" />
         </summary>
         <div className="space-y-4 border-t border-zinc-800 p-3 sm:space-y-5 sm:p-4">

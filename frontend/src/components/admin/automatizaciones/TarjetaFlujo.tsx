@@ -2,6 +2,7 @@ import { Filter, Play, Trash2, Workflow } from 'lucide-react';
 import type { AutomationNode, AutomationWorkflow } from '../../../types';
 import { ACTION_CATALOG, type AutomationsTabProps } from './catalogo';
 import { PasoFlujo } from './PasoFlujo';
+import { fraseDelFlujo } from './frases';
 
 type Props = Pick<
   AutomationsTabProps,
@@ -53,14 +54,15 @@ export function TarjetaFlujo({
             <Workflow className="h-5 w-5 text-amber-400" />
             <h2 className="break-words text-base font-bold text-white sm:text-lg">{wf.name}</h2>
             <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                 wf.is_active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-zinc-800 text-zinc-400'
               }`}
             >
               {wf.is_active ? 'Activo' : 'Pausado'}
             </span>
           </div>
-          <p className="mt-1 text-xs text-zinc-400">{wf.description || `Disparador: ${wf.trigger_type}`}</p>
+          <p data-frase className="mt-2 text-sm leading-6 text-zinc-200">{fraseDelFlujo(wf.trigger_type, wf.nodes)}</p>
+          {wf.description && <p className="mt-1 text-xs text-zinc-400">{wf.description}</p>}
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
@@ -77,7 +79,7 @@ export function TarjetaFlujo({
             disabled={autoTesting}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-amber-400 px-3 py-2 text-xs font-semibold text-zinc-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Play className="h-3.5 w-3.5" /> {autoTesting ? 'Ejecutando...' : 'Probar Flujo'}
+            <Play className="h-3.5 w-3.5" /> {autoTesting ? 'Ejecutando...' : 'Probar sin enviar nada'}
           </button>
           <button
             type="button"

@@ -10,7 +10,7 @@ export interface AutomationsTabProps {
   onTestAutomation: (workflowId?: number) => Promise<void>;
   onToggleNode: (wf: AutomationWorkflow, nodeId: string) => Promise<void>;
   onUpdateNodeConfig: (wf: AutomationWorkflow, nodeId: string, key: string, value: string) => Promise<void>;
-  onCreateWorkflow: (payload: { name: string; description: string; trigger_type: string }) => Promise<void>;
+  onCreateWorkflow: (payload: { name: string; description: string; trigger_type: string; nodes?: AutomationNode[] }) => Promise<void>;
   onDeleteWorkflow: (wfId: number) => Promise<void>;
   onUpdateWorkflowNodes: (wf: AutomationWorkflow, nodes: AutomationNode[]) => Promise<void>;
 }

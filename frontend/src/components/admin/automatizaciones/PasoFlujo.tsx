@@ -27,7 +27,7 @@ export function PasoFlujo({ wf, node, idx, colorOptions, messageTemplates, onTog
         }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+          <span className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-zinc-400">
             {node.type === 'condition' ? (
               <Filter className="h-3 w-3 text-sky-400" />
             ) : (
@@ -45,7 +45,7 @@ export function PasoFlujo({ wf, node, idx, colorOptions, messageTemplates, onTog
                 type="button"
                 onClick={() => onToggleNode(wf, node.id)}
                 aria-label={`${node.enabled ? 'Desactivar' : 'Activar'} ${node.label}`}
-                className={`min-h-11 rounded-full px-3 py-1 text-[10px] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                className={`min-h-11 min-w-11 rounded-full px-3 py-1 text-xs font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   node.enabled ? 'bg-emerald-500 text-zinc-950' : 'bg-zinc-800 text-zinc-400'
                 }`}
               >
