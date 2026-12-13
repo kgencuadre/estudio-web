@@ -30,7 +30,7 @@ export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversat
               {m.attachment_url && <a href={m.attachment_url} target="_blank" rel="noreferrer"><img src={m.attachment_url} alt="Imagen compartida" loading="lazy" className="mb-1 max-h-64 rounded-xl object-contain" /></a>}
               <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
               <div
-                className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${
+                className={`mt-1 flex items-center justify-end gap-1 text-xs ${
                   isUser
                     ? 'text-zinc-400'
                     : activeConv.channel === 'whatsapp'

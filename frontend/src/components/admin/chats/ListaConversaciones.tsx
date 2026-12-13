@@ -23,19 +23,19 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
       <div className="space-y-2 border-b border-zinc-800 p-2.5">
         <div className="flex gap-1.5">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="pointer-events-none absolute top-4 left-2.5 h-3.5 w-3.5 text-zinc-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar chat o teléfono..."
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-1.5 pr-2.5 pl-8 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 min-h-11 py-1.5 pr-2.5 pl-8 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
             />
           </div>
           <select
             value={labelFilter}
             onChange={(e) => setLabelFilter(e.target.value)}
-            className="max-w-[110px] rounded-xl border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-300"
+            className="min-h-11 max-w-[110px] rounded-xl border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs text-zinc-300"
             title="Filtrar por etiqueta"
           >
             <option value="">Etiqueta</option>
@@ -46,7 +46,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
             ))}
           </select>
         </div>
-        <div className="flex flex-wrap gap-1 text-[10px]">
+        <div className="flex flex-wrap gap-1 text-xs">
           {(
             [
               ['active', 'Activos'],
@@ -62,7 +62,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
               key={key}
               type="button"
               onClick={() => setChannelFilter(key)}
-              className={`rounded-lg px-2 py-1 font-medium transition ${
+              className={`min-h-11 min-w-11 shrink-0 rounded-lg px-3 py-1 font-medium transition ${
                 channelFilter === key
                   ? 'bg-emerald-500/20 text-emerald-300'
                   : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200'
@@ -86,6 +86,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
             return (
               <div
                 key={conv.id}
+                data-conversacion={conv.id}
                 onClick={() => {
                   onSelect(conv.id);
                 }}
@@ -126,7 +127,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
                           e.stopPropagation();
                           onToggleStar(conv.id);
                         }}
-                        className="rounded p-0.5 hover:bg-zinc-700/60"
+                        className="-my-2 inline-flex h-11 w-11 items-center justify-center rounded hover:bg-zinc-700/60"
                         title={conv.is_starred ? 'Quitar estrella' : 'Destacar y exportar chat'}
                       >
                         <Star
@@ -135,30 +136,30 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
                           }`}
                         />
                       </button>
-                      <span className="text-[10px] text-zinc-500">
+                      <span className="text-xs text-zinc-500">
                         {lastMsg ? formatTime(lastMsg.created_at) : formatTime(conv.updated_at)}
                       </span>
                     </div>
                   </div>
-                  <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                  <p className="mt-0.5 truncate text-xs text-zinc-400">
                     {lastMsg ? `${lastMsg.role === 'assistant' ? 'Tú: ' : ''}${lastMsg.content}` : 'Sin mensajes'}
                   </p>
                   {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused) && (
                     <div className="mt-1 flex flex-wrap items-center gap-1">
                       {conv.client_id && (
-                        <span className="rounded bg-emerald-500/15 px-1 py-0.2 text-[9px] font-semibold text-emerald-300">
+                        <span className="rounded bg-emerald-500/15 px-1 py-0.2 text-xs font-semibold text-emerald-300">
                           BD
                         </span>
                       )}
                       {conv.ai_paused && (
-                        <span className="rounded bg-amber-400/20 px-1 py-0.2 text-[9px] font-semibold text-amber-300">
+                        <span className="rounded bg-amber-400/20 px-1 py-0.2 text-xs font-semibold text-amber-300">
                           Humano
                         </span>
                       )}
                       {(conv.labels || []).slice(0, 2).map((lbl) => (
                         <span
                           key={lbl}
-                          className={`rounded border px-1.5 py-0.2 text-[9px] font-medium ${getLabelStyle(lbl)}`}
+                          className={`rounded border px-1.5 py-0.2 text-xs font-medium ${getLabelStyle(lbl)}`}
                         >
                           {lbl}
                         </span>

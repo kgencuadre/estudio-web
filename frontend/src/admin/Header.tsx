@@ -17,12 +17,12 @@ export function Header({ standaloneChat, tab, stats, sesion }: HeaderProps) {
             {standaloneChat ? (
               <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h1 className="truncate text-sm font-bold text-white">Bandeja de administración</h1>
-                  <p className="truncate text-[10px] text-zinc-400">Agrega esta bandeja a inicio desde el menú del navegador.</p>
+                  <h1 className="truncate text-sm font-bold text-white">Bandeja<span className="hidden sm:inline"> de administración</span></h1>
+                  <p className="hidden truncate text-xs text-zinc-400 sm:block">Agrega esta bandeja a inicio desde el menú del navegador.</p>
                 </div>
-                <a href="/admin?tab=chats" className="shrink-0 rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800">Panel completo</a>
-                {token && !(passkeyConfig.registered && passkeyConfig.require_on_app_open) && <button type="button" onClick={configureFaceId} disabled={passkeyBusy} className="shrink-0 rounded-lg border border-amber-500/50 bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 disabled:opacity-60">{passkeyBusy ? 'Configurando…' : passkeyConfig.registered ? 'Activar Face ID' : 'Configurar Face ID'}</button>}
-                {token && passkeyConfig.registered && passkeyConfig.require_on_app_open && <span className="shrink-0 text-[10px] text-emerald-300">Face ID activo</span>}
+                <a href="/admin?tab=chats" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800">Panel completo</a>
+                {token && !(passkeyConfig.registered && passkeyConfig.require_on_app_open) && <button type="button" onClick={configureFaceId} disabled={passkeyBusy} className="min-h-11 shrink-0 rounded-lg border border-amber-500/50 bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 disabled:opacity-60">{passkeyBusy ? 'Configurando…' : passkeyConfig.registered ? 'Activar Face ID' : 'Configurar Face ID'}</button>}
+                {token && passkeyConfig.registered && passkeyConfig.require_on_app_open && <span className="shrink-0 text-xs text-emerald-300">Face ID activo</span>}
               </div>
             ) : <div className="flex items-center gap-3">
               <div>

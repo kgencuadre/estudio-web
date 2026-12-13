@@ -174,22 +174,22 @@ export function ChatsTab({
           <div className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white">Chats</h3>
-            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400" title="Se actualiza automáticamente cada 3 segundos">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400" title="Se actualiza automáticamente cada 3 segundos">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" /> En vivo
             </span>
-            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+            <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-zinc-300">
               {filteredConversations.length}
             </span>
           </div>
           <div className="flex items-center gap-1">
-          {!standalone && <a href="/admin-chat" target="_blank" rel="noopener noreferrer" aria-label="Abrir bandeja en una pestaña aparte" title="Abrir bandeja independiente" className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 px-2 py-1 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-800"><ExternalLink className="h-3 w-3" /><span className="hidden sm:inline">Abrir aparte</span></a>}
-          <button type="button" disabled={pushBusy} onClick={() => pushEnabled ? void disablePush() : void enablePush()} title="Avisarme de mensajes nuevos" className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${pushEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}>
+          {!standalone && <a href="/admin-chat" target="_blank" rel="noopener noreferrer" aria-label="Abrir bandeja en una pestaña aparte" title="Abrir bandeja independiente" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-zinc-700 px-2 py-1 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"><ExternalLink className="h-3 w-3" /><span className="hidden sm:inline">Abrir aparte</span></a>}
+          <button type="button" disabled={pushBusy} onClick={() => pushEnabled ? void disablePush() : void enablePush()} title="Avisarme de mensajes nuevos" className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${pushEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}>
             <Bell className="h-3 w-3" /> {pushBusy ? '...' : pushEnabled ? 'Avisos activos' : 'Activar avisos'}
           </button>
           <button
             type="button"
             onClick={() => setShowSimulator((v) => !v)}
-            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+            className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
               showSimulator
                 ? 'bg-emerald-500 text-zinc-950'
                 : 'border border-zinc-700 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
@@ -240,7 +240,7 @@ export function ChatsTab({
             sending={sending} drafting={drafting} setDrafting={setDrafting} imageBusy={imageBusy}
             imageInputRef={imageInputRef} sendImage={sendImage} handleSend={handleSend}
           />
-          {imageBusy && <p className="bg-zinc-900 px-3 py-1 text-center text-[11px] text-zinc-400">Comprimiendo y enviando imagen…</p>}
+          {imageBusy && <p className="bg-zinc-900 px-3 py-1 text-center text-xs text-zinc-400">Comprimiendo y enviando imagen…</p>}
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-zinc-500">

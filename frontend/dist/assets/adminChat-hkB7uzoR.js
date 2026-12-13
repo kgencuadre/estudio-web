@@ -1,1 +1,0 @@
-import{c as r,j as e,R as t}from"./index-B26ekG36.js";import{A as s,B as o,S as a,a as n}from"./SiteTheme-D4jivV6i.js";r.createRoot(document.getElementById("root")).render(e.jsx(t.StrictMode,{children:e.jsx(s,{children:e.jsxs(o,{children:[e.jsx(a,{}),e.jsx(n,{standaloneChat:!0})]})})}));
