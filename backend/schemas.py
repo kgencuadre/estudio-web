@@ -1,0 +1,530 @@
+from datetime import datetime
+from pydantic import BaseModel, ConfigDict
+
+
+class PackageBase(BaseModel):
+    name: str
+    description: str = ""
+    price: float
+    deliverables: str = ""
+    is_popular: bool = False
+    is_active: bool = True
+
+
+class PackageCreate(PackageBase):
+    pass
+
+
+class PackageOut(PackageBase):
+    id: int
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProcessStep(BaseModel):
+    title: str
+    description: str
+
+
+class FAQItem(BaseModel):
+    question: str
+    answer: str
+
+
+class SiteContentUpdate(BaseModel):
+    studio_name: str | None = None
+    public_description: str | None = None
+    currency: str | None = None
+    timezone: str | None = None
+    location_text: str | None = None
+    hero_title: str | None = None
+    hero_portfolio_cta: str | None = None
+    hero_contact_cta: str | None = None
+    hero_caption: str | None = None
+    process_title: str | None = None
+    process_items: list[ProcessStep] | None = None
+    portfolio_title: str | None = None
+    portfolio_description: str | None = None
+    instagram_url: str | None = None
+    instagram_label: str | None = None
+    portfolio_empty_message: str | None = None
+    packages_title: str | None = None
+    packages_description: str | None = None
+    packages_note: str | None = None
+    popular_package_label: str | None = None
+    package_cta_label: str | None = None
+    faq_title: str | None = None
+    faq_items: list[FAQItem] | None = None
+    booking_title: str | None = None
+    booking_description: str | None = None
+    booking_success_title: str | None = None
+    booking_success_description: str | None = None
+    booking_required_note: str | None = None
+    booking_name_label: str | None = None
+    booking_name_placeholder: str | None = None
+    booking_phone_label: str | None = None
+    booking_phone_placeholder: str | None = None
+    booking_email_label: str | None = None
+    booking_email_placeholder: str | None = None
+    booking_date_label: str | None = None
+    booking_package_label: str | None = None
+    booking_package_empty_label: str | None = None
+    booking_message_label: str | None = None
+    booking_message_placeholder: str | None = None
+    booking_submit_label: str | None = None
+    contact_phone: str | None = None
+    contact_email: str | None = None
+    about_title: str | None = None
+    about_subtitle: str | None = None
+    about_body: str | None = None
+    about_photo_id: int | None = None
+    hero_photo_id: int | None = None
+    blog_intro: str | None = None
+    blog_title: str | None = None
+    chat_button_label: str | None = None
+    chat_greeting: str | None = None
+    chat_status_label: str | None = None
+
+
+class BlogPostCreate(BaseModel):
+    title: str
+    slug: str = ""
+    excerpt: str = ""
+    body: str = ""
+    category: str = ""
+    cover_photo_id: int | None = None
+    is_published: bool = False
+
+
+class BlogPostUpdate(BaseModel):
+    title: str | None = None
+    slug: str | None = None
+    excerpt: str | None = None
+    body: str | None = None
+    category: str | None = None
+    cover_photo_id: int | None = None
+    is_published: bool | None = None
+
+
+class BlogPostOut(BaseModel):
+    id: int
+    slug: str
+    title: str
+    excerpt: str
+    body: str
+    category: str
+    cover_photo_id: int | None = None
+    cover_image_url: str = ""
+    is_published: bool
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PhotoOut(BaseModel):
+    id: int
+    gallery_id: int
+    filename: str
+    original_name: str
+    is_portfolio_featured: bool
+    is_client_favorite: bool = False
+    storage_type: str = "local"
+    url: str = ""
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class GalleryCreate(BaseModel):
+    client_id: int | None = None
+    title: str
+    event_date: str = ""
+    allow_download: bool = True
+    is_public: bool = True
+    slug: str | None = None
+    access_pin: str | None = None
+    expires_value: int | None = None
+    expires_unit: str | None = None  # "days" | "months" | "years"
+
+
+class GalleryUpdate(BaseModel):
+    title: str | None = None
+    event_date: str | None = None
+    allow_download: bool | None = None
+    is_public: bool | None = None
+    access_pin: str | None = None
+    expires_value: int | None = None
+    expires_unit: str | None = None
+    clear_expiration: bool = False
+
+
+class GalleryPinVerify(BaseModel):
+    pin: str
+
+
+class GalleryOut(BaseModel):
+    id: int
+    client_id: int | None
+    slug: str
+    title: str
+    event_date: str
+    allow_download: bool
+    is_public: bool
+    has_pin: bool = False
+    locked: bool = False
+    access_pin: str = ""
+    expires_at: datetime | None = None
+    created_at: datetime
+    photos: list[PhotoOut] = []
+    client_name: str | None = None
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ClientBase(BaseModel):
+    name: str
+    phone: str = ""
+    email: str = ""
+    color_tag: str = "#3b82f6"
+    tag_label: str = "Nuevo"
+    package_id: int | None = None
+    package_name: str = ""
+    total_amount: float = 0.0
+    amount_paid: float = 0.0
+    session_date: str = ""
+    notes: str = ""
+
+
+class ClientCreate(ClientBase):
+    pass
+
+
+class ClientUpdate(BaseModel):
+    name: str | None = None
+    phone: str | None = None
+    email: str | None = None
+    color_tag: str | None = None
+    tag_label: str | None = None
+    package_id: int | None = None
+    package_name: str | None = None
+    total_amount: float | None = None
+    amount_paid: float | None = None
+    session_date: str | None = None
+    notes: str | None = None
+
+
+class MessageOut(BaseModel):
+    id: int
+    role: str
+    content: str
+    created_at: datetime
+    attachment_url: str = ""
+    attachment_type: str = ""
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ConversationOut(BaseModel):
+    id: int
+    channel: str
+    session_key: str
+    phone: str
+    contact_name: str = ""
+    client_id: int | None
+    client_name: str | None = None
+    ai_paused: bool = False
+    is_archived: bool = False
+    is_starred: bool = False
+    labels: list[str] = []
+    stage: str = "SALUDO"
+    intent: str = "NUEVO"
+    created_at: datetime
+    updated_at: datetime
+    messages: list[MessageOut] = []
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ClientOut(ClientBase):
+    id: int
+    created_at: datetime
+    galleries: list[GalleryOut] = []
+    conversations: list[ConversationOut] = []
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AdminReplyRequest(BaseModel):
+    message: str
+
+
+class ConversationRenameRequest(BaseModel):
+    name: str
+
+
+class ConversationSaveClientRequest(BaseModel):
+    name: str = ""
+    phone: str = ""
+    notes: str = ""
+
+
+class ConversationLabelsRequest(BaseModel):
+    labels: list[str] = []
+
+
+class BookingCreate(BaseModel):
+    name: str
+    phone: str = ""
+    email: str = ""
+    package_id: int | None = None
+    package_name: str = ""
+    preferred_date: str = ""
+    message: str = ""
+
+
+class BookingOut(BookingCreate):
+    id: int
+    status: str
+    client_id: int | None
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ChatRequest(BaseModel):
+    session_id: str
+    message: str
+    phone: str = ""
+    name: str = ""
+
+
+class ChatResponse(BaseModel):
+    session_id: str
+    reply: str
+    using_fallback: bool = False
+
+
+class WhatsAppSimRequest(BaseModel):
+    phone: str
+    name: str = "Cliente WhatsApp"
+    message: str
+
+
+class AdminLoginRequest(BaseModel):
+    password: str
+
+
+class PasswordChangeRequest(BaseModel):
+    current: str
+    new: str
+
+
+class AIConfigOut(BaseModel):
+    has_gemini_key: bool
+    gemini_key_preview: str = ""
+    has_deepseek_key: bool = False
+    deepseek_key_preview: str = ""
+    has_claude_key: bool = False
+    claude_key_preview: str = ""
+    has_openai_key: bool = False
+    openai_key_preview: str = ""
+    has_openrouter_key: bool = False
+    openrouter_key_preview: str = ""
+    gemini_model: str = "gemini-3.5-flash"
+    deepseek_model: str = "deepseek-chat"
+    claude_model: str = "claude-sonnet-4-20250514"
+    openai_model: str = "gpt-4o-mini"
+    openrouter_model: str = "openrouter/free"
+    provider_priority: list[str] = ["gemini", "deepseek", "claude", "openai", "openrouter"]
+    last_provider_used: str = ""
+    cached_status: dict = {}
+    identity: str = ""
+    personality: str = ""
+    conversation_flow: str = ""
+    studio_info: str = ""
+    faq: str = ""
+    limits: str = ""
+    examples: str = ""
+    conversation_files: list[str] = []
+    last_error: str = ""
+
+
+class AIConfigUpdate(BaseModel):
+    gemini_api_key: str | None = None
+    deepseek_api_key: str | None = None
+    claude_api_key: str | None = None
+    openai_api_key: str | None = None
+    openrouter_api_key: str | None = None
+    gemini_model: str | None = None
+    deepseek_model: str | None = None
+    claude_model: str | None = None
+    openai_model: str | None = None
+    openrouter_model: str | None = None
+    provider_priority: list[str] | None = None
+    identity: str = ""
+    personality: str = ""
+    conversation_flow: str = ""
+    studio_info: str = ""
+    faq: str = ""
+    limits: str = ""
+    examples: str = ""
+
+
+class AppointmentBase(BaseModel):
+    title: str
+    client_id: int | None = None
+    client_name: str = ""
+    phone: str = ""
+    package_name: str = ""
+    date: str
+    time: str = "10:00"
+    duration_minutes: int = 60
+    is_personal: bool = False
+    location: str = ""
+    assigned_to: str = ""
+    status: str = "confirmada"
+    notes: str = ""
+
+
+class AppointmentCreate(AppointmentBase):
+    pass
+
+
+class AppointmentUpdate(BaseModel):
+    title: str | None = None
+    client_id: int | None = None
+    client_name: str | None = None
+    phone: str | None = None
+    package_name: str | None = None
+    date: str | None = None
+    time: str | None = None
+    duration_minutes: int | None = None
+    is_personal: bool | None = None
+    location: str | None = None
+    assigned_to: str | None = None
+    status: str | None = None
+    notes: str | None = None
+
+
+class AppointmentOut(AppointmentBase):
+    id: int
+    created_by: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AutomationNode(BaseModel):
+    id: str
+    type: str  # "trigger" | "condition" | "action"
+    action: str  # e.g. "sale_closed", "filter", "create_client", "create_appointment", "create_gallery", "send_whatsapp", "pause_ai"
+    label: str
+    enabled: bool = True
+    config: dict = {}
+
+
+class AutomationWorkflowCreate(BaseModel):
+    name: str
+    description: str = ""
+    trigger_type: str = "sale_closed"
+    is_active: bool = True
+    nodes: list[AutomationNode] = []
+
+
+class AutomationWorkflowOut(BaseModel):
+    id: int
+    name: str
+    description: str
+    trigger_type: str
+    is_active: bool
+    nodes: list[AutomationNode] = []
+    created_at: datetime
+    updated_at: datetime
+
+
+class AutomationWorkflowUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    trigger_type: str | None = None
+    is_active: bool | None = None
+    nodes: list[AutomationNode] | None = None
+
+
+class AutomationRunOut(BaseModel):
+    id: int
+    workflow_id: int | None
+    workflow_name: str
+    trigger_type: str
+    status: str
+    summary: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class DriveConfigOut(BaseModel):
+    enabled: bool
+    connected: bool
+    connected_email: str = ""
+    client_id: str = ""
+    has_client_secret: bool = False
+    root_folder_id: str = ""
+    last_error: str = ""
+
+
+class DriveConfigUpdate(BaseModel):
+    client_id: str = ""
+    client_secret: str | None = None
+    root_folder_id: str = ""
+    enabled: bool = False
+
+
+class EmailConfigOut(BaseModel):
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    sender_name: str = "KG.Encuadre"
+    sender_email: str = ""
+    has_app_password: bool = False
+    service_policies: str = ""
+    enabled: bool = False
+    last_error: str = ""
+    gmail_connected: bool = False
+    gmail_connected_email: str = ""
+
+
+class EmailConfigUpdate(BaseModel):
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 587
+    sender_name: str = "KG.Encuadre"
+    sender_email: str = ""
+    app_password: str | None = None
+    service_policies: str = ""
+    enabled: bool = True
+
+
+class MessageContentSettingsUpdate(BaseModel):
+    email_templates: dict[str, dict[str, str]]
+    ai_guidance: str = ""
+    ai_fallback: dict[str, str]
+    appointment_email_enabled: bool = True
+
+
+class MessageContentSettingsOut(MessageContentSettingsUpdate):
+    pass
+
+
+class EmailSendRequest(BaseModel):
+    to_email: str
+    to_name: str = ""
+    client_id: int | None = None
+    subject: str
+    body: str
+    template_used: str = "custom"
+
+
+class EmailLogOut(BaseModel):
+    id: int
+    client_id: int | None
+    recipient_email: str
+    recipient_name: str
+    subject: str
+    body: str
+    template_used: str
+    status: str
+    error_message: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+

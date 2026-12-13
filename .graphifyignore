@@ -1,0 +1,10 @@
+.agents/
+.venv/
+respaldo_antes_prompt_*/
+uploads/
+conocimiento/conversaciones/
+node_modules/
+dist/
+.env
+*.db
+respaldo_antes_postgres_*/

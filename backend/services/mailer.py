@@ -1,0 +1,132 @@
+from email.message import EmailMessage
+import smtplib
+from sqlalchemy.orm import Session
+
+from backend.config import settings
+from backend.models import EmailConfig, EmailLog
+from backend.services.drive import get_or_create_drive_config
+from backend.services.gmail_api import send_gmail_api
+
+
+DEFAULT_POLICIES = (
+    "Políticas de Servicio:\n"
+    "• Reserva de fecha: se confirma con el abono/seña del 30%.\n"
+    "• Puntualidad: agradecemos llegar 10 minutos antes de tu horario.\n"
+    "• Reprogramación: puedes cambiar tu fecha avisando con al menos 48 horas de anticipación.\n"
+    "• Entrega: recibirás tu galería privada online en 7 a 15 días hábiles."
+)
+
+
+def get_or_create_email_config(db: Session) -> EmailConfig:
+    cfg = db.query(EmailConfig).filter(EmailConfig.id == 1).first()
+    if not cfg:
+        cfg = EmailConfig(
+            id=1,
+            sender_name=settings.STUDIO_NAME,
+            service_policies=DEFAULT_POLICIES,
+        )
+        db.add(cfg)
+        db.commit()
+        db.refresh(cfg)
+    return cfg
+
+
+def send_email_smtp(
+    db: Session,
+    *,
+    to_email: str,
+    subject: str,
+    body: str,
+    to_name: str = "",
+    client_id: int | None = None,
+    template_used: str = "custom",
+) -> EmailLog:
+    cfg = get_or_create_email_config(db)
+    recipient = to_email.strip()
+
+    if not cfg.sender_email.strip() or (not cfg.app_password.strip() and not cfg.gmail_refresh_token):
+        err = "Configura el correo remitente y conecta Gmail, o ingresa su Contraseña de aplicación."
+        cfg.last_error = err
+        log = EmailLog(
+            client_id=client_id,
+            recipient_email=recipient,
+            recipient_name=to_name.strip(),
+            subject=subject.strip(),
+            body=body.strip(),
+            template_used=template_used,
+            status="failed",
+            error_message=err,
+        )
+        db.add(log)
+        db.commit()
+        db.refresh(log)
+        raise RuntimeError(err)
+
+    msg = EmailMessage()
+    sender_display = f"{cfg.sender_name.strip() or settings.STUDIO_NAME} <{cfg.sender_email.strip()}>"
+    msg["From"] = sender_display
+    msg["To"] = f"{to_name.strip()} <{recipient}>" if to_name.strip() else recipient
+    msg["Subject"] = subject.strip()
+    msg.set_content(body.strip())
+
+    stage = "envío mediante Gmail API" if cfg.gmail_refresh_token else f"conexión SMTP a {cfg.smtp_host.strip()}:{cfg.smtp_port}"
+    try:
+        if cfg.gmail_refresh_token:
+            send_gmail_api(
+                db,
+                cfg,
+                get_or_create_drive_config(db),
+                to_email=recipient,
+                to_name=to_name.strip(),
+                subject=subject.strip(),
+                body=body.strip(),
+            )
+        elif cfg.smtp_port == 465:
+            with smtplib.SMTP_SSL(cfg.smtp_host.strip(), cfg.smtp_port, timeout=20) as server:
+                stage = "autenticación Gmail"
+                server.login(cfg.sender_email.strip(), cfg.app_password.strip())
+                stage = "envío del mensaje"
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(cfg.smtp_host.strip(), cfg.smtp_port, timeout=20) as server:
+                stage = "negociación STARTTLS"
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                stage = "autenticación Gmail"
+                server.login(cfg.sender_email.strip(), cfg.app_password.strip())
+                stage = "envío del mensaje"
+                server.send_message(msg)
+
+        cfg.last_error = ""
+        log = EmailLog(
+            client_id=client_id,
+            recipient_email=recipient,
+            recipient_name=to_name.strip(),
+            subject=subject.strip(),
+            body=body.strip(),
+            template_used=template_used,
+            status="sent",
+            error_message="",
+        )
+        db.add(log)
+        db.commit()
+        db.refresh(log)
+        return log
+    except Exception as exc:
+        err = f"{stage}: {exc}"[:300]
+        cfg.last_error = err
+        log = EmailLog(
+            client_id=client_id,
+            recipient_email=recipient,
+            recipient_name=to_name.strip(),
+            subject=subject.strip(),
+            body=body.strip(),
+            template_used=template_used,
+            status="failed",
+            error_message=err,
+        )
+        db.add(log)
+        db.commit()
+        db.refresh(log)
+        raise RuntimeError(err) from exc

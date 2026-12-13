@@ -1,0 +1,97 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.responses import PlainTextResponse
+from sqlalchemy.orm import Session
+
+from backend.config import settings
+from backend.database import get_db
+from backend.schemas import WhatsAppSimRequest
+from backend.services.agent import process_chat_message
+from backend.services.auth import verify_admin_token
+from backend.services.meta import valid_meta_signature
+from backend.services.message_buffer import buffer_and_dispatch_webhook
+from backend.services.whatsapp import send_whatsapp_text
+
+router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
+
+
+@router.get("/webhook")
+def verify_whatsapp_webhook(
+    hub_mode: str | None = Query(default=None, alias="hub.mode"),
+    hub_verify_token: str | None = Query(default=None, alias="hub.verify_token"),
+    hub_challenge: str | None = Query(default=None, alias="hub.challenge"),
+):
+    """Meta WhatsApp Cloud API webhook verification."""
+    if hub_mode == "subscribe" and hub_verify_token == settings.WHATSAPP_VERIFY_TOKEN:
+        return PlainTextResponse(content=hub_challenge or "", status_code=200)
+    raise HTTPException(status_code=403, detail="Token de verificación inválido")
+
+
+@router.post("/webhook")
+async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
+    """Receive incoming WhatsApp messages from Meta Cloud API and reply with AI."""
+    raw_body = await request.body()
+    signature = request.headers.get("X-Hub-Signature-256", "")
+    if not valid_meta_signature(raw_body, signature, settings.WHATSAPP_APP_SECRET):
+        raise HTTPException(status_code=403, detail="Firma de webhook inválida")
+
+    body = await request.json()
+    entries = body.get("entry", [])
+    processed = 0
+
+    for entry in entries:
+        for change in entry.get("changes", []):
+            value = change.get("value", {})
+            contacts = {c.get("wa_id"): c.get("profile", {}).get("name", "") for c in value.get("contacts", [])}
+            for msg in value.get("messages", []):
+                from_phone = msg.get("from", "")
+                msg_id = msg.get("id", "")
+                msg_type = msg.get("type", "")
+                if not from_phone:
+                    continue
+                if msg_type == "text":
+                    text_body = msg.get("text", {}).get("body", "").strip()
+                elif msg_type == "image":
+                    text_body = "[El cliente envió una imagen o comprobante]"
+                elif msg_type == "audio":
+                    text_body = "[El cliente envió una nota de voz; pídele amablemente si puede escribirlo]"
+                else:
+                    continue
+                if not text_body:
+                    continue
+                contact_name = contacts.get(from_phone, "")
+                queued = await buffer_and_dispatch_webhook(
+                    channel="whatsapp",
+                    session_key=f"wa:{from_phone}",
+                    user_message=text_body,
+                    phone=from_phone,
+                    client_name=contact_name,
+                    external_id=msg_id,
+                    send_reply=lambda r, to=from_phone: send_whatsapp_text(to, r),
+                )
+                if queued:
+                    processed += 1
+
+    return {"status": "ok", "processed": processed}
+
+
+@router.post("/simulate")
+def simulate_whatsapp_message(
+    payload: WhatsAppSimRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    """Local simulator in Admin panel to test WhatsApp AI sales conversations."""
+    clean_phone = payload.phone.strip()
+    reply, using_fallback = process_chat_message(
+        db,
+        channel="whatsapp",
+        session_key=f"wa:sim:{clean_phone}",
+        user_message=payload.message.strip(),
+        phone=clean_phone,
+        client_name=payload.name.strip(),
+    )
+    return {
+        "phone": clean_phone,
+        "reply": reply,
+        "using_fallback": using_fallback,
+    }

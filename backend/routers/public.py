@@ -1,0 +1,312 @@
+import hmac
+import io
+import zipfile
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse, Response, StreamingResponse
+from sqlalchemy.orm import Session
+
+from backend.config import settings
+from backend.database import get_db
+from backend.models import BlogPost, Booking, Gallery, Package, Photo, SiteSettings
+from backend.schemas import BlogPostOut, BookingCreate, BookingOut, GalleryOut, GalleryPinVerify, PackageOut, PhotoOut
+from backend.services.auth import (
+    make_gallery_token,
+    make_photo_token,
+    verify_gallery_token,
+    verify_photo_token,
+)
+from backend.services.drive import download_file_from_drive
+from backend.services.galleries import delete_gallery_and_files, is_gallery_expired
+from backend.services.rate_limit import check_rate_limit
+from backend.services.automations import execute_trigger
+from backend.services.site_content import photo_url, site_content_out
+
+router = APIRouter(prefix="/api", tags=["public"])
+PORTFOLIO_SLUG = "portafolio-publico"
+
+
+def _photo_to_out(p: Photo) -> PhotoOut:
+    """Solo llamar tras comprobar que quien pide puede ver la foto: el enlace va firmado."""
+    url = f"/api/photos/{p.id}/file"
+    if not p.is_portfolio_featured and p.gallery:
+        url = f"{url}?pt={make_photo_token(p.id, p.gallery)}"
+    return PhotoOut(
+        id=p.id,
+        gallery_id=p.gallery_id,
+        filename=p.filename,
+        original_name=p.original_name,
+        is_portfolio_featured=p.is_portfolio_featured,
+        is_client_favorite=bool(p.is_client_favorite),
+        storage_type=p.storage_type or "local",
+        url=url,
+        created_at=p.created_at,
+    )
+
+
+@router.get("/studio")
+def get_studio_info(db: Session = Depends(get_db)):
+    site_cfg = db.query(SiteSettings).filter(SiteSettings.id == 1).first()
+    packages = (
+        db.query(Package)
+        .filter(Package.is_active.is_(True))
+        .order_by(Package.price.asc())
+        .all()
+    )
+    featured = (
+        db.query(Photo)
+        .filter(Photo.is_portfolio_featured.is_(True))
+        .order_by(Photo.id.desc())
+        .limit(18)
+        .all()
+    )
+    content = site_content_out(db)
+    return {
+        "studio_name": (site_cfg.studio_name if site_cfg else "") or settings.STUDIO_NAME,
+        "public_description": content["public_description"],
+        "currency": (site_cfg.currency if site_cfg else "") or settings.CURRENCY,
+        "packages": [PackageOut.model_validate(p) for p in packages],
+        "portfolio": [_photo_to_out(ph) for ph in featured],
+        "content": content,
+    }
+
+
+def _blog_post_public(post: BlogPost, db: Session) -> BlogPostOut:
+    cover = db.query(Photo).filter(Photo.id == post.cover_photo_id).first() if post.cover_photo_id else None
+    return BlogPostOut.model_validate({
+        "id": post.id, "slug": post.slug, "title": post.title, "excerpt": post.excerpt,
+        "body": post.body, "category": post.category, "cover_photo_id": post.cover_photo_id,
+        "cover_image_url": photo_url(cover), "is_published": True,
+        "created_at": post.created_at, "updated_at": post.updated_at,
+    })
+
+
+@router.get("/blog")
+def list_public_blog_posts(db: Session = Depends(get_db)):
+    posts = db.query(BlogPost).filter(BlogPost.is_published.is_(True)).order_by(BlogPost.updated_at.desc()).all()
+    return [_blog_post_public(post, db) for post in posts]
+
+
+@router.get("/blog/{slug}")
+def get_public_blog_post(slug: str, db: Session = Depends(get_db)):
+    post = db.query(BlogPost).filter(BlogPost.slug == slug, BlogPost.is_published.is_(True)).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Artículo no encontrado")
+    return _blog_post_public(post, db)
+
+
+@router.get("/packages", response_model=list[PackageOut])
+def list_public_packages(db: Session = Depends(get_db)):
+    return (
+        db.query(Package)
+        .filter(Package.is_active.is_(True))
+        .order_by(Package.price.asc())
+        .all()
+    )
+
+
+@router.post("/bookings", response_model=BookingOut)
+def create_booking(payload: BookingCreate, request: Request, db: Session = Depends(get_db)):
+    check_rate_limit(request, "bookings", max_requests=10, window_seconds=60)
+    pkg_name = payload.package_name
+    if payload.package_id and not pkg_name:
+        pkg = db.query(Package).filter(Package.id == payload.package_id).first()
+        if pkg:
+            pkg_name = pkg.name
+
+    # Un paquete borrado o inventado no debe hacer perder la reserva.
+    package_id = payload.package_id if payload.package_id and db.get(Package, payload.package_id) else None
+    booking = Booking(
+        name=payload.name.strip(),
+        phone=payload.phone.strip(),
+        email=payload.email.strip(),
+        package_id=package_id,
+        package_name=pkg_name,
+        preferred_date=payload.preferred_date.strip(),
+        message=payload.message.strip(),
+        status="nuevo",
+    )
+    db.add(booking)
+    db.commit()
+    db.refresh(booking)
+    try:
+        execute_trigger(
+            db,
+            "booking_requested",
+            {
+                "booking_id": booking.id,
+                "name": booking.name,
+                "phone": booking.phone,
+                "email": booking.email,
+                "package_name": booking.package_name,
+                "date": booking.preferred_date,
+                "notes": booking.message,
+            },
+        )
+    except Exception:
+        # The booking is already saved; an automation failure must not reject it.
+        pass
+    return booking
+
+
+@router.post("/galleries/{slug}/verify-pin")
+def verify_public_gallery_pin(
+    slug: str, payload: GalleryPinVerify, request: Request, db: Session = Depends(get_db)
+):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery:
+        raise HTTPException(status_code=404, detail="Galería no encontrada o privada")
+    if is_gallery_expired(gallery):
+        delete_gallery_and_files(db, gallery)
+        raise HTTPException(status_code=410, detail="Esta galería ha expirado y fue eliminada automáticamente.")
+    check_rate_limit(request, f"pin:{gallery.id}", max_requests=8, window_seconds=300)
+    if gallery.access_pin and not hmac.compare_digest(payload.pin.strip().encode(), gallery.access_pin.encode()):
+        raise HTTPException(status_code=401, detail="PIN incorrecto")
+    token = make_gallery_token(slug, gallery.access_pin) if gallery.access_pin else ""
+    return {"ok": True, "token": token}
+
+
+@router.get("/galleries/{slug}", response_model=GalleryOut)
+def get_public_gallery(slug: str, pt: str = "", db: Session = Depends(get_db)):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery:
+        raise HTTPException(status_code=404, detail="Galería no encontrada o privada")
+    if is_gallery_expired(gallery):
+        delete_gallery_and_files(db, gallery)
+        raise HTTPException(status_code=410, detail="Esta galería ha expirado y fue eliminada automáticamente.")
+
+    has_pin = bool(gallery.access_pin)
+    if has_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
+        return GalleryOut(
+            id=gallery.id,
+            client_id=gallery.client_id,
+            slug=gallery.slug,
+            title=gallery.title,
+            event_date=gallery.event_date,
+            allow_download=gallery.allow_download,
+            is_public=gallery.is_public,
+            has_pin=True,
+            locked=True,
+            expires_at=gallery.expires_at,
+            created_at=gallery.created_at,
+            client_name=gallery.client.name if gallery.client else None,
+            photos=[],
+        )
+
+    return GalleryOut(
+        id=gallery.id,
+        client_id=gallery.client_id,
+        slug=gallery.slug,
+        title=gallery.title,
+        event_date=gallery.event_date,
+        allow_download=gallery.allow_download,
+        is_public=gallery.is_public,
+        has_pin=has_pin,
+        locked=False,
+        expires_at=gallery.expires_at,
+        created_at=gallery.created_at,
+        client_name=gallery.client.name if gallery.client else None,
+        photos=[_photo_to_out(ph) for ph in gallery.photos],
+    )
+
+
+@router.get("/photos/{photo_id}/file")
+def view_photo_proxy(photo_id: int, pt: str = "", db: Session = Depends(get_db)):
+    """Proxy photo bytes from Google Drive or local disk without exposing Drive URLs."""
+    photo = db.query(Photo).filter(Photo.id == photo_id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Foto no encontrada")
+    gallery = photo.gallery
+    if not photo.is_portfolio_featured and (
+        not gallery or is_gallery_expired(gallery) or not verify_photo_token(photo.id, gallery, pt)
+    ):
+        raise HTTPException(status_code=404, detail="Foto no encontrada")
+
+    if photo.storage_type == "drive" and photo.drive_file_id:
+        data, content_type = download_file_from_drive(db, photo.drive_file_id)
+        return Response(content=data, media_type=content_type)
+
+    file_path = Path(settings.UPLOAD_DIR) / photo.filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Archivo no encontrado")
+    return FileResponse(path=file_path)
+
+
+@router.get("/galleries/{slug}/photos/{photo_id}/download")
+def download_single_photo(slug: str, photo_id: int, pt: str = "", db: Session = Depends(get_db)):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery or not gallery.allow_download:
+        raise HTTPException(status_code=403, detail="Descarga no permitida o galería no encontrada")
+    if gallery.access_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
+        raise HTTPException(status_code=401, detail="PIN requerido")
+    if is_gallery_expired(gallery):
+        delete_gallery_and_files(db, gallery)
+        raise HTTPException(status_code=410, detail="Esta galería ha expirado.")
+
+    photo = db.query(Photo).filter(Photo.id == photo_id, Photo.gallery_id == gallery.id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Foto no encontrada")
+
+    download_name = photo.original_name or photo.filename
+    if photo.storage_type == "drive" and photo.drive_file_id:
+        data, _ = download_file_from_drive(db, photo.drive_file_id)
+        headers = {"Content-Disposition": f'attachment; filename="{download_name}"'}
+        return Response(content=data, media_type="application/octet-stream", headers=headers)
+
+    file_path = Path(settings.UPLOAD_DIR) / photo.filename
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="Archivo no encontrado en el servidor")
+
+    return FileResponse(path=file_path, filename=download_name, media_type="application/octet-stream")
+
+
+@router.post("/galleries/{slug}/photos/{photo_id}/favorite")
+def toggle_client_favorite(slug: str, photo_id: int, pt: str = "", db: Session = Depends(get_db)):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery:
+        raise HTTPException(status_code=404, detail="Galería no encontrada o privada")
+    if gallery.slug == PORTFOLIO_SLUG:
+        # Lo que sale en la portada lo decide solo el panel (toggle-featured).
+        raise HTTPException(status_code=403, detail="El portafolio solo se edita desde el panel")
+    if gallery.access_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
+        raise HTTPException(status_code=401, detail="PIN requerido")
+    photo = db.query(Photo).filter(Photo.id == photo_id, Photo.gallery_id == gallery.id).first()
+    if not photo:
+        raise HTTPException(status_code=404, detail="Foto no encontrada")
+    photo.is_client_favorite = not bool(photo.is_client_favorite)
+    db.commit()
+    return {
+        "id": photo.id,
+        "is_client_favorite": photo.is_client_favorite,
+        "is_portfolio_featured": bool(photo.is_portfolio_featured),
+    }
+
+
+@router.get("/galleries/{slug}/download-zip")
+def download_gallery_zip(slug: str, pt: str = "", db: Session = Depends(get_db)):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery or not gallery.allow_download:
+        raise HTTPException(status_code=403, detail="Descarga no permitida o galería no encontrada")
+    if gallery.access_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
+        raise HTTPException(status_code=401, detail="PIN requerido")
+    if is_gallery_expired(gallery):
+        delete_gallery_and_files(db, gallery)
+        raise HTTPException(status_code=410, detail="Esta galería ha expirado.")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for idx, photo in enumerate(gallery.photos, start=1):
+            arcname = photo.original_name or f"foto_{idx}.jpg"
+            if photo.storage_type == "drive" and photo.drive_file_id:
+                try:
+                    data, _ = download_file_from_drive(db, photo.drive_file_id)
+                    zf.writestr(arcname, data)
+                except Exception:
+                    continue
+            else:
+                file_path = Path(settings.UPLOAD_DIR) / photo.filename
+                if file_path.exists():
+                    zf.write(file_path, arcname=photo.original_name or f"foto_{idx}{file_path.suffix}")
+    buf.seek(0)
+    headers = {"Content-Disposition": f'attachment; filename="{gallery.slug}.zip"'}
+    return StreamingResponse(buf, media_type="application/zip", headers=headers)

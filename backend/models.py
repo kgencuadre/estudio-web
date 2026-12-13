@@ -1,0 +1,451 @@
+from datetime import datetime, timezone
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from backend.database import Base
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Package(Base):
+    __tablename__ = "packages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    price: Mapped[float] = mapped_column(Float, nullable=False)
+    deliverables: Mapped[str] = mapped_column(Text, default="")
+    is_popular: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Client(Base):
+    __tablename__ = "clients"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    phone: Mapped[str] = mapped_column(String, index=True, default="")
+    email: Mapped[str] = mapped_column(String, default="")
+    color_tag: Mapped[str] = mapped_column(String, default="#3b82f6")
+    tag_label: Mapped[str] = mapped_column(String, default="Nuevo")
+    package_id: Mapped[int | None] = mapped_column(ForeignKey("packages.id", ondelete="SET NULL"), nullable=True, index=True)
+    package_name: Mapped[str] = mapped_column(String, default="")
+    total_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    amount_paid: Mapped[float] = mapped_column(Float, default=0.0)
+    session_date: Mapped[str] = mapped_column(String, default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    portal_account: Mapped["ClientPortalAccount | None"] = relationship("ClientPortalAccount", back_populates="client", cascade="all, delete-orphan", uselist=False)
+
+    galleries: Mapped[list["Gallery"]] = relationship(
+        "Gallery", back_populates="client", cascade="all, delete-orphan"
+    )
+    conversations: Mapped[list["Conversation"]] = relationship(
+        "Conversation", back_populates="client"
+    )
+
+
+class Gallery(Base):
+    __tablename__ = "galleries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    slug: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    event_date: Mapped[str] = mapped_column(String, default="")
+    allow_download: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_public: Mapped[bool] = mapped_column(Boolean, default=True)
+    access_pin: Mapped[str] = mapped_column(String, default="")
+    drive_folder_id: Mapped[str] = mapped_column(String, default="")
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    expiry_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    client: Mapped["Client | None"] = relationship("Client", back_populates="galleries")
+    photos: Mapped[list["Photo"]] = relationship(
+        "Photo", back_populates="gallery", cascade="all, delete-orphan", order_by="Photo.id"
+    )
+
+
+class ClientPortalAccount(Base):
+    __tablename__ = "client_portal_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"), unique=True, index=True)
+    email: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    client: Mapped["Client"] = relationship("Client", back_populates="portal_account")
+
+
+class Photo(Base):
+    __tablename__ = "photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    gallery_id: Mapped[int] = mapped_column(ForeignKey("galleries.id"), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String, nullable=False)
+    original_name: Mapped[str] = mapped_column(String, default="")
+    is_portfolio_featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_client_favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    storage_type: Mapped[str] = mapped_column(String, default="local")
+    drive_file_id: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    gallery: Mapped["Gallery"] = relationship("Gallery", back_populates="photos")
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    phone: Mapped[str] = mapped_column(String, default="")
+    email: Mapped[str] = mapped_column(String, default="")
+    package_id: Mapped[int | None] = mapped_column(ForeignKey("packages.id", ondelete="SET NULL"), nullable=True, index=True)
+    package_name: Mapped[str] = mapped_column(String, default="")
+    preferred_date: Mapped[str] = mapped_column(String, default="")
+    message: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String, default="nuevo")
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    channel: Mapped[str] = mapped_column(String, default="web")
+    session_key: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    phone: Mapped[str] = mapped_column(String, index=True, default="")
+    contact_name: Mapped[str] = mapped_column(String, default="")
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    ai_paused: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_starred: Mapped[bool] = mapped_column(Boolean, default=False)
+    labels_json: Mapped[str] = mapped_column(Text, default="[]")
+    stage: Mapped[str] = mapped_column(String, default="SALUDO")
+    intent: Mapped[str] = mapped_column(String, default="NUEVO")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    client: Mapped["Client | None"] = relationship("Client", back_populates="conversations")
+    messages: Mapped[list["Message"]] = relationship(
+        "Message", back_populates="conversation", cascade="all, delete-orphan", order_by="Message.id"
+    )
+
+
+class Message(Base):
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), nullable=False, index=True)
+    role: Mapped[str] = mapped_column(String, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    external_id: Mapped[str] = mapped_column(String, default="", index=True)
+    attachment_url: Mapped[str] = mapped_column(String, default="")
+    attachment_type: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
+
+
+class PushSubscription(Base):
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    endpoint: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    p256dh: Mapped[str] = mapped_column(String, nullable=False)
+    auth: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AdminPasskey(Base):
+    __tablename__ = "admin_passkeys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    credential_id: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    public_key: Mapped[str] = mapped_column(Text, nullable=False)
+    sign_count: Mapped[int] = mapped_column(Integer, default=0)
+    transports: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AdminPasskeySetting(Base):
+    __tablename__ = "admin_passkey_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    require_on_app_open: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class WebAuthnChallenge(Base):
+    __tablename__ = "webauthn_challenges"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    challenge: Mapped[str] = mapped_column(String, nullable=False)
+    purpose: Mapped[str] = mapped_column(String, nullable=False)
+    expires_at: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class SiteSettings(Base):
+    __tablename__ = "site_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    studio_name: Mapped[str] = mapped_column(String, default="")
+    public_description: Mapped[str] = mapped_column(Text, default="")
+    currency: Mapped[str] = mapped_column(String, default="$" )
+    timezone: Mapped[str] = mapped_column(String, default="America/Santiago")
+    hero_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"), nullable=True)
+    location_text: Mapped[str] = mapped_column(String, default="Santiago, Chile · Estudio fotográfico")
+    hero_kicker: Mapped[str] = mapped_column(String, default="Fotografía Editorial • Eventos • Retratos")
+    hero_title: Mapped[str] = mapped_column(String, default="Historias reales capturadas con luz, emoción y detalle.")
+    hero_portfolio_cta: Mapped[str] = mapped_column(String, default="Explorar portfolio")
+    hero_contact_cta: Mapped[str] = mapped_column(String, default="Consultar una sesión")
+    hero_caption: Mapped[str] = mapped_column(String, default="")
+    process_title: Mapped[str] = mapped_column(String, default="Proceso de trabajo")
+    process_items_json: Mapped[str] = mapped_column(Text, default="[]")
+    portfolio_title: Mapped[str] = mapped_column(String, default="Portafolio seleccionado")
+    portfolio_description: Mapped[str] = mapped_column(String, default="Una muestra reciente de sesiones y coberturas.")
+    instagram_url: Mapped[str] = mapped_column(String, default="https://www.instagram.com/kg.encuadre/")
+    instagram_label: Mapped[str] = mapped_column(String, default="@kg.encuadre")
+    portfolio_empty_message: Mapped[str] = mapped_column(String, default="Aún no hay fotografías destacadas.")
+    packages_title: Mapped[str] = mapped_column(String, default="Planes fotográficos")
+    packages_description: Mapped[str] = mapped_column(String, default="Todos incluyen galería privada online para ver y descargar tus fotos.")
+    packages_note: Mapped[str] = mapped_column(String, default="")
+    popular_package_label: Mapped[str] = mapped_column(String, default="Más elegido")
+    package_cta_label: Mapped[str] = mapped_column(String, default="Elegir este paquete")
+    faq_title: Mapped[str] = mapped_column(String, default="Preguntas frecuentes")
+    faq_items_json: Mapped[str] = mapped_column(Text, default="[]")
+    booking_title: Mapped[str] = mapped_column(String, default="Solicita tu Sesión o Cotización")
+    booking_description: Mapped[str] = mapped_column(String, default="Completa el formulario y me pondré en contacto contigo por WhatsApp o correo para confirmar disponibilidad.")
+    booking_success_title: Mapped[str] = mapped_column(String, default="¡Solicitud enviada con éxito!")
+    booking_success_description: Mapped[str] = mapped_column(String, default="Te responderemos muy pronto para confirmar tu fecha.")
+    booking_required_note: Mapped[str] = mapped_column(String, default="Los campos marcados con * son obligatorios.")
+    booking_name_label: Mapped[str] = mapped_column(String, default="Nombre completo")
+    booking_name_placeholder: Mapped[str] = mapped_column(String, default="Ej. Laura Gómez")
+    booking_phone_label: Mapped[str] = mapped_column(String, default="Teléfono / WhatsApp")
+    booking_phone_placeholder: Mapped[str] = mapped_column(String, default="+56 9 ...")
+    booking_email_label: Mapped[str] = mapped_column(String, default="Correo electrónico")
+    booking_email_placeholder: Mapped[str] = mapped_column(String, default="laura@correo.com")
+    booking_date_label: Mapped[str] = mapped_column(String, default="Fecha deseada")
+    booking_package_label: Mapped[str] = mapped_column(String, default="Paquete de interés")
+    booking_package_empty_label: Mapped[str] = mapped_column(String, default="Aún no decido / Consultar")
+    booking_message_label: Mapped[str] = mapped_column(String, default="Cuéntame sobre tu sesión o evento")
+    booking_message_placeholder: Mapped[str] = mapped_column(String, default="Lugar, cantidad de personas, estilo que buscas...")
+    booking_submit_label: Mapped[str] = mapped_column(String, default="Enviar solicitud")
+    contact_phone: Mapped[str] = mapped_column(String, default="")
+    contact_email: Mapped[str] = mapped_column(String, default="")
+    about_title: Mapped[str] = mapped_column(String, default="Sobre KG Encuadre")
+    about_subtitle: Mapped[str] = mapped_column(String, default="")
+    about_body: Mapped[str] = mapped_column(Text, default="")
+    about_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"), nullable=True)
+    blog_intro: Mapped[str] = mapped_column(String, default="")
+    blog_title: Mapped[str] = mapped_column(String, default="Blog")
+    chat_button_label: Mapped[str] = mapped_column(String, default="Asistente de Paquetes")
+    chat_greeting: Mapped[str] = mapped_column(String, default="")
+    chat_status_label: Mapped[str] = mapped_column(String, default="Asistente virtual")
+    nav_about_label: Mapped[str] = mapped_column(String, default="About")
+    nav_blog_label: Mapped[str] = mapped_column(String, default="Blog")
+    nav_portfolio_label: Mapped[str] = mapped_column(String, default="Portfolio")
+    nav_client_label: Mapped[str] = mapped_column(String, default="Mis galerías")
+    nav_contact_label: Mapped[str] = mapped_column(String, default="Contacto")
+    home_blog_all_label: Mapped[str] = mapped_column(String, default="Ver todas las entradas")
+    about_contact_cta_label: Mapped[str] = mapped_column(String, default="Consultar una sesión")
+    about_blog_cta_label: Mapped[str] = mapped_column(String, default="Leer el blog")
+    blog_back_label: Mapped[str] = mapped_column(String, default="Volver al blog")
+    blog_more_label: Mapped[str] = mapped_column(String, default="Más entradas")
+    blog_read_label: Mapped[str] = mapped_column(String, default="Leer artículo")
+    blog_empty_label: Mapped[str] = mapped_column(String, default="Todavía no hay artículos publicados.")
+    blog_error_label: Mapped[str] = mapped_column(String, default="No pudimos cargar las entradas en este momento.")
+    blog_post_error_label: Mapped[str] = mapped_column(String, default="No pudimos abrir esta entrada.")
+    booking_sending_label: Mapped[str] = mapped_column(String, default="Enviando...")
+    chat_phone_label: Mapped[str] = mapped_column(String, default="WhatsApp opcional")
+    chat_phone_placeholder: Mapped[str] = mapped_column(String, default="Tu WhatsApp (opcional, para enviarte info)")
+    chat_input_placeholder: Mapped[str] = mapped_column(String, default="Pregunta por precios, fechas...")
+    chat_loading_label: Mapped[str] = mapped_column(String, default="Escribiendo...")
+    chat_error_message: Mapped[str] = mapped_column(String, default="Hubo un problema al conectar con el asistente. Intenta de nuevo.")
+    chat_send_label: Mapped[str] = mapped_column(String, default="Enviar mensaje")
+    chat_upload_title: Mapped[str] = mapped_column(String, default="Enviar imagen (máximo 10 MB antes de comprimir)")
+    chat_fullpage_hint: Mapped[str] = mapped_column(String, default="Agrega este chat a tu pantalla de inicio desde el menú del navegador.")
+
+
+class BlogPost(Base):
+    __tablename__ = "blog_posts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    slug: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    excerpt: Mapped[str] = mapped_column(String, default="")
+    body: Mapped[str] = mapped_column(Text, default="")
+    category: Mapped[str] = mapped_column(String, default="")
+    cover_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"), nullable=True)
+    is_published: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class AIConfig(Base):
+    __tablename__ = "ai_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    gemini_api_key: Mapped[str] = mapped_column(Text, default="")
+    deepseek_api_key: Mapped[str] = mapped_column(Text, default="")
+    claude_api_key: Mapped[str] = mapped_column(Text, default="")
+    openai_api_key: Mapped[str] = mapped_column(Text, default="")
+    openrouter_api_key: Mapped[str] = mapped_column(Text, default="")
+    gemini_model: Mapped[str] = mapped_column(String, default="gemini-3.5-flash")
+    deepseek_model: Mapped[str] = mapped_column(String, default="deepseek-chat")
+    claude_model: Mapped[str] = mapped_column(String, default="claude-sonnet-4-20250514")
+    openai_model: Mapped[str] = mapped_column(String, default="gpt-4o-mini")
+    openrouter_model: Mapped[str] = mapped_column(String, default="openrouter/free")
+    provider_priority: Mapped[str] = mapped_column(Text, default='["gemini","deepseek","claude","openai","openrouter"]')
+    last_provider_used: Mapped[str] = mapped_column(String, default="")
+    claude_ratelimit_json: Mapped[str] = mapped_column(Text, default="{}")
+    provider_status_json: Mapped[str] = mapped_column(Text, default="{}")
+    # Las 7 secciones del entrenamiento
+    identity: Mapped[str] = mapped_column(Text, default="")            # 1. Quién eres
+    personality: Mapped[str] = mapped_column(Text, default="")         # 2. Personalidad y forma de escribir
+    conversation_flow: Mapped[str] = mapped_column(Text, default="")   # 3. Cómo llevar la conversación
+    studio_info: Mapped[str] = mapped_column(Text, default="")         # 4. Información del estudio
+    faq: Mapped[str] = mapped_column(Text, default="")                 # 5. Preguntas frecuentes
+    limits: Mapped[str] = mapped_column(Text, default="")              # 6. Límites
+    examples: Mapped[str] = mapped_column(Text, default="")            # 7. Ejemplos de conversación
+    # Campos antiguos (ya no se usan en el prompt; se conservan para no perder datos)
+    sales_rules: Mapped[str] = mapped_column(Text, default="")
+    extra_instructions: Mapped[str] = mapped_column(Text, default="")
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class ExternalCalendarFeed(Base):
+    __tablename__ = "external_calendar_feeds"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    url: Mapped[str] = mapped_column(Text, unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String, default="Calendario suscrito")
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    title: Mapped[str] = mapped_column(String, nullable=False)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_name: Mapped[str] = mapped_column(String, default="")
+    phone: Mapped[str] = mapped_column(String, default="")
+    package_name: Mapped[str] = mapped_column(String, default="")
+    date: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    time: Mapped[str] = mapped_column(String, default="10:00")
+    duration_minutes: Mapped[int] = mapped_column(Integer, default=60)
+    is_personal: Mapped[bool] = mapped_column(Boolean, default=False)
+    ics_uid: Mapped[str] = mapped_column(String, default="", index=True)
+    ics_source_id: Mapped[int | None] = mapped_column(ForeignKey("external_calendar_feeds.id", ondelete="SET NULL"), nullable=True, index=True)
+    location: Mapped[str] = mapped_column(String, default="")
+    assigned_to: Mapped[str] = mapped_column(String, default="")
+    status: Mapped[str] = mapped_column(String, default="confirmada")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_by: Mapped[str] = mapped_column(String, default="admin")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AutomationWorkflow(Base):
+    __tablename__ = "automation_workflows"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    trigger_type: Mapped[str] = mapped_column(String, default="sale_closed")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    nodes_json: Mapped[str] = mapped_column(Text, default="[]")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class AutomationRun(Base):
+    __tablename__ = "automation_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    workflow_id: Mapped[int | None] = mapped_column(ForeignKey("automation_workflows.id", ondelete="CASCADE"), nullable=True, index=True)
+    workflow_name: Mapped[str] = mapped_column(String, default="")
+    trigger_type: Mapped[str] = mapped_column(String, default="")
+    status: Mapped[str] = mapped_column(String, default="success")
+    summary: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DriveConfig(Base):
+    __tablename__ = "drive_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    client_id: Mapped[str] = mapped_column(Text, default="")
+    client_secret: Mapped[str] = mapped_column(Text, default="")
+    refresh_token: Mapped[str] = mapped_column(Text, default="")
+    access_token: Mapped[str] = mapped_column(Text, default="")
+    root_folder_id: Mapped[str] = mapped_column(String, default="")
+    connected_email: Mapped[str] = mapped_column(String, default="")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class EmailConfig(Base):
+    __tablename__ = "email_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    smtp_host: Mapped[str] = mapped_column(String, default="smtp.gmail.com")
+    smtp_port: Mapped[int] = mapped_column(Integer, default=587)
+    sender_name: Mapped[str] = mapped_column(String, default="KG.Encuadre")
+    sender_email: Mapped[str] = mapped_column(String, default="")
+    app_password: Mapped[str] = mapped_column(Text, default="")
+    gmail_access_token: Mapped[str] = mapped_column(Text, default="")
+    gmail_refresh_token: Mapped[str] = mapped_column(Text, default="")
+    gmail_connected_email: Mapped[str] = mapped_column(String, default="")
+    gmail_oauth_state: Mapped[str] = mapped_column(String, default="")
+    service_policies: Mapped[str] = mapped_column(Text, default="")
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_error: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class EmailLog(Base):
+    __tablename__ = "email_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    recipient_email: Mapped[str] = mapped_column(String, nullable=False)
+    recipient_name: Mapped[str] = mapped_column(String, default="")
+    subject: Mapped[str] = mapped_column(String, nullable=False)
+    body: Mapped[str] = mapped_column(Text, default="")
+    template_used: Mapped[str] = mapped_column(String, default="custom")
+    status: Mapped[str] = mapped_column(String, default="sent")
+    error_message: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class MessageContentSettings(Base):
+    __tablename__ = "message_content_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    email_templates_json: Mapped[str] = mapped_column(Text, default="{}")
+    ai_guidance: Mapped[str] = mapped_column(Text, default="")
+    ai_fallback_json: Mapped[str] = mapped_column(Text, default="{}")
+    appointment_email_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class AIUsageLog(Base):
+    __tablename__ = "ai_usage_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    provider: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    model: Mapped[str] = mapped_column(String, default="")
+    tokens_approx: Mapped[int] = mapped_column(Integer, default=0)
+    success: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, default=utcnow)
+
+

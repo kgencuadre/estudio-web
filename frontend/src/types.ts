@@ -1,0 +1,182 @@
+export interface Package {
+  id: number;
+  name: string;
+  description: string;
+  price: number;
+  deliverables: string;
+  is_popular?: boolean;
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface Photo {
+  id: number;
+  gallery_id: number;
+  filename: string;
+  original_name: string;
+  is_portfolio_featured: boolean;
+  is_client_favorite?: boolean;
+  storage_type?: string;
+  url: string;
+  created_at: string;
+}
+
+export interface Gallery {
+  id: number;
+  client_id: number | null;
+  slug: string;
+  title: string;
+  event_date: string;
+  allow_download: boolean;
+  is_public: boolean;
+  has_pin?: boolean;
+  locked?: boolean;
+  access_pin?: string;
+  expires_at?: string | null;
+  created_at: string;
+  client_name?: string | null;
+  photos: Photo[];
+}
+
+export interface ChatMessage {
+  id: number;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: string;
+  attachment_url?: string;
+  attachment_type?: string;
+}
+
+export interface Conversation {
+  id: number;
+  channel: 'web' | 'whatsapp' | 'instagram';
+  session_key: string;
+  phone: string;
+  contact_name?: string;
+  client_id: number | null;
+  client_name?: string | null;
+  ai_paused?: boolean;
+  is_archived?: boolean;
+  is_starred?: boolean;
+  labels?: string[];
+  stage?: string;
+  intent?: string;
+  created_at: string;
+  updated_at: string;
+  messages: ChatMessage[];
+}
+
+export interface Client {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  color_tag: string;
+  tag_label: string;
+  package_id: number | null;
+  package_name: string;
+  total_amount?: number;
+  amount_paid: number;
+  session_date: string;
+  notes: string;
+  created_at: string;
+  galleries: Gallery[];
+  conversations: Conversation[];
+}
+
+export interface Booking {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  package_id: number | null;
+  package_name: string;
+  preferred_date: string;
+  message: string;
+  status: string;
+  client_id: number | null;
+  created_at: string;
+}
+
+export interface Appointment {
+  id: number;
+  title: string;
+  client_id: number | null;
+  client_name: string;
+  phone: string;
+  package_name: string;
+  date: string;
+  time: string;
+  duration_minutes: number;
+  is_personal: boolean;
+  location: string;
+  assigned_to: string;
+  status: string;
+  notes: string;
+  created_by: string;
+  created_at: string;
+}
+
+export interface AutomationNode {
+  id: string;
+  type: 'trigger' | 'condition' | 'action';
+  action: string;
+  label: string;
+  enabled: boolean;
+  config: Record<string, string>;
+}
+
+export interface AutomationWorkflow {
+  id: number;
+  name: string;
+  description: string;
+  trigger_type: string;
+  is_active: boolean;
+  nodes: AutomationNode[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AutomationRun {
+  id: number;
+  workflow_id: number;
+  workflow_name: string;
+  trigger_type: string;
+  status: string;
+  summary: string;
+  created_at: string;
+}
+
+export interface EmailConfigData {
+  smtp_host: string;
+  smtp_port: number;
+  sender_name: string;
+  sender_email: string;
+  has_app_password: boolean;
+  service_policies: string;
+  enabled: boolean;
+  last_error: string;
+  gmail_connected: boolean;
+  gmail_connected_email: string;
+}
+
+export interface EmailLog {
+  id: number;
+  client_id: number | null;
+  recipient_email: string;
+  recipient_name: string;
+  subject: string;
+  body: string;
+  template_used: string;
+  status: string;
+  error_message: string;
+  created_at: string;
+}
+
+export interface MessageContentSettingsData {
+  email_templates: Record<string, { label: string; subject: string; body: string }>;
+  ai_guidance: string;
+  ai_fallback: Record<'booking' | 'gallery' | 'general', string>;
+  appointment_email_enabled: boolean;
+}
+

@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic-settings
+python-multipart
+httpx
+google-genai
+openai
+anthropic
+pywebpush
+webauthn==2.2.0
+Pillow
+psycopg[binary]>=3.2
+tzdata
