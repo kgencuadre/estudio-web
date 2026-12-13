@@ -1,9 +1,12 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
-from backend.validators import Email, IsoDate, Money, Name, NotNull
+from backend.validators import (
+    AppointmentStatus, BoundedEmail, Email, FutureDate, Hour, IsoDate, Message,
+    Money, Name, Notes, NotNull, PersonName, Phone, Place, Title,
+)
 
 
 class PackageBase(BaseModel):
@@ -278,7 +281,7 @@ class ConversationLabelsRequest(BaseModel):
     labels: list[str] = []
 
 
-class BookingCreate(BaseModel):
+class BookingBase(BaseModel):
     name: str
     phone: str = ""
     email: str = ""
@@ -288,7 +291,16 @@ class BookingCreate(BaseModel):
     message: str = ""
 
 
-class BookingOut(BookingCreate):
+class BookingCreate(BookingBase):
+    name: Name
+    phone: Phone = ""
+    email: BoundedEmail = ""
+    package_name: PersonName = ""
+    preferred_date: FutureDate = ""
+    message: Message = ""
+
+
+class BookingOut(BookingBase):
     id: int
     status: str
     client_id: int | None
@@ -392,23 +404,40 @@ class AppointmentBase(BaseModel):
 
 
 class AppointmentCreate(AppointmentBase):
-    pass
+    title: Title
+    client_name: PersonName = ""
+    phone: Phone = ""
+    package_name: PersonName = ""
+    date: FutureDate
+    time: Hour = "10:00"
+    location: Place = ""
+    assigned_to: PersonName = ""
+    status: AppointmentStatus = "confirmada"
+    notes: Notes = ""
+
+    @field_validator("date")
+    @classmethod
+    def date_is_required(cls, value: str) -> str:
+        if not value:
+            raise ValueError("es obligatorio")
+        return value
 
 
 class AppointmentUpdate(BaseModel):
-    title: str | None = None
+    title: Annotated[Title | None, NotNull] = None
     client_id: int | None = None
-    client_name: str | None = None
-    phone: str | None = None
-    package_name: str | None = None
-    date: str | None = None
-    time: str | None = None
-    duration_minutes: int | None = None
-    is_personal: bool | None = None
-    location: str | None = None
-    assigned_to: str | None = None
-    status: str | None = None
-    notes: str | None = None
+    client_name: Annotated[PersonName | None, NotNull] = None
+    phone: Annotated[Phone | None, NotNull] = None
+    package_name: Annotated[PersonName | None, NotNull] = None
+    # Que no sea pasada se comprueba en la ruta: solo si la fecha cambia.
+    date: Annotated[IsoDate | None, NotNull] = None
+    time: Annotated[Hour | None, NotNull] = None
+    duration_minutes: Annotated[int | None, NotNull] = None
+    is_personal: Annotated[bool | None, NotNull] = None
+    location: Annotated[Place | None, NotNull] = None
+    assigned_to: Annotated[PersonName | None, NotNull] = None
+    status: Annotated[AppointmentStatus | None, NotNull] = None
+    notes: Annotated[Notes | None, NotNull] = None
 
 
 class AppointmentOut(AppointmentBase):

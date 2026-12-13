@@ -1,13 +1,23 @@
 """Tipos de datos con reglas y mensajes en español, para las entradas de la API."""
 import re
-from datetime import date
-from typing import Annotated
+from datetime import date, datetime
+from typing import Annotated, Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import AfterValidator, BeforeValidator, Field
 
+from backend.config import settings
+
 MAX_NAME = 120
+MAX_PHONE = 40
+MAX_EMAIL = 200
+MAX_TITLE = 180
+MAX_PLACE = 500
+MAX_MESSAGE = 2000
+MAX_NOTES = 10_000  # las citas importadas de un calendario traen notas largas
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_HOUR = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 def _required(value):
@@ -43,9 +53,38 @@ def _iso_date(value: str) -> str:
     return value
 
 
+def studio_today() -> date:
+    return datetime.now(ZoneInfo(settings.CALENDAR_TIMEZONE)).date()
+
+
+def not_past(value: str) -> str:
+    """Admite vacío; una fecha ya escrita debe ser hoy o posterior."""
+    if value and date.fromisoformat(value) < studio_today():
+        raise ValueError("no puede ser una fecha pasada")
+    return value
+
+
+def _hour(value: str) -> str:
+    value = value.strip()
+    if not _HOUR.match(value):
+        raise ValueError("debe tener el formato HH:MM (de 00:00 a 23:59)")
+    return value
+
+
 # Para campos opcionales en cambios parciales: se pueden omitir, pero no mandar vacíos.
 NotNull = BeforeValidator(_required)
 Name = Annotated[str, Field(max_length=MAX_NAME), AfterValidator(_not_blank)]
 Money = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 Email = Annotated[str, AfterValidator(_email)]
 IsoDate = Annotated[str, AfterValidator(_iso_date)]
+FutureDate = Annotated[IsoDate, AfterValidator(not_past)]
+Hour = Annotated[str, AfterValidator(_hour)]
+Title = Annotated[str, Field(max_length=MAX_TITLE), AfterValidator(_not_blank)]
+PersonName = Annotated[str, Field(max_length=MAX_NAME)]
+Phone = Annotated[str, Field(max_length=MAX_PHONE)]
+BoundedEmail = Annotated[Email, Field(max_length=MAX_EMAIL)]
+Place = Annotated[str, Field(max_length=MAX_PLACE)]
+Message = Annotated[str, Field(max_length=MAX_MESSAGE)]
+Notes = Annotated[str, Field(max_length=MAX_NOTES)]
+AppointmentStatus = Literal["pendiente", "confirmada", "completada", "cancelada"]
+BookingStatus = Literal["nuevo", "contactado", "confirmado", "cancelado"]

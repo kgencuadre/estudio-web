@@ -1,5 +1,10 @@
 """P004: los datos imposibles de paquetes y clientes se rechazan diciendo el campo."""
+from datetime import date, timedelta
+
 import pytest
+
+from backend.database import SessionLocal
+from backend.models import Appointment
 
 
 def assert_rejected(response, field: str, label: str):
@@ -64,3 +69,61 @@ def test_paquete_imposible_no_se_crea(client, auth, data, field, label):
     before = len(client.get("/api/admin/packages", headers=auth).json())
     assert_rejected(client.post("/api/admin/packages", json=data, headers=auth), field, label)
     assert len(client.get("/api/admin/packages", headers=auth).json()) == before
+
+
+def day(offset: int) -> str:
+    return (date.today() + timedelta(days=offset)).isoformat()
+
+
+@pytest.mark.parametrize("data,field,label", [
+    ({"preferred_date": "ayer"}, "preferred_date", "Fecha preferida"),
+    ({"preferred_date": day(-2)}, "preferred_date", "Fecha preferida"),
+    ({"name": "x" * 121}, "name", "Nombre"),
+    ({"name": "  "}, "name", "Nombre"),
+    ({"message": "x" * 20_000}, "message", "Mensaje"),
+    ({"email": "malo"}, "email", "Correo"),
+])
+def test_reserva_imposible_no_se_guarda(client, auth, data, field, label):
+    response = client.post("/api/bookings", json={"name": "Ana", **data})
+    assert_rejected(response, field, label)
+    assert client.get("/api/admin/bookings", headers=auth).json() == []
+
+
+def test_estado_de_solicitud_cerrado(client, auth):
+    booking = client.post("/api/bookings", json={"name": "Ana", "preferred_date": day(10)}).json()
+    path = f"/api/admin/bookings/{booking['id']}/status"
+    assert_rejected(client.patch(f"{path}?status=zzz", headers=auth), "status", "Estado")
+    assert client.patch(f"{path}?status=contactado", headers=auth).status_code == 200
+
+
+def appointment(**changes):
+    return {"title": "Bloqueo", "is_personal": True, "date": day(10), "time": "10:00", **changes}
+
+
+@pytest.mark.parametrize("changes,field,label", [
+    ({"date": "ayer"}, "date", "Fecha"),
+    ({"date": day(-2)}, "date", "Fecha"),
+    ({"date": ""}, "date", "Fecha"),
+    ({"time": "99:99"}, "time", "Hora"),
+    ({"time": None}, "time", "Hora"),
+    ({"status": "zzz"}, "status", "Estado"),
+    ({"title": "x" * 181}, "title", "Título"),
+    ({"notes": "x" * 20_000}, "notes", "Notas"),
+])
+def test_cita_imposible_no_se_crea_ni_se_cambia(client, auth, changes, field, label):
+    path = "/api/admin/appointments"
+    assert_rejected(client.post(path, json=appointment(**changes), headers=auth), field, label)
+    created = client.post(path, json=appointment(), headers=auth)
+    assert created.status_code == 200, created.text
+    assert_rejected(client.patch(f"{path}/{created.json()['id']}", json=changes, headers=auth), field, label)
+
+
+def test_cita_pasada_ya_guardada_se_puede_completar(client, auth):
+    with SessionLocal() as db:
+        old = Appointment(title="Antigua", date=day(-30), time="10:00", is_personal=True)
+        db.add(old)
+        db.commit()
+        old_id = old.id
+    response = client.patch(f"/api/admin/appointments/{old_id}",
+                            json={"date": day(-30), "status": "completada"}, headers=auth)
+    assert response.status_code == 200, response.text

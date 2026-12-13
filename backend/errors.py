@@ -11,6 +11,18 @@ FIELD_LABELS = {
     "email": "Correo",
     "session_date": "Fecha de sesión",
     "package_id": "Paquete",
+    "package_name": "Paquete",
+    "preferred_date": "Fecha preferida",
+    "date": "Fecha",
+    "time": "Hora",
+    "status": "Estado",
+    "title": "Título",
+    "message": "Mensaje",
+    "notes": "Notas",
+    "phone": "Teléfono",
+    "location": "Ubicación",
+    "client_name": "Cliente",
+    "assigned_to": "Asignado a",
 }
 
 _MESSAGES = {
@@ -24,6 +36,7 @@ _MESSAGES = {
     "greater_than_equal": "no puede ser menor que {ge}",
     "less_than_equal": "no puede ser mayor que {le}",
     "string_too_long": "admite como máximo {max_length} caracteres",
+    "literal_error": "no es un valor permitido",
     "json_invalid": "los datos enviados no se pueden leer",
 }
 

@@ -81,7 +81,9 @@ from backend.schemas import (
     FAQItem,
     ProcessStep,
 )
+from backend.services.agenda_rules import check_new_date
 from backend.services.clients import check_payment, find_package
+from backend.validators import BookingStatus
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -877,7 +879,7 @@ def list_bookings(db: Session = Depends(get_db), _: str = Depends(verify_admin_t
 @router.patch("/bookings/{booking_id}/status")
 def update_booking_status(
     booking_id: int,
-    status: str,
+    status: BookingStatus,
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
@@ -1332,6 +1334,7 @@ def update_appointment(
     if not appt:
         raise HTTPException(status_code=404, detail="Cita no encontrada")
     updates = payload.model_dump(exclude_unset=True)
+    check_new_date(updates, appt.date)
     previous_status = appt.status
     watched_fields = {"date", "time", "duration_minutes", "title", "notes", "location", "package_name", "client_id", "client_name", "phone", "assigned_to"}
     appointment_data_changed = any(key in updates and updates[key] != getattr(appt, key) for key in watched_fields)
