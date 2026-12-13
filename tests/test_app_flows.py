@@ -3,6 +3,8 @@ import re
 import unittest
 
 from fastapi.testclient import TestClient
+from backend.services.automations import execute_trigger
+from backend.database import SessionLocal
 from backend.database import engine
 from backend.main import app
 
@@ -130,7 +132,10 @@ class AppFlowTests(unittest.TestCase):
         self.assertEqual(workflow.status_code, 200, workflow.text)
         run = self.client.post(f"/api/admin/automations/test?workflow_id={workflow.json()['id']}", headers=self.auth)
         self.assertEqual(run.status_code, 200, run.text)
-        self.assertIn("faltan claves VAPID", run.json()["executed"][0]["summary"])
+        self.assertEqual(run.json()["executed"][0]["summary"], "Avisaría a administración")
+        with SessionLocal() as db:
+            real = execute_trigger(db, "sale_closed", {"name": "Sintético"}, workflow_id=workflow.json()["id"])
+        self.assertIn("faltan claves VAPID", real[0]["summary"])
         drive = self.client.get("/api/admin/drive-config", headers=self.auth)
         self.assertEqual(drive.status_code, 200)
         self.assertFalse(drive.json()["connected"])

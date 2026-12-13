@@ -82,6 +82,7 @@ from backend.schemas import (
     ProcessStep,
 )
 from backend.services.agenda_rules import check_new_date
+from backend.services.automation_preview import preview_trigger
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
@@ -1535,7 +1536,7 @@ def test_automation_pipeline(
         if not wf:
             raise HTTPException(status_code=404, detail="Flujo no encontrado")
         trigger = wf.trigger_type
-    results = execute_trigger(
+    results = preview_trigger(
         db,
         trigger,
         {
