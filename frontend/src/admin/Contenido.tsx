@@ -1,10 +1,10 @@
 import { AgendaTab } from '../components/admin/AgendaTab';
 import { AiTrainingTab } from '../components/admin/AiTrainingTab';
 import { AutomationsTab } from '../components/admin/AutomationsTab';
-import { BookingsTab } from '../components/admin/BookingsTab';
 import { ChatsTab } from '../components/admin/ChatsTab';
-import { ClientsTab } from '../components/admin/ClientsTab';
+import { ClientesTab } from './clientes/ClientesTab';
 import { InicioTab } from './inicio/InicioTab';
+import { SolicitudesTab } from './solicitudes/SolicitudesTab';
 import { EmailsTab } from '../components/admin/EmailsTab';
 import { GalleriesTab } from '../components/admin/GalleriesTab';
 import { MessageContentTab } from '../components/admin/MessageContentTab';
@@ -64,13 +64,14 @@ export function Contenido({ panel }: { panel: Panel }) {
 
         {/* TAB: CLIENTS */}
         {tab === 'clients' && (
-          <ClientsTab
+          <ClientesTab
+            appointments={appointments}
             clients={clients}
             selectedClient={selectedClient}
             onSelectClient={setSelectedClient}
             onNewClient={openNewClient}
-            onEditClient={openEditClient}
-            onDeleteClient={handleDeleteClient}
+            onEdit={openEditClient}
+            onDelete={handleDeleteClient}
             copiedSlug={copiedSlug}
             onCopyGalleryLink={copyGalleryLink}
           />
@@ -136,7 +137,7 @@ export function Contenido({ panel }: { panel: Panel }) {
 
         {/* TAB: BOOKINGS */}
         {tab === 'bookings' && (
-          <BookingsTab bookings={bookings} onConvertBooking={handleConvertBooking} />
+          <SolicitudesTab bookings={bookings} onConvertBooking={handleConvertBooking} />
         )}
 
         {/* TAB: PACKAGES */}
