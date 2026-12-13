@@ -6,15 +6,21 @@ cd "$(dirname "$0")"
 PY=.venv-mac/bin/python
 [ -x "$PY" ] || PY=.venv/bin/python
 
-echo "== Pruebas de Python"
-"$PY" -m pytest -q -x -p no:cacheprovider tests
+echo "== Pruebas de Python, con cobertura mínima (total 70 %, cada archivo de rutas 60 %)"
+salida="$(mktemp -d)"
+trap 'rm -rf "$salida"' EXIT
+export COVERAGE_FILE="$salida/cobertura"
+"$PY" -c "import pytest_cov" || { echo "Falta pytest-cov en $PY"; exit 1; }
+"$PY" -m pytest -q -x -p no:cacheprovider --cov=backend --cov-report=term:skip-covered --cov-fail-under=70 tests
+for ruta in backend/routers/*.py; do
+  "$PY" -m coverage report --include="$ruta" --fail-under=60 > /dev/null ||
+    { echo "Cobertura de $ruta por debajo del 60 %"; exit 1; }
+done
 
 echo "== Tipos de la web"
 (cd frontend && npx --no-install tsc --noEmit -p tsconfig.json)
 
 echo "== Compilación de la web (en una carpeta temporal: no toca frontend/dist)"
-salida="$(mktemp -d)"
-trap 'rm -rf "$salida"' EXIT
-(cd frontend && npm run build -- --outDir "$salida" --emptyOutDir)
+(cd frontend && npm run build -- --outDir "$salida/web" --emptyOutDir)
 
 echo "Todo en verde."
