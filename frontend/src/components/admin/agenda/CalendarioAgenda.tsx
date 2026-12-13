@@ -38,21 +38,23 @@ export function CalendarioAgenda({
             onClick={() => {
               resetCalendarToToday();
             }}
-            className="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
+            className="min-h-11 min-w-11 rounded-lg border border-zinc-700 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-800"
           >
             Hoy
           </button>}
           {rangeMode !== 'all' && <button
             type="button"
             onClick={() => shiftCalendarRange(-1)}
-            className="rounded-lg border border-zinc-700 p-1.5 text-zinc-300 hover:bg-zinc-800"
+            aria-label="Anterior"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>}
           {rangeMode !== 'all' && <button
             type="button"
             onClick={() => shiftCalendarRange(1)}
-            className="rounded-lg border border-zinc-700 p-1.5 text-zinc-300 hover:bg-zinc-800"
+            aria-label="Siguiente"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-zinc-700 text-zinc-300 hover:bg-zinc-800"
           >
             <ChevronRight className="h-4 w-4" />
           </button>}
@@ -71,7 +73,7 @@ export function CalendarioAgenda({
       ) : (
         <VistaMes
           calendarDays={calendarDays} apptsByDate={apptsByDate} selectedDate={selectedDate}
-          setSelectedDate={setSelectedDate} todayStr={todayStr} onEditAppt={onEditAppt}
+          setSelectedDate={setSelectedDate} todayStr={todayStr}
         />
       )}
     </div>

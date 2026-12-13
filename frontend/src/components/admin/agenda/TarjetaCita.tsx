@@ -12,11 +12,11 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
       <div className="space-y-2">
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-            <span className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300 [overflow-wrap:anywhere]">
+            <span className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300 [overflow-wrap:anywhere]">
               <Clock className="h-3 w-3" /> {a.date} • {a.time}
             </span>
             {a.created_by === 'bot' && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-300">
                 <Sparkles className="h-2.5 w-2.5" /> Bot IA
               </span>
             )}
@@ -27,7 +27,7 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
               onClick={() => onEditAppt(a)}
               title="Editar cita"
               aria-label={`Editar cita ${a.title}`}
-              className="min-h-9 min-w-9 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300"
+              className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300"
             >
               <Pencil className="h-3.5 w-3.5" />
             </button>
@@ -36,15 +36,15 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
               onClick={() => onDeleteAppt(a.id)}
               title="Eliminar cita"
               aria-label={`Eliminar cita ${a.title}`}
-              className="min-h-9 min-w-9 rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
+              className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
 
-        <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]">{a.title} {a.is_personal && <span className="ml-1 inline-block rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] text-violet-300">Personal</span>}</h3>
-        <p className="text-[11px] text-zinc-500">Duración: {a.duration_minutes >= 60 ? `${Math.floor(a.duration_minutes / 60)} h${a.duration_minutes % 60 ? ` ${a.duration_minutes % 60} min` : ''}` : `${a.duration_minutes} min`}</p>
+        <h3 className="min-w-0 break-words text-sm font-bold leading-snug text-white [overflow-wrap:anywhere]">{a.title} {a.is_personal && <span className="ml-1 inline-block rounded-full bg-violet-500/15 px-2 py-0.5 text-xs text-violet-300">Personal</span>}</h3>
+        <p className="text-xs text-zinc-500">Duración: {a.duration_minutes >= 60 ? `${Math.floor(a.duration_minutes / 60)} h${a.duration_minutes % 60 ? ` ${a.duration_minutes % 60} min` : ''}` : `${a.duration_minutes} min`}</p>
 
         <div className="min-w-0 space-y-1 text-xs text-zinc-400 [&_p]:min-w-0 [&_p]:break-words [&_p]:[overflow-wrap:anywhere]">
           {a.client_name && (
@@ -69,11 +69,11 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
       </div>
 
       <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5">
-        <span className="text-[11px] text-zinc-500">Estado:</span>
+        <span className="text-xs text-zinc-500">Estado:</span>
         <select
           value={a.status}
           onChange={(e) => onQuickStatus(a.id, e.target.value)}
-          className={`max-w-full rounded-lg border px-2.5 py-1 text-[11px] font-semibold uppercase focus:outline-none ${statusBadgeStyle(a.status)}`}
+          className={`max-w-full rounded-lg border px-2.5 py-1 text-xs font-semibold uppercase focus:outline-none ${statusBadgeStyle(a.status)}`}
         >
           <option value="confirmada" className="bg-zinc-900 text-emerald-300">Confirmada</option>
           <option value="pendiente" className="bg-zinc-900 text-amber-300">Pendiente</option>

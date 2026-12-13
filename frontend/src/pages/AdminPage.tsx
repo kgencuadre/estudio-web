@@ -43,7 +43,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
       <Toast toast={avisos.toast} setToast={avisos.setToast} />
       <ClientModal clientes={clientes} packages={datos.packages} />
       <PackageModal paquetes={paquetes} />
-      <AppointmentModal citas={citas} clients={datos.clients} />
+      <AppointmentModal citas={citas} clients={datos.clients} appointments={datos.appointments} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { BarraAgenda } from './agenda/BarraAgenda';
 import { CalendarioAgenda } from './agenda/CalendarioAgenda';
 import { getMonthDays, toLocalYMD, type AgendaTabProps, type FiltroEstado, type Rango, type Vista } from './agenda/comun';
 import { DiaSeleccionado } from './agenda/DiaSeleccionado';
+import { HorarioAtencion } from './agenda/HorarioAtencion';
 import { SincronizarCalendarios } from './agenda/SincronizarCalendarios';
 import { TarjetaCita } from './agenda/TarjetaCita';
 
@@ -175,7 +176,7 @@ export function AgendaTab({
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <h3 className={`text-xs font-bold uppercase tracking-wider ${accent}`}>{title}</h3>
-          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-300">
+          <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-zinc-300">
             {items.length}
           </span>
         </div>
@@ -192,19 +193,19 @@ export function AgendaTab({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
-          <p className="text-[11px] text-zinc-400">Próximas sesiones</p>
+          <p className="text-xs text-zinc-400">Próximas sesiones</p>
           <p className="mt-1 text-xl font-bold text-white">{stats.upcoming}</p>
         </div>
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
-          <p className="text-[11px] text-zinc-400">Confirmadas</p>
+          <p className="text-xs text-zinc-400">Confirmadas</p>
           <p className="mt-1 text-xl font-bold text-emerald-400">{stats.confirmed}</p>
         </div>
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
-          <p className="text-[11px] text-zinc-400">Pendientes</p>
+          <p className="text-xs text-zinc-400">Pendientes</p>
           <p className="mt-1 text-xl font-bold text-amber-400">{stats.pending}</p>
         </div>
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
-          <p className="text-[11px] text-zinc-400">Agendadas por IA</p>
+          <p className="text-xs text-zinc-400">Agendadas por IA</p>
           <p className="mt-1 text-xl font-bold text-sky-400">{stats.byBot}</p>
         </div>
       </div>
@@ -245,6 +246,7 @@ export function AgendaTab({
         />
       )}
 
+      <HorarioAtencion />
       <SincronizarCalendarios onImportComplete={onImportComplete} />
     </div>
   );

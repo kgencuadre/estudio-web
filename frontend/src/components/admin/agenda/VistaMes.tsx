@@ -1,7 +1,8 @@
 import type { Appointment } from '../../../types';
-import { statusBadgeStyle, WEEKDAYS, type AgendaTabProps, type getMonthDays } from './comun';
+import { longDate } from '../../portal/format';
+import { statusBadgeStyle, WEEKDAYS, type getMonthDays } from './comun';
 
-type Props = Pick<AgendaTabProps, 'onEditAppt'> & {
+type Props = {
   calendarDays: ReturnType<typeof getMonthDays>;
   apptsByDate: Map<string, Appointment[]>;
   selectedDate: string;
@@ -9,10 +10,10 @@ type Props = Pick<AgendaTabProps, 'onEditAppt'> & {
   todayStr: string;
 };
 
-export function VistaMes({ calendarDays, apptsByDate, selectedDate, setSelectedDate, todayStr, onEditAppt }: Props) {
+export function VistaMes({ calendarDays, apptsByDate, selectedDate, setSelectedDate, todayStr }: Props) {
   return (
     <>
-      <div className="grid grid-cols-7 border-b border-zinc-800 bg-zinc-950/60 text-center text-[11px] font-semibold text-zinc-400">
+      <div className="grid grid-cols-7 border-b border-zinc-800 bg-zinc-950/60 text-center text-xs font-semibold text-zinc-400">
         {WEEKDAYS.map((d) => (
           <div key={d} className="py-2">
             {d}
@@ -24,41 +25,29 @@ export function VistaMes({ calendarDays, apptsByDate, selectedDate, setSelectedD
         {calendarDays.map((cell) => {
           const dayAppts = apptsByDate.get(cell.dateStr) ?? [];
           const isToday = cell.dateStr === todayStr;
+          const nombre = `${longDate(cell.dateStr)}: ${dayAppts.length} ${dayAppts.length === 1 ? 'evento' : 'eventos'}`;
           return (
-            <div
+            <button
               key={cell.dateStr}
+              type="button"
+              aria-label={nombre}
+              aria-pressed={cell.dateStr === selectedDate}
               onClick={() => setSelectedDate(cell.dateStr)}
-              className={`min-h-[96px] cursor-pointer p-1.5 transition hover:bg-zinc-800/40 ${
-                cell.inMonth ? 'bg-zinc-900/30' : 'bg-zinc-950/50 text-zinc-600'
-              }`}
+              className={`flex min-h-14 min-w-0 flex-col items-center gap-1 p-1 hover:bg-zinc-800/40 sm:min-h-24 sm:items-stretch ${cell.inMonth ? 'bg-zinc-900/30' : 'bg-zinc-950/50'}`}
             >
-              <div className="mb-1 flex items-center justify-between px-1">
-                <span
-                  className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
-                    cell.dateStr === selectedDate ? 'bg-amber-400 text-zinc-950' : isToday ? 'ring-1 ring-amber-400 text-amber-300' : cell.inMonth ? 'text-zinc-300' : 'text-zinc-600'
-                  }`}
-                >
-                  {cell.day}
+              <span className={`inline-flex h-6 w-6 items-center justify-center self-center rounded-full text-xs font-semibold sm:self-start ${
+                cell.dateStr === selectedDate ? 'bg-amber-400 text-zinc-950' : isToday ? 'text-amber-300 ring-1 ring-amber-400' : cell.inMonth ? 'text-zinc-300' : 'text-zinc-500'
+              }`}>
+                {cell.day}
+              </span>
+              {dayAppts.length > 0 && <span className="text-xs font-bold text-amber-300 sm:hidden">{dayAppts.length}</span>}
+              {dayAppts.slice(0, 2).map((a) => (
+                <span key={a.id} className={`hidden truncate rounded border px-1 text-left text-xs font-medium sm:block ${statusBadgeStyle(a.status)}`}>
+                  {a.time} {a.client_name || a.title}
                 </span>
-              </div>
-              <div className="space-y-1">
-                {dayAppts.slice(0, 2).map((a) => (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onEditAppt(a);
-                    }}
-                    className={`block w-full truncate rounded border px-1.5 py-0.5 text-left text-[10px] font-medium transition hover:brightness-110 ${statusBadgeStyle(a.status)}`}
-                    title={`${a.time} — ${a.title} (${a.client_name || 'Sin cliente'})`}
-                  >
-                    {a.time} {a.client_name || a.title}
-                  </button>
-                ))}
-                {dayAppts.length > 2 && <p className="truncate px-1 text-[9px] text-zinc-400">+{dayAppts.length - 2} más</p>}
-              </div>
-            </div>
+              ))}
+              {dayAppts.length > 2 && <span className="hidden truncate text-left text-xs text-zinc-400 sm:block">+{dayAppts.length - 2} más</span>}
+            </button>
           );
         })}
       </div>

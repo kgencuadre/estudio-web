@@ -42,14 +42,24 @@ export function BarraAgenda({
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-[minmax(8rem,1fr)_auto_auto] xl:justify-end">
-          <select aria-label="Rango de agenda" value={rangeMode} onChange={(e) => handleRangeChange(e.target.value as Rango)} className="min-h-10 w-full min-w-0 rounded-xl border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-200 md:max-w-none lg:min-w-36 lg:max-w-40">
-            <option value="today">Hoy</option><option value="3">3 días</option><option value="7">7 días</option><option value="month">Mes</option><option value="year">Este año</option><option value="all">Todo (todos los años)</option>
-          </select>
+          <div className="flex min-w-0 gap-2 md:col-span-full">
+            <div role="group" aria-label="Vista de agenda" className="grid min-w-0 flex-1 grid-cols-3 rounded-xl border border-zinc-800 bg-zinc-950 p-1">
+              {([['today', 'Día'], ['7', 'Semana'], ['month', 'Mes']] as const).map(([rango, nombre]) => (
+                <button key={rango} type="button" aria-pressed={rangeMode === rango} onClick={() => { handleRangeChange(rango); setView('calendar'); }}
+                  className={`min-h-11 min-w-0 rounded-lg px-1 text-sm font-medium ${rangeMode === rango ? 'bg-amber-400 text-zinc-950' : 'text-zinc-300 hover:bg-zinc-800'}`}>
+                  {nombre}
+                </button>
+              ))}
+            </div>
+            <select aria-label="Rango de agenda" value={rangeMode} onChange={(e) => handleRangeChange(e.target.value as Rango)} className="min-h-11 w-28 shrink-0 rounded-xl border border-zinc-800 bg-zinc-950 px-2 text-xs text-zinc-200">
+              <option value="today">Hoy</option><option value="3">3 días</option><option value="7">7 días</option><option value="month">Mes</option><option value="year">Este año</option><option value="all">Todo (todos los años)</option>
+            </select>
+          </div>
           <div className="grid min-w-0 grid-cols-2 rounded-xl border border-zinc-800 bg-zinc-950 p-1 text-xs md:flex md:w-auto">
             <button
               type="button"
               onClick={() => setView('list')}
-              className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium transition md:flex-none md:px-3 ${
+              className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium transition md:flex-none md:px-3 ${
                 view === 'list' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -58,7 +68,7 @@ export function BarraAgenda({
             <button
               type="button"
               onClick={() => setView('calendar')}
-              className={`inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium transition md:flex-none md:px-3 ${
+              className={`inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1.5 font-medium transition md:flex-none md:px-3 ${
                 view === 'calendar' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -69,11 +79,11 @@ export function BarraAgenda({
           <button
             type="button"
             onClick={() => onNewAppt()}
-            className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 md:flex-initial md:gap-2 md:px-3 md:text-sm"
+            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 md:flex-initial md:gap-2 md:px-3 md:text-sm"
           >
             <Plus className="h-4 w-4 shrink-0" /> Nueva Cita
           </button>
-          <button type="button" onClick={() => onNewAppt(undefined, true)} className="inline-flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-normal break-words rounded-xl border border-zinc-700 px-2 py-2 text-center text-[11px] font-medium leading-tight text-zinc-200 hover:bg-zinc-800 md:flex-initial md:whitespace-nowrap md:px-3 md:text-xs">Bloqueo personal</button>
+          <button type="button" onClick={() => onNewAppt(undefined, true)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-normal break-words rounded-xl border border-zinc-700 px-2 py-2 text-center text-xs font-medium leading-tight text-zinc-200 hover:bg-zinc-800 md:flex-initial md:whitespace-nowrap md:px-3 md:text-xs">Bloqueo personal</button>
           </div>
         </div>
 
@@ -89,7 +99,7 @@ export function BarraAgenda({
             key={f.id}
             type="button"
             onClick={() => setStatusFilter(f.id as FiltroEstado)}
-            className={`rounded-lg px-3 py-1 font-medium transition ${
+            className={`min-h-11 rounded-lg px-3 font-medium transition ${
               statusFilter === f.id
                 ? 'bg-amber-400 text-zinc-950'
                 : 'bg-zinc-950 text-zinc-300 hover:bg-zinc-800'
@@ -98,7 +108,7 @@ export function BarraAgenda({
             {f.label}
           </button>
         ))}
-        <select aria-label="Filtrar por empleado" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)} className="min-h-8 max-w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200">
+        <select aria-label="Filtrar por empleado" value={employeeFilter} onChange={(e) => setEmployeeFilter(e.target.value)} className="min-h-11 max-w-full rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200">
           <option value="all">Todos los empleados</option>
           <option value="">Sin asignar</option>
           {employees.map((name) => <option key={name} value={name}>{name}</option>)}
