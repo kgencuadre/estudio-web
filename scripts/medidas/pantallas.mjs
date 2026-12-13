@@ -3,7 +3,7 @@ export const WIDTHS = [360, 375, 768, 1280];
 
 const PANEL_TABS = ['dashboard', 'clients', 'agenda', 'galleries', 'bookings', 'packages', 'chats', 'emails',
   'messages', 'automations', 'ai', 'settings', 'website'];
-const openChatBubble = (page) => page.locator('button.rounded-full.bg-amber-400').last().click({ timeout: 5000 });
+const openChatBubble = (page) => page.locator('[data-chat-bubble]').click({ timeout: 5000 });
 
 export const SCREENS = [
   { name: 'portada', path: '/' },

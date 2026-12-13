@@ -1,7 +1,9 @@
 export async function compressChatImage(file: File): Promise<File> {
   if (!file.type.startsWith('image/')) throw new Error('Selecciona un archivo de imagen.');
   if (file.size > 10 * 1024 * 1024) throw new Error('La imagen original debe pesar menos de 10 MB.');
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error('No se pudo leer la imagen. Usa una foto JPG, PNG o WebP.');
+  });
   const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));

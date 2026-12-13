@@ -85,7 +85,7 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
 
   return (
     <Section id="reservar" title={content.booking_title} intro={content.booking_description} narrow>
-      <div className="rounded-ui border border-ui-border bg-ui-surface p-5 sm:p-8">
+      <div data-no-floating className="rounded-ui border border-ui-border bg-ui-surface p-5 sm:p-8">
         {sent && form === EMPTY_BOOKING ? <Done studio={studio} sent={sent} onAgain={() => setSent(null)} /> : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
