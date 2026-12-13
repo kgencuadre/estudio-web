@@ -1,0 +1,98 @@
+"""Actualizaciones numeradas de la base. Antes de aplicar alguna se guarda una copia."""
+import logging
+import sqlite3
+from collections.abc import Callable
+from datetime import datetime, timezone
+from pathlib import Path
+
+from sqlalchemy import inspect, text
+from sqlalchemy.engine import Connection, Engine
+
+from backend.database import Base
+from backend.schema_v1 import COLUMNS
+
+logger = logging.getLogger(__name__)
+
+def _add_missing_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    postgres = conn.dialect.name == "postgresql"
+    for table, columns in COLUMNS.items():
+        if not inspector.has_table(table):
+            continue
+        present = {column["name"] for column in inspector.get_columns(table)}
+        for name, definition in columns:
+            if name in present:
+                continue
+            if postgres:
+                definition = definition.replace("DATETIME", "TIMESTAMP WITH TIME ZONE")
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+
+
+def _historic_changes(conn: Connection) -> None:
+    _add_missing_columns(conn)
+    if conn.dialect.name != "postgresql":
+        return
+    conn.execute(text("ALTER TABLE automation_runs ALTER COLUMN workflow_id DROP NOT NULL"))
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(conn, checkfirst=True)
+
+
+# Cada cambio de esquema nuevo se agrega al final con el número siguiente.
+MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
+    (1, "columnas y ajustes anteriores", _historic_changes),
+)
+
+
+def _pending(engine: Engine) -> list[tuple[int, str, Callable[[Connection], None]]]:
+    if not inspect(engine).has_table("schema_migrations"):
+        return list(MIGRATIONS)
+    with engine.connect() as conn:
+        applied = set(conn.execute(text("SELECT version FROM schema_migrations")).scalars())
+    return [migration for migration in MIGRATIONS if migration[0] not in applied]
+
+
+def _backup(engine: Engine, tables: list[str]) -> str:
+    """SQLite: archivo aparte en respaldo_bd/. PostgreSQL: copia de las tablas en otro esquema."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
+    if engine.dialect.name == "sqlite":
+        source = Path(engine.url.database).resolve()
+        target = source.parent / "respaldo_bd" / f"{source.stem}_{stamp}.db"
+        target.parent.mkdir(mode=0o700, exist_ok=True)
+        original, copy = sqlite3.connect(source), sqlite3.connect(target)
+        try:
+            original.backup(copy)
+        finally:
+            copy.close()
+            original.close()
+        target.chmod(0o600)
+        return str(target)
+    schema = f"respaldo_{stamp}"
+    with engine.begin() as conn:
+        conn.execute(text(f'CREATE SCHEMA "{schema}"'))
+        for table in tables:
+            conn.execute(text(f'CREATE TABLE "{schema}"."{table}" AS TABLE "{table}"'))
+    return schema
+
+
+def apply_migrations(engine: Engine) -> str | None:
+    """Crea lo que falte y aplica lo pendiente. Devuelve dónde quedó el respaldo, si hizo falta."""
+    pending = _pending(engine)
+    existing = [name for name in inspect(engine).get_table_names() if name in Base.metadata.tables]
+    backup = _backup(engine, existing) if pending and existing else None
+    if backup:
+        logger.warning("Respaldo previo a la actualización de la base: %s", backup)
+    Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(text(
+            "CREATE TABLE IF NOT EXISTS schema_migrations"
+            " (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at VARCHAR(40) NOT NULL)"
+        ))
+    for version, name, migrate in pending:
+        with engine.begin() as conn:
+            migrate(conn)
+            conn.execute(
+                text("INSERT INTO schema_migrations (version, name, applied_at) VALUES (:v, :n, :a)"),
+                {"v": version, "n": name, "a": datetime.now(timezone.utc).isoformat()},
+            )
+    return backup
