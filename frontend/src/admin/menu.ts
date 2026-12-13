@@ -3,6 +3,7 @@ import {
   Settings, Sparkles, Users, Workflow,
 } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
+import { t } from '../lib/terms';
 
 export function grupos(stats: DashboardStats | null, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
@@ -11,7 +12,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
       title: 'Ventas',
       items: [
         { id: 'bookings', label: 'Solicitudes', icon: Inbox, badge: stats?.bookings_new_count || undefined },
-        { id: 'clients', label: 'Clientes', icon: Users, badge: stats?.clients_count },
+        { id: 'clients', label: t('{Clientes}'), icon: Users, badge: stats?.clients_count },
         { id: 'agenda', label: 'Agenda', icon: Calendar, badge: citas || undefined },
       ],
     },
@@ -26,7 +27,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
       title: 'Contenido',
       items: [
         { id: 'website', label: 'Web principal', icon: BookOpen },
-        { id: 'packages', label: 'Paquetes', icon: PackageIcon },
+        { id: 'packages', label: t('{Servicios}'), icon: PackageIcon },
         { id: 'galleries', label: 'Galerías', icon: ImageIcon, badge: stats?.galleries_count },
       ],
     },
@@ -48,11 +49,11 @@ export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
   dashboard: { title: 'Inicio', subtitle: 'Resumen de actividad y tareas que requieren atención' },
   settings: { title: 'Ajustes', subtitle: 'Conexiones, acceso, respaldo y actualización' },
   website: { title: 'Web principal', subtitle: 'Edita la portada, Sobre nosotros, blog, FAQ y datos públicos' },
-  clients: { title: 'Clientes & CRM', subtitle: 'Fichas, pagos, galerías vinculadas e historial de conversaciones' },
-  agenda: { title: 'Agenda de Sesiones', subtitle: 'Disponibilidad sincronizada con el asistente virtual' },
+  clients: { title: t('{Clientes} & CRM'), subtitle: 'Fichas, pagos, galerías vinculadas e historial de conversaciones' },
+  agenda: { title: t('Agenda de {Citas}'), subtitle: 'Disponibilidad sincronizada con el asistente virtual' },
   galleries: { title: 'Galerías Privadas', subtitle: 'Entrega de fotos, Google Drive y cronómetros de expiración' },
-  bookings: { title: 'Solicitudes y Ventas', subtitle: 'Consultas entrantes desde la web listas para convertir a clientes' },
-  packages: { title: 'Paquetes y Precios', subtitle: 'Planes visibles en la web y usados por el chatbot para cotizar' },
+  bookings: { title: 'Solicitudes y Ventas', subtitle: t('Consultas entrantes desde la web listas para convertir a {clientes}') },
+  packages: { title: t('{Servicios} y Precios'), subtitle: 'Planes visibles en la web y usados por el chatbot para cotizar' },
   chats: { title: 'Bandeja', subtitle: 'Simulador local e historial unificado de conversaciones' },
   emails: { title: 'Correos Electrónicos', subtitle: 'Envía enlaces de galerías, seguimientos y políticas desde otro Gmail' },
   messages: { title: 'Mensajes y respuestas', subtitle: 'Plantillas automáticas de correo e instrucciones de respuesta del asistente' },

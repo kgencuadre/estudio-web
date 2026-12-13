@@ -3,6 +3,7 @@ import { apiFetch } from '../../api';
 import type { Package } from '../../types';
 import type { Datos } from '../useDatos';
 import type { Avisos } from '../useAvisos';
+import { t } from '../../lib/terms';
 
 export function usePaquetes(datos: Datos, avisos: Avisos) {
   const { packages, refreshPackages } = datos;
@@ -57,14 +58,14 @@ export function usePaquetes(datos: Datos, avisos: Avisos) {
       setShowPkgModal(false);
       setEditingPkgId(null);
       await refreshPackages();
-    }, editingPkgId ? 'Paquete actualizado' : 'Paquete creado');
+    }, editingPkgId ? t('{Servicio} {actualizado|actualizada:servicio}') : t('{Servicio} {creado|creada:servicio}'));
   };
 
   const handleDeletePackage = async (id: number) => {
     await runAction(async () => {
       await apiFetch(`/api/admin/packages/${id}`, { method: 'DELETE' }, true);
       await refreshPackages();
-    }, 'Paquete eliminado');
+    }, t('{Servicio} {eliminado|eliminada:servicio}'));
   };
 
   return {

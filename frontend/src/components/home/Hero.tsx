@@ -18,7 +18,7 @@ export function Hero({ studio }: { studio: StudioData }) {
       </div>
       {image && (
         <figure className="relative m-0 h-[min(110vw,32rem)] overflow-hidden rounded-ui md:h-[clamp(24rem,55vw,40rem)]">
-          <img src={image} alt={featured?.original_name || 'Fotografía destacada'} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+          <img src={image} alt={featured?.original_name || 'Foto destacada'} fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
           {content.hero_caption && <figcaption className="absolute right-0 bottom-0 max-w-full rounded-tl-ui-sm bg-ui-bg px-4 py-2 font-ui-display text-sm text-ui-muted">{content.hero_caption}</figcaption>}
         </figure>
       )}

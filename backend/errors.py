@@ -3,15 +3,17 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from backend.services import terms
+
 FIELD_LABELS = {
     "name": "Nombre",
     "price": "Precio",
     "total_amount": "Total",
     "amount_paid": "Pagado",
     "email": "Correo",
-    "session_date": "Fecha de sesión",
-    "package_id": "Paquete",
-    "package_name": "Paquete",
+    "session_date": "Fecha de {cita}",
+    "package_id": "{Servicio}",
+    "package_name": "{Servicio}",
     "preferred_date": "Fecha preferida",
     "preferred_time": "Hora preferida",
     "date": "Fecha",
@@ -28,7 +30,7 @@ FIELD_LABELS = {
     "currency": "Moneda",
     "timezone": "Zona horaria",
     "smtp_port": "Puerto SMTP",
-    "session_id": "Sesión",
+    "session_id": "Conversación",
     "access_pin": "PIN",
     "expires_value": "Caducidad",
     "expires_unit": "Unidad de caducidad",
@@ -65,7 +67,7 @@ def _describe(error: dict) -> tuple[str, str]:
         message = template.format(**error.get("ctx", {}))
     else:
         message = error["msg"].removeprefix("Value error, ")
-    return field, f"{FIELD_LABELS.get(field, field or 'Datos')}: {message}."
+    return field, f"{terms.fill(FIELD_LABELS.get(field, field or 'Datos'))}: {message}."
 
 
 def validation_error_handler(_: Request, exc: RequestValidationError):

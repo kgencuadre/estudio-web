@@ -7,6 +7,7 @@ import { SelectField, TextArea, TextField } from './Field';
 import { Modal } from './Modal';
 import { Toast } from './Toast';
 import type { Theme } from './brand';
+import { t } from '../lib/terms';
 
 type Open = '' | 'modal' | 'sheet' | 'confirm';
 
@@ -24,7 +25,7 @@ export function SampleComponents() {
       </div>
       <div className="flex flex-wrap gap-3">
         <Button>Reservar</Button>
-        <Button variant="secondary">Ver paquetes</Button>
+        <Button variant="secondary">{t('Ver {servicios}')}</Button>
         <Button variant="quiet">Volver</Button>
         <Button loading>Enviando</Button>
         <Button disabled>No disponible</Button>

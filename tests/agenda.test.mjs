@@ -44,7 +44,7 @@ async function open(width = 375) {
 }
 const views = (page) => page.getByRole('group', { name: 'Vista de agenda' });
 const show = (page, name) => views(page).getByRole('button', { name, exact: true }).click();
-const dialog = (page) => page.getByRole('dialog', { name: /Cita/ });
+const dialog = (page) => page.getByRole('dialog', { name: /Sesión/ });
 
 test('dos citas a la misma hora avisan antes de guardar', async () => {
   const page = await open();
@@ -64,7 +64,7 @@ test('mover una cita a otra hora', async () => {
   await show(page, 'Semana');
   await page.getByRole('button', { name: /Retoque en el estudio/ }).first().click();
   await dialog(page).getByLabel('Hora').fill('18:00');
-  await dialog(page).getByRole('button', { name: 'Actualizar Cita' }).click();
+  await dialog(page).getByRole('button', { name: 'Actualizar Sesión' }).click();
   await dialog(page).waitFor({ state: 'detached' });
   const moved = (await api('/appointments')).data.find((a) => a.title === 'Retoque en el estudio');
   assert.equal(moved.time, '18:00');

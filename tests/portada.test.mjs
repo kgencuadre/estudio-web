@@ -84,7 +84,7 @@ test('sin contenido oculta las secciones vacías y sus enlaces', async () => {
 test('el visor de fotos se abre, pasa de foto y se cierra con Escape', async () => {
   await open(1280);
   await page.locator('#portafolio button').first().click();
-  const viewer = page.getByRole('dialog', { name: 'Visor de fotografía del portafolio' });
+  const viewer = page.getByRole('dialog', { name: 'Visor de fotos del portafolio' });
   const first = await viewer.locator('img').getAttribute('src');
   await page.keyboard.press('ArrowRight');
   assert.notEqual(await viewer.locator('img').getAttribute('src'), first);

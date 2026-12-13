@@ -18,7 +18,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    STUDIO_NAME: str = "Estudio Fotográfico"
+    STUDIO_NAME: str = "Mi negocio"
     CURRENCY: str = "$"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import type { Sesion } from './useSesion';
+import { t } from '../lib/terms';
 
 /** Pantallas previas al panel: preparación, contraseña y desbloqueo. Devuelve null si ya se puede entrar. */
 export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
@@ -26,7 +27,7 @@ export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
         >
           <div className="mb-6 text-center">
             <Camera className="mx-auto mb-3 h-8 w-8 text-amber-400" />
-            <h1 className="text-xl font-bold text-white">Panel del Estudio</h1>
+            <h1 className="text-xl font-bold text-white">{t('Panel {del|de la negocio}')}</h1>
             <p className="mt-1 text-xs text-zinc-400">Ingresa tu contraseña de administrador.</p>
           </div>
           <input

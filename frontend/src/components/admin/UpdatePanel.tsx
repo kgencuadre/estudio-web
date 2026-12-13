@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { apiFetch } from '../../api';
 
@@ -50,7 +51,7 @@ export function UpdatePanel() {
     <section className="mb-5 max-w-3xl rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
       <h2 className="font-bold text-white">Actualizaciones</h2>
       <p className="mt-1 text-sm text-zinc-400">
-        Descarga la última versión desde GitHub. No cambia tus claves, clientes ni fotos.
+        {t('Descarga la última versión desde GitHub. No cambia tus claves, {clientes} ni fotos.')}
       </p>
       {info && <p className="mt-3 text-xs text-zinc-400">Versión instalada: {info.version}</p>}
       {info && info.cambios.length > 0 && (

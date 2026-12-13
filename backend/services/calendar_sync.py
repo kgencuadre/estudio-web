@@ -28,7 +28,7 @@ def sync_ics_feed(db: Session, feed: ExternalCalendarFeed) -> int:
     from backend.routers.calendar import _parse_events
 
     try:
-        with httpx.Client(timeout=15, follow_redirects=False, headers={"User-Agent": "KGEncuadreCalendar/1.0"}) as client:
+        with httpx.Client(timeout=15, follow_redirects=False, headers={"User-Agent": "AgendaNegocio/1.0"}) as client:
             current_url = validate_feed_url(feed.url)
             for attempt in range(5):
                 response = client.get(current_url)

@@ -1,5 +1,6 @@
 import type { AutomationNode, AutomationWorkflow } from '../../../types';
 import type { AutomationsTabProps } from './catalogo';
+import { t } from '../../../lib/terms';
 
 type Props = Pick<AutomationsTabProps, 'colorOptions' | 'messageTemplates' | 'onUpdateNodeConfig'> & {
   wf: AutomationWorkflow;
@@ -23,14 +24,14 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             }}
             className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"
           >
-            <option value="package_name">Paquete</option>
+            <option value="package_name">{t('{Servicio}')}</option>
             <option value="amount">Monto ($ CLP)</option>
             <option value="channel">Canal (web / whatsapp)</option>
             <option value="chat_label">Etiqueta del chat</option>
             <option value="phone">Teléfono</option>
-            <option value="date">Fecha de sesión</option>
-            <option value="time">Hora de sesión</option>
-            <option value="status">Estado de cita</option>
+            <option value="date">{t('Fecha de {cita}')}</option>
+            <option value="time">{t('Hora de {cita}')}</option>
+            <option value="status">{t('Estado de {cita}')}</option>
             <option value="name">Nombre</option>
             <option value="email">Correo electrónico</option>
             <option value="notes">Mensaje / notas</option>
@@ -66,7 +67,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
             <span className="text-zinc-400">Etiqueta:</span>
             <input
               type="text"
-              aria-label="Etiqueta del cliente"
+              aria-label={t('Etiqueta {del|de la:cliente} {cliente}')}
               defaultValue={node.config.tag_label || 'Venta Bot'}
               onBlur={(e) => onUpdateNodeConfig(wf, node.id, 'tag_label', e.target.value)}
               className="min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-2 text-sm text-white"
@@ -97,7 +98,7 @@ export function ConfigNodo({ wf, node, colorOptions, messageTemplates, onUpdateN
           <div className="flex items-center gap-2">
             <span className="text-zinc-400">Estado:</span>
             <select
-              aria-label="Estado de la cita"
+              aria-label={t('Estado de {el|la:cita} {cita}')}
               defaultValue={node.config.status || 'confirmada'}
               onChange={(e) => onUpdateNodeConfig(wf, node.id, 'status', e.target.value)}
               className="min-h-11 flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-white"

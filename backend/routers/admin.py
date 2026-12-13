@@ -122,7 +122,8 @@ from backend.services.galleries import (
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
 from backend.services.instagram import send_instagram_text
 from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
-from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, DEFAULT_EMAIL_TEMPLATES, DEFAULT_AI_FALLBACKS
+from backend.services import terms
+from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
 from backend.services.chat_media import save_chat_image
 from backend.services.upload_safety import check_upload
 from backend.services.whatsapp import send_whatsapp_text
@@ -276,7 +277,7 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
         if field in payload.model_fields_set:
             photo_id = getattr(payload, field)
             if photo_id is not None and not db.query(Photo).filter(Photo.id == photo_id, Photo.is_portfolio_featured.is_(True)).first():
-                raise HTTPException(status_code=422, detail="Elige una fotografía publicada en el portfolio")
+                raise HTTPException(status_code=422, detail="Elige una foto publicada en el portfolio")
             setattr(cfg, field, photo_id)
     db.commit()
     return site_content_out(db)
@@ -321,7 +322,7 @@ def create_blog_post(payload: BlogPostCreate, db: Session = Depends(get_db), _: 
     while db.query(BlogPost).filter(BlogPost.slug == slug).first():
         slug = f"{base}-{suffix}"; suffix += 1
     if payload.cover_photo_id and not db.query(Photo).filter(Photo.id == payload.cover_photo_id, Photo.is_portfolio_featured.is_(True)).first():
-        raise HTTPException(status_code=422, detail="Elige una fotografía publicada en el portfolio")
+        raise HTTPException(status_code=422, detail="Elige una foto publicada en el portfolio")
     post = BlogPost(slug=slug, title=title, excerpt=payload.excerpt.strip()[:500], body=payload.body.strip()[:50000], category=payload.category.strip()[:100], cover_photo_id=payload.cover_photo_id, is_published=payload.is_published)
     db.add(post); db.commit(); db.refresh(post)
     return _blog_post_out(post, db)
@@ -341,7 +342,7 @@ def update_blog_post(post_id: int, payload: BlogPostUpdate, db: Session = Depend
         duplicate = db.query(BlogPost).filter(BlogPost.slug == fields["slug"], BlogPost.id != post_id).first()
         if duplicate: raise HTTPException(status_code=409, detail="Ya existe una entrada con ese enlace")
     if "cover_photo_id" in fields and fields["cover_photo_id"] is not None and not db.query(Photo).filter(Photo.id == fields["cover_photo_id"], Photo.is_portfolio_featured.is_(True)).first():
-        raise HTTPException(status_code=422, detail="Elige una fotografía publicada en el portfolio")
+        raise HTTPException(status_code=422, detail="Elige una foto publicada en el portfolio")
     for key, value in fields.items():
         if key in {"excerpt", "body", "category"}: value = value.strip()
         if key == "excerpt": value = value[:500]
@@ -720,7 +721,7 @@ def update_package(
 ):
     pkg = db.query(Package).filter(Package.id == pkg_id).first()
     if not pkg:
-        raise HTTPException(status_code=404, detail="Paquete no encontrado")
+        raise HTTPException(status_code=404, detail=terms.fill("{Servicio} no {encontrado|encontrada:servicio}"))
     for k, v in payload.model_dump().items():
         setattr(pkg, k, v)
     db.commit()
@@ -732,7 +733,7 @@ def update_package(
 def delete_package(pkg_id: int, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     pkg = db.query(Package).filter(Package.id == pkg_id).first()
     if not pkg:
-        raise HTTPException(status_code=404, detail="Paquete no encontrado")
+        raise HTTPException(status_code=404, detail=terms.fill("{Servicio} no {encontrado|encontrada:servicio}"))
     has_refs = (
         db.query(Client).filter(Client.package_id == pkg_id).first() is not None
         or db.query(Booking).filter(Booking.package_id == pkg_id).first() is not None
@@ -1613,7 +1614,7 @@ def test_automation_pipeline(
         {
             "name": "Cliente Prueba Flujo",
             "phone": "+56900000000",
-            "package_name": "10 Fotografías",
+            "package_name": terms.fill("{Servicio} de ejemplo"),
             "amount": 50000.0,
             "date": "2026-12-20",
             "time": "16:00",
@@ -1843,7 +1844,7 @@ def update_message_content_settings_endpoint(
     _: str = Depends(verify_admin_token),
 ):
     row = get_or_create_message_content_settings(db)
-    templates = dict(DEFAULT_EMAIL_TEMPLATES)
+    templates = default_email_templates()
     if len(payload.email_templates) > 30:
         raise HTTPException(status_code=400, detail="Puedes guardar hasta 30 plantillas de correo")
     for key, incoming in payload.email_templates.items():
@@ -1855,7 +1856,7 @@ def update_message_content_settings_endpoint(
         if not subject.strip() or not body.strip() or len(subject) > 500 or len(body) > 20000 or len(label) > 100:
             raise HTTPException(status_code=400, detail="El asunto admite hasta 500 caracteres y cada correo hasta 20.000")
         templates[key] = {"label": label, "subject": subject, "body": body}
-    fallbacks = dict(DEFAULT_AI_FALLBACKS)
+    fallbacks = default_ai_fallbacks()
     for key in fallbacks:
         value = payload.ai_fallback.get(key, fallbacks[key])
         if not value.strip() or len(value) > 5000:

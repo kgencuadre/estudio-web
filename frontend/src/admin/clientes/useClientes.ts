@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api';
 import type { Client } from '../../types';
@@ -48,7 +49,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       phone: c.phone || '',
       email: c.email || '',
       color_tag: c.color_tag || '#3b82f6',
-      tag_label: c.tag_label || 'Cliente',
+      tag_label: c.tag_label || t('{Cliente}'),
       package_id: c.package_id ? String(c.package_id) : '',
       total_amount: String(c.total_amount ?? 0),
       amount_paid: String(c.amount_paid ?? 0),
@@ -70,7 +71,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       if (confirm(`${err.message}\n\n¿Abrir su ficha?`)) {
         return clients.find((c) => c.id === err.data.existing_client_id) ?? null;
       }
-      if (!confirm('¿Crear otro cliente de todos modos?')) throw err;
+      if (!confirm(t('¿Crear {otro|otra:cliente} {cliente} de todos modos?'))) throw err;
       await send({ ...payload, allow_duplicate: true });
       return null;
     }
@@ -105,17 +106,17 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       setShowClientModal(false);
       setEditingClientId(null);
       await Promise.all([refreshClients(), refreshDashboard()]);
-      showToast('success', editingClientId ? 'Cliente actualizado' : 'Cliente creado');
+      showToast('success', editingClientId ? t('{Cliente} {actualizado|actualizada:cliente}') : t('{Cliente} {creado|creada:cliente}'));
     });
   };
 
   const handleDeleteClient = async (id: number) => {
-    if (!confirm('¿Eliminar este cliente y sus galerías?')) return;
+    if (!confirm(t('¿Eliminar {este|esta:cliente} {cliente} y sus galerías?'))) return;
     await runAction(async () => {
       await apiFetch(`/api/admin/clients/${id}`, { method: 'DELETE' }, true);
       if (selectedClient?.id === id) setSelectedClient(null);
       await Promise.all([refreshClients(), refreshGalleries(), refreshDashboard()]);
-    }, 'Cliente eliminado');
+    }, t('{Cliente} {eliminado|eliminada:cliente}'));
   };
 
   const handleConvertBooking = async (bookingId: number) => {
@@ -123,7 +124,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       await apiFetch(`/api/admin/bookings/${bookingId}/convert`, { method: 'POST' }, true);
       await Promise.all([refreshBookings(), refreshClients(), refreshDashboard()]);
       setTab('clients');
-    }, 'Solicitud convertida a cliente');
+    }, t('Solicitud convertida a {cliente}'));
   };
 
   return {

@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import { Clock, MapPin, Pencil, Phone, Sparkles, Trash2 } from 'lucide-react';
 import type { Appointment } from '../../../types';
 import { statusBadgeStyle, type AgendaTabProps } from './comun';
@@ -25,8 +26,8 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
             <button
               type="button"
               onClick={() => onEditAppt(a)}
-              title="Editar cita"
-              aria-label={`Editar cita ${a.title}`}
+              title={t('Editar {cita}')}
+              aria-label={`${t('Editar {cita}')} ${a.title}`}
               className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-amber-300"
             >
               <Pencil className="h-3.5 w-3.5" />
@@ -34,8 +35,8 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
             <button
               type="button"
               onClick={() => onDeleteAppt(a.id)}
-              title="Eliminar cita"
-              aria-label={`Eliminar cita ${a.title}`}
+              title={t('Eliminar {cita}')}
+              aria-label={`${t('Eliminar {cita}')} ${a.title}`}
               className="min-h-11 min-w-11 rounded-lg p-1.5 text-zinc-400 hover:bg-red-500/10 hover:text-red-400"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -71,7 +72,7 @@ export function TarjetaCita({ a, onEditAppt, onDeleteAppt, onQuickStatus }: Prop
       <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5">
         <span className="text-xs text-zinc-400">Estado:</span>
         <select
-          aria-label="Estado de la cita"
+          aria-label={t('Estado de {el|la:cita} {cita}')}
           value={a.status}
           onChange={(e) => onQuickStatus(a.id, e.target.value)}
           className={`max-w-full rounded-lg border px-2.5 py-1 text-xs font-semibold uppercase focus-visible:ring-2 focus-visible:ring-amber-400 ${statusBadgeStyle(a.status)}`}

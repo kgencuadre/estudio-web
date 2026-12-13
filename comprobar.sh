@@ -18,7 +18,7 @@ for ruta in backend/routers/*.py; do
 done
 
 echo "== Contraste de la base de diseño"
-node --test tests/tema.test.mjs
+node --test tests/tema.test.mjs tests/palabras.test.mjs
 
 echo "== Tipos de la web"
 (cd frontend && npx --no-install tsc --noEmit -p tsconfig.json)

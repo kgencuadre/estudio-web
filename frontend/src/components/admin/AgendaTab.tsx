@@ -7,6 +7,7 @@ import { DiaSeleccionado } from './agenda/DiaSeleccionado';
 import { HorarioAtencion } from './agenda/HorarioAtencion';
 import { SincronizarCalendarios } from './agenda/SincronizarCalendarios';
 import { TarjetaCita } from './agenda/TarjetaCita';
+import { t } from '../../lib/terms';
 
 export function AgendaTab({
   appointments,
@@ -193,7 +194,7 @@ export function AgendaTab({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
-          <p className="text-xs text-zinc-400">Próximas sesiones</p>
+          <p className="text-xs text-zinc-400">{t('{Próximos|Próximas:cita} {citas}')}</p>
           <p className="mt-1 text-xl font-bold text-white">{stats.upcoming}</p>
         </div>
         <div className="rounded-2xl border border-zinc-800/90 bg-zinc-900/60 p-3.5">
@@ -219,13 +220,13 @@ export function AgendaTab({
       {view === 'list' && (
         !hasVisibleItems ? (
           <div className="rounded-2xl border border-dashed border-zinc-800 py-14 text-center text-sm text-zinc-500">
-            {rangeMode === 'today' ? 'No hay eventos para hoy.' : appointments.length === 0 ? 'No hay sesiones agendadas todavía.' : 'No hay eventos en este rango o filtro.'}
+            {rangeMode === 'today' ? 'No hay eventos para hoy.' : appointments.length === 0 ? t('No hay {citas} {agendados|agendadas:cita} todavía.') : 'No hay eventos en este rango o filtro.'}
           </div>
         ) : (
           <div className="space-y-6">
             {renderGroup('Hoy', grouped.today, 'text-amber-400')}
-            {renderGroup('Próximas sesiones', grouped.upcoming, 'text-emerald-400')}
-            {renderGroup('Sesiones anteriores', grouped.past, 'text-zinc-500')}
+            {renderGroup(t('{Próximos|Próximas:cita} {citas}'), grouped.upcoming, 'text-emerald-400')}
+            {renderGroup(t('{Citas} anteriores'), grouped.past, 'text-zinc-500')}
           </div>
         )
       )}

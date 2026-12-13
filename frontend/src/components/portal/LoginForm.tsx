@@ -3,6 +3,7 @@ import { Button } from '../../ui/Button';
 import { TextField } from '../../ui/Field';
 import { AccessCard, Problem } from './AccessCard';
 import { errorText, login } from './api';
+import { t } from '../../lib/terms';
 
 type Props = { notice: string; problem: string; onSignIn: (token: string) => void; onForgot: () => void };
 
@@ -23,7 +24,7 @@ export function LoginForm({ notice, problem, onSignIn, onForgot }: Props) {
     }
   };
   return (
-    <AccessCard title="Área de clientes" intro="Entra con el correo y la contraseña que te entregó el estudio para ver tus citas, pagos y galerías.">
+    <AccessCard title={t('Área de {clientes}')} intro={t('Entra con el correo y la contraseña que te entregó {el|la negocio} para ver tus citas, pagos y galerías.')}>
       {notice && <p role="status" className="text-sm text-ui-success">{notice}</p>}
       <form onSubmit={submit} className="flex flex-col gap-4">
         <TextField label="Correo" type="email" name="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} />

@@ -5,6 +5,7 @@ from pathlib import Path
 import httpx
 from sqlalchemy.orm import Session, object_session
 
+from backend.services import terms
 from backend.services import business
 from backend.config import BASE_DIR, settings
 from backend.models import (
@@ -250,7 +251,7 @@ def export_conversation_to_markdown(conv: Conversation) -> Path:
         "",
     ]
     for msg in conv.messages:
-        speaker = "Cliente" if msg.role == "user" else "Estudio"
+        speaker = "Cliente" if msg.role == "user" else terms.fill("{Negocio}")
         lines.append(f"**{speaker}:** {msg.content}")
     names = known_names(object_session(conv))
     out_path.write_text(anonymize("\n".join(lines), names) + "\n", encoding="utf-8")
@@ -368,7 +369,7 @@ def _render_template(template: str, context: dict) -> str:
         "{name}": str(context.get("name") or "Cliente"),
         "{workflow}": str(context.get("workflow") or "automatización"),
         "{channel}": str(context.get("channel") or "web"),
-        "{package_name}": str(context.get("package_name") or "Sesión"),
+        "{package_name}": str(context.get("package_name") or terms.fill("{Cita}")),
         "{date}": str(context.get("date") or "por confirmar"),
         "{time}": str(context.get("time") or ""),
         "{amount}": str(context.get("amount") or ""),
@@ -514,7 +515,7 @@ def execute_trigger(
                 if conflict:
                     actions_done.append(f"Cita omitida por conflicto ({session_date} {session_time})")
                     continue
-                title = f"Sesión: {context.get('name', 'Cliente')} ({context.get('package_name', 'Fotografía')})"
+                title = f"{terms.fill('{Cita}')}: {context.get('name', 'Cliente')} ({context.get('package_name') or terms.fill('{Servicio}')})"
                 appt = Appointment(
                     title=title[:180],
                     client_id=created_client.id if created_client else None,
@@ -535,7 +536,7 @@ def execute_trigger(
                 actions_done.append("Galería omitida (reserva sin confirmar)")
 
             elif action == "create_gallery":
-                title = f"Sesión {context.get('name', 'Cliente')}"
+                title = f"{terms.fill('{Cita}')} {context.get('name', 'Cliente')}"
                 slug = _slugify(title)
                 exp_days_raw = cfg.get("expires_days")
                 expires_at = None

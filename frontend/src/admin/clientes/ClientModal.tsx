@@ -2,6 +2,7 @@ import { Ventana } from '../Ventana';
 import type { Package } from '../../types';
 import { COLOR_OPTIONS } from '../comun';
 import type { Clientes } from './useClientes';
+import { t } from '../../lib/terms';
 
 interface Props {
   clientes: Clientes;
@@ -14,13 +15,13 @@ export function ClientModal(props: Props) {
   return (
     <>
       {showClientModal && (
-        <Ventana label={editingClientId ? 'Editar Cliente' : 'Nuevo Cliente'} onClose={() => setShowClientModal(false)}>
+        <Ventana label={editingClientId ? t('Editar {Cliente}') : t('{Nuevo|Nueva:cliente} {Cliente}')} onClose={() => setShowClientModal(false)}>
           <form
             onSubmit={handleSaveClient}
             className="space-y-4 p-4 sm:p-6"
           >
             <h2 className="text-lg font-bold text-white">
-              {editingClientId ? 'Editar Cliente' : 'Nuevo Cliente'}
+              {editingClientId ? t('Editar {Cliente}') : t('{Nuevo|Nueva:cliente} {Cliente}')}
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -56,7 +57,7 @@ export function ClientModal(props: Props) {
                 className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <select
-                aria-label="Paquete comprado"
+                aria-label={t('{Servicio} {comprado|comprada:servicio}')}
                 value={clientForm.package_id}
                 onChange={(e) => {
                   const pkg = packages.find((p) => String(p.id) === e.target.value);
@@ -69,7 +70,7 @@ export function ClientModal(props: Props) {
                 }}
                 className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               >
-                <option value="">Paquete comprado</option>
+                <option value="">{t('{Servicio} {comprado|comprada:servicio}')}</option>
                 {packages.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -142,7 +143,7 @@ export function ClientModal(props: Props) {
                 type="submit"
                 className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
               >
-                {editingClientId ? 'Actualizar Cliente' : 'Guardar Cliente'}
+                {editingClientId ? t('Actualizar {Cliente}') : t('Guardar {Cliente}')}
               </button>
             </div>
           </form>

@@ -1,4 +1,5 @@
 import { Activity, ArrowDown, ArrowUp, Check, RefreshCw, RotateCcw, Send } from 'lucide-react';
+import { t } from '../../lib/terms';
 
 export interface ProviderStatusInfo {
   status: 'available' | 'no_key' | 'error' | 'exhausted';
@@ -60,10 +61,10 @@ export type AISectionKey =
   | 'examples';
 
 export const AI_SECTION_FIELDS: { key: AISectionKey; label: string; rows: number; help: string }[] = [
-  { key: 'identity', label: '1. Quién eres', rows: 6, help: 'Nombre del estudio, qué vendes y cuál es el objetivo del asistente.' },
+  { key: 'identity', label: '1. Quién eres', rows: 6, help: t('Nombre {del|de la negocio}, qué vendes y cuál es el objetivo del asistente.') },
   { key: 'personality', label: '2. Personalidad y forma de escribir', rows: 9, help: 'Tono, largo de los mensajes, emojis, humor. Da ejemplos concretos.' },
   { key: 'conversation_flow', label: '3. Cómo llevar la conversación (flujo de venta)', rows: 12, help: 'Pasos en orden: saludo → fecha → agenda → planes → reserva → cierre.' },
-  { key: 'studio_info', label: '4. Información del estudio', rows: 12, help: 'Los planes y precios se toman automáticamente de la pestaña Paquetes. Aquí va lo demás: adicionales, horarios, pagos, datos de transferencia, entregas.' },
+  { key: 'studio_info', label: t('4. Información {del|de la negocio}'), rows: 12, help: t('Los planes y precios se toman automáticamente de la pestaña {Servicios}. Aquí va lo demás: adicionales, horarios, pagos, datos de transferencia, {entregas}.') },
   { key: 'faq', label: '5. Preguntas frecuentes', rows: 5, help: 'Pregunta y respuesta, una por línea.' },
   { key: 'limits', label: '6. Límites (lo que nunca debes hacer)', rows: 6, help: 'Lo prohibido y cuándo derivar a una persona del equipo.' },
   { key: 'examples', label: '7. Ejemplos de conversación', rows: 12, help: 'Conversaciones modelo. También lee los .md de la carpeta conocimiento/conversaciones/.' },
@@ -420,7 +421,7 @@ export function AiTrainingTab({
 
         <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto rounded-xl bg-zinc-950 p-3 text-xs">
           {aiTestLog.length === 0 ? (
-            <p className="text-zinc-500">Prueba escribiendo: "Hola, quiero fotos en estudio"</p>
+            <p className="text-zinc-500">{t('Prueba escribiendo: "Hola, quiero reservar {un|una cita}"')}</p>
           ) : (
             aiTestLog.map((m, idx) => (
               <div key={idx} className={m.role === 'user' ? 'text-right' : 'text-left'}>

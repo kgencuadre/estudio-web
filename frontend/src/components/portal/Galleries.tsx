@@ -4,7 +4,7 @@ import { sizedUrl } from '../gallery/photos';
 import type { PortalGallery } from './api';
 
 function Card({ gallery }: { gallery: PortalGallery }) {
-  const count = `${gallery.photo_count} ${gallery.photo_count === 1 ? 'fotografía' : 'fotografías'}`;
+  const count = `${gallery.photo_count} ${gallery.photo_count === 1 ? 'foto' : 'fotos'}`;
   return (
     <li>
       <Link to={`/cliente/galeria/${gallery.slug}`} className={`block h-full overflow-hidden rounded-ui border border-ui-border bg-ui-surface hover:border-ui-border-strong ${FOCUS_RING}`}>

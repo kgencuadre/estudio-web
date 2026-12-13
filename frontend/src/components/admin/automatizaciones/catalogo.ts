@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import type { AutomationNode, AutomationRun, AutomationWorkflow } from '../../../types';
 
 export interface AutomationsTabProps {
@@ -17,18 +18,18 @@ export interface AutomationsTabProps {
 
 export const TRIGGER_OPTIONS = [
   { value: 'sale_closed', label: 'Bot cierra una venta (Web / WhatsApp)' },
-  { value: 'booking_requested', label: 'Cliente envía solicitud de reserva web' },
-  { value: 'appointment_created', label: 'Se agenda una nueva cita' },
-  { value: 'appointment_updated', label: 'Se actualizan los datos de una cita' },
-  { value: 'appointment_status_changed', label: 'Cambia el estado de una cita' },
+  { value: 'booking_requested', label: t('{Cliente} envía solicitud de reserva web') },
+  { value: 'appointment_created', label: t('Se agenda {un|una:cita} {nuevo|nueva:cita} {cita}') },
+  { value: 'appointment_updated', label: t('Se actualizan los datos de {un|una:cita} {cita}') },
+  { value: 'appointment_status_changed', label: t('Cambia el estado de {un|una:cita} {cita}') },
   { value: 'chat_starred', label: 'Se marca un chat con estrella ★' },
   { value: 'chat_labeled', label: 'Se asigna una etiqueta al chat' },
   { value: 'incoming_message', label: 'Llega un mensaje nuevo' },
 ];
 
 export const ACTION_CATALOG: { action: string; label: string; defaultConfig: Record<string, string> }[] = [
-  { action: 'create_client', label: 'Crear / Actualizar Cliente (CRM)', defaultConfig: { color_tag: '#10b981', tag_label: 'Venta Bot' } },
-  { action: 'create_appointment', label: 'Agendar Cita en Agenda', defaultConfig: { status: 'confirmada' } },
+  { action: 'create_client', label: t('Crear / Actualizar {Cliente} (CRM)'), defaultConfig: { color_tag: '#10b981', tag_label: 'Venta Bot' } },
+  { action: 'create_appointment', label: t('Agendar {Cita} en Agenda'), defaultConfig: { status: 'confirmada' } },
   { action: 'create_gallery', label: 'Crear galería protegida por PIN', defaultConfig: { expires_days: '30' } },
   {
     action: 'send_whatsapp',
@@ -47,7 +48,7 @@ export const ACTION_CATALOG: { action: string; label: string; defaultConfig: Rec
   },
   { action: 'add_chat_label', label: 'Asignar Etiqueta al Chat', defaultConfig: { label: 'Cerrado' } },
   { action: 'export_chat_md', label: 'Exportar Chat a Entrenamiento IA (.md)', defaultConfig: {} },
-  { action: 'add_client_note', label: 'Agregar Nota de Seguimiento al Cliente', defaultConfig: { note: 'Recordar envío de galería ({package_name})' } },
+  { action: 'add_client_note', label: t('Agregar Nota de Seguimiento al {Cliente}'), defaultConfig: { note: 'Recordar envío de galería ({package_name})' } },
   { action: 'pause_ai', label: 'Pausar IA (Traspaso Humano)', defaultConfig: {} },
   { action: 'archive_chat', label: 'Archivar Chat Automáticamente', defaultConfig: {} },
   { action: 'send_admin_push', label: 'Enviar push a administración', defaultConfig: { message: 'Se ejecutó {workflow}' } },

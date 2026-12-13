@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { apiFetch } from '../../api';
 import type { EmailConfigData, EmailLog, MessageContentSettingsData } from '../../types';
@@ -85,7 +86,7 @@ export function useCorreos(datos: Datos, avisos: Avisos) {
     await runAction(async () => {
       await apiFetch('/api/admin/emails/send', { method: 'POST', body: JSON.stringify(payload) }, true);
       setEmailLogs(await apiFetch<EmailLog[]>('/api/admin/emails/logs', {}, true));
-    }, 'Correo enviado al cliente');
+    }, t('Correo enviado {al|a la:cliente} {cliente}'));
   };
 
   return {

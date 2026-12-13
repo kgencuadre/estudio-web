@@ -3,6 +3,7 @@ import type { Booking } from '../../types';
 import { longDate } from '../../components/portal/format';
 import { Buscador } from '../clientes/Buscador';
 import { Contacto } from '../clientes/Contacto';
+import { t } from '../../lib/terms';
 
 interface SolicitudesTabProps {
   bookings: Booking[];
@@ -17,16 +18,16 @@ function Solicitud({ booking: b, onConvert }: { booking: Booking; onConvert: () 
         <h3 className="font-semibold text-white">{b.name}</h3>
         <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-medium text-amber-300">{b.status}</span>
       </div>
-      <p className="text-sm text-zinc-300">{b.package_name || 'Paquete por definir'} · {fecha}</p>
+      <p className="text-sm text-zinc-300">{b.package_name || t('{Servicio} por definir')} · {fecha}</p>
       <p className="break-all text-xs text-zinc-400">{[b.phone, b.email].filter(Boolean).join(' · ')}</p>
       {b.message && <p className="text-sm text-zinc-300">"{b.message}"</p>}
       <div className="flex flex-wrap gap-2">
         <Contacto nombre={b.name} telefono={b.phone} />
         {b.client_id
-          ? <span className="flex min-h-11 items-center text-sm font-medium text-emerald-400">✓ Convertida en cliente</span>
+          ? <span className="flex min-h-11 items-center text-sm font-medium text-emerald-400">{t('✓ Convertida en {cliente}')}</span>
           : (
             <button type="button" onClick={onConvert} className="min-h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 sm:ml-auto sm:w-auto">
-              Convertir en cliente
+              {t('Convertir en {cliente}')}
             </button>
           )}
       </div>

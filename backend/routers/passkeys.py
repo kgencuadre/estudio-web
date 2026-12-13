@@ -130,9 +130,9 @@ def registration_options(
     options = generate_registration_options(
         rp_id=rp_id,
         rp_name=business.profile().name,
-        user_id=b"kgencuadre-admin",
+        user_id=b"admin",
         user_name="administracion",
-        user_display_name="Administración KG.Encuadre",
+        user_display_name=f"Administración {business.profile().name}",
         authenticator_selection=AuthenticatorSelectionCriteria(
             authenticator_attachment=AuthenticatorAttachment.PLATFORM,
             resident_key=ResidentKeyRequirement.REQUIRED,

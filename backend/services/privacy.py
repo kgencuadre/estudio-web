@@ -4,14 +4,15 @@ import re
 
 from sqlalchemy.orm import Session
 
+from backend.services import terms
 from backend.models import Client, Conversation
 
 MIN_PHONE_DIGITS = 8
 MIN_NAME_LENGTH = 3
 # Palabras que pueden venir en un nombre guardado y no identifican a nadie.
 COMMON_WORDS = {
-    "del", "las", "los", "san", "santa", "cliente", "estudio", "foto", "fotos",
-    "fotografia", "fotografía", "sesion", "sesión", "chat", "web", "hola",
+    "del", "las", "los", "san", "santa", "cliente", "foto", "fotos",
+    "chat", "web", "hola",
 }
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -35,7 +36,8 @@ def known_names(db: Session) -> set[str]:
     """Palabras que forman los nombres de clientes y contactos guardados."""
     rows = db.query(Client.name).all() + db.query(Conversation.contact_name).all()
     words = {word for (name,) in rows for word in re.findall(r"[^\W\d_]+", name or "")}
-    return {w for w in words if len(w) >= MIN_NAME_LENGTH and w.lower() not in COMMON_WORDS}
+    common = COMMON_WORDS | {word.singular.lower() for word in terms.words(db).values()}
+    return {w for w in words if len(w) >= MIN_NAME_LENGTH and w.lower() not in common}
 
 
 def anonymize(text: str, names: set[str]) -> str:

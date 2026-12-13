@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import type React from 'react';
 import { Camera, Check, ChevronDown, ChevronUp, Clock, Copy, ExternalLink, Heart, Image as ImageIcon, Lock, MessageCircle, RefreshCw, Timer, Trash2, Upload } from 'lucide-react';
 import type { Gallery } from '../../../types';
@@ -129,7 +130,7 @@ export function TarjetaGaleria({
             )}
           </div>
           <p className="mt-1 truncate text-xs text-zinc-400">
-            {g.client_name ? `Cliente: ${g.client_name} • ` : ''}
+            {g.client_name ? `${t('{Cliente}')}: ${g.client_name} • ` : ''}
             {g.event_date ? `${g.event_date} • ` : ''}
             <code className="text-amber-300/90">/cliente/galeria/{g.slug}</code>
           </p>
@@ -211,7 +212,7 @@ export function TarjetaGaleria({
             target="_blank"
             rel="noreferrer"
             className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-normal rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 sm:px-3 sm:py-1.5"
-            aria-label={`Abrir galería ${g.title} en el área del cliente`}
+            aria-label={`Abrir galería ${g.title} ${t('en el área {del|de la:cliente} {cliente}')}`}
           >
             <ExternalLink className="h-3.5 w-3.5" /> Abrir
           </a>

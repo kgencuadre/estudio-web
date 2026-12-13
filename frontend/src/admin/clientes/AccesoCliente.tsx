@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
 
@@ -34,7 +35,7 @@ export function AccesoCliente({ clientId }: { clientId: number }) {
     setEnabled(true);
     setEmail(data.email);
     setPassword('');
-    setMessage('Cuenta guardada. Acceso del cliente: /cliente');
+    setMessage(t('Cuenta guardada. Acceso {del|de la:cliente} {cliente}: /cliente'));
   }, 'No se pudo guardar la cuenta');
   const remove = () => run(async () => {
     await apiFetch(url, { method: 'DELETE' }, true);
@@ -44,8 +45,8 @@ export function AccesoCliente({ clientId }: { clientId: number }) {
   }, 'No se pudo eliminar el acceso');
 
   return (
-    <section aria-label="Acceso privado del cliente" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
-      <h4 className="text-sm font-semibold text-white">Acceso privado del cliente</h4>
+    <section aria-label={t('Acceso privado {del|de la:cliente} {cliente}')} className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3">
+      <h4 className="text-sm font-semibold text-white">{t('Acceso privado {del|de la:cliente} {cliente}')}</h4>
       <p className="text-xs text-zinc-400">Inicia sesión en /cliente para ver sus galerías asignadas.</p>
       <input type="email" autoComplete="email" aria-label="Correo de acceso" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Correo de acceso" className={CAMPO} />
       <input type="password" autoComplete="new-password" aria-label="Contraseña de acceso" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={enabled ? 'Nueva contraseña (opcional)' : 'Contraseña inicial (mínimo 8 caracteres)'} className={CAMPO} />

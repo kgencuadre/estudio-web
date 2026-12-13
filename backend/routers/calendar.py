@@ -7,6 +7,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from backend.services import terms
 from backend.services import business
 from backend.config import settings
 from backend.database import get_db
@@ -16,7 +17,13 @@ from backend.services.auth import verify_admin_token
 from backend.services.calendar_sync import sync_ics_feed, validate_feed_url
 
 router = APIRouter(tags=["calendar"])
-OWN_UID_DOMAIN = "kgencuadre.local"
+DEFAULT_UID_DOMAIN = "agenda.local"
+
+
+def _uid_domain(db) -> str:
+    """El del rubro si ya publicó eventos con él; así no se duplican al importar."""
+    rubro = terms.current(db)
+    return (rubro.legacy_uid_domain if rubro else "") or DEFAULT_UID_DOMAIN
 
 
 class CalendarFeedCreate(BaseModel):
@@ -84,7 +91,7 @@ def export_calendar_ics(token: str, db: Session = Depends(get_db)):
     if not settings.CALENDAR_ICS_TOKEN or not hmac.compare_digest(token.encode(), settings.CALENDAR_ICS_TOKEN.encode()):
         raise HTTPException(status_code=404, detail="Calendario no encontrado")
     tz_name = business.profile(db).timezone
-    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KG.Encuadre//Agenda//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-TIMEZONE:{tz_name}"]
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:-//{_esc(business.profile(db).name)}//Agenda//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", f"X-WR-TIMEZONE:{tz_name}"]
     for item in db.query(Appointment).filter(Appointment.status != "cancelada").order_by(Appointment.date, Appointment.time).all():
         day = item.date.replace("-", "")
         time = item.time.replace(":", "")[:4].ljust(4, "0") + "00"
@@ -93,7 +100,7 @@ def export_calendar_ics(token: str, db: Session = Depends(get_db)):
         except ValueError:
             continue
         end_local = start + timedelta(minutes=max(1, item.duration_minutes or 60))
-        uid = item.ics_uid or f"appointment-{item.id}@{OWN_UID_DOMAIN}"
+        uid = item.ics_uid or f"appointment-{item.id}@{_uid_domain(db)}"
         lines.extend(["BEGIN:VEVENT", f"UID:{_esc(uid)}", f"DTSTAMP:{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART;TZID={tz_name}:{start.strftime('%Y%m%dT%H%M%S')}", f"DTEND;TZID={tz_name}:{end_local.strftime('%Y%m%dT%H%M%S')}", f"SUMMARY:{_esc(item.title)}", f"DESCRIPTION:{_esc('Bloqueo personal' if item.is_personal else item.client_name)}", "END:VEVENT"])
     lines.append("END:VCALENDAR")
     return Response("\r\n".join(lines) + "\r\n", media_type="text/calendar; charset=utf-8", headers={"Cache-Control": "no-store"})
@@ -162,7 +169,7 @@ async def import_calendar_ics(file: UploadFile = File(...), db: Session = Depend
     count = 0
     for data in _parse_events(source):
         existing = db.query(Appointment).filter(Appointment.ics_uid == data["ics_uid"], Appointment.ics_uid != "").first() if data["ics_uid"] else None
-        if not existing and data["ics_uid"].startswith("appointment-") and data["ics_uid"].endswith(f"@{OWN_UID_DOMAIN}"):
+        if not existing and data["ics_uid"].startswith("appointment-") and data["ics_uid"].endswith((f"@{_uid_domain(db)}", f"@{DEFAULT_UID_DOMAIN}")):
             try:
                 own_id = int(data["ics_uid"].split("-", 1)[1].split("@", 1)[0])
                 existing = db.query(Appointment).filter(Appointment.id == own_id).first()

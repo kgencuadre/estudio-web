@@ -1,3 +1,4 @@
+import { t } from '../lib/terms';
 import { useEffect } from 'react';
 import { Ventana } from './Ventana';
 import type { ReactNode } from 'react';
@@ -9,7 +10,7 @@ const ACCESOS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
   { id: 'chats', label: 'Chats', icon: MessageSquare },
   { id: 'agenda', label: 'Agenda', icon: Calendar },
-  { id: 'clients', label: 'Clientes', icon: Users },
+  { id: 'clients', label: t('{Clientes}'), icon: Users },
 ];
 
 interface ShellProps {

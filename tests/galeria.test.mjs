@@ -64,7 +64,7 @@ const firstScreenLoaded = () => page.waitForFunction(() => {
     .filter((img) => img.getBoundingClientRect().top < window.innerHeight);
   return visible.length > 0 && visible.every((img) => img.complete && img.naturalWidth > 0);
 });
-const viewer = () => page.getByRole('dialog', { name: 'Visor de fotografía' });
+const viewer = () => page.getByRole('dialog', { name: 'Visor de fotos' });
 const counter = () => viewer().getByText(/^\d+ \/ \d+$/);
 const shot = async (name, width) => {
   if (process.env.CAPTURAS) await page.screenshot({ path: join(process.env.CAPTURAS, `${name}-${width}.png`) });
@@ -105,7 +105,7 @@ test('se ve bien en los cuatro anchos y no lleva el nombre de otro negocio', asy
     const text = await page.locator('body').innerText();
     assert.doesNotMatch(text, /KG|Encuadre/i);
     assert.match(text, /Foto Ejemplo Aurora/i);
-    await page.getByRole('heading', { name: 'Todas las fotografías' }).scrollIntoViewIfNeeded();
+    await page.getByRole('heading', { name: 'Todas las fotos' }).scrollIntoViewIfNeeded();
     await firstScreenLoaded();
     await shot('rejilla', width);
     await page.getByRole('button', { name: /^Abrir foto 1:/ }).click();

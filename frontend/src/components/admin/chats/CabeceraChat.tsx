@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import type React from 'react';
 import { Archive, ArchiveRestore, ArrowLeft, Bot, Check, Pause, Pencil, Phone, Star, Tag, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Conversation } from '../../../types';
@@ -153,7 +154,7 @@ export function CabeceraChat({
               disabled={savingClient}
               className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
-              <UserPlus className="h-3 w-3" /> {savingClient ? '...' : 'Añadir a Clientes'}
+              <UserPlus className="h-3 w-3" /> {savingClient ? '...' : t('Añadir a {Clientes}')}
             </button>
           )}
 

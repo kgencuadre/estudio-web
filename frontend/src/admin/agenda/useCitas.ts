@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { apiFetch } from '../../api';
 import type { Appointment } from '../../types';
@@ -78,15 +79,15 @@ export function useCitas(datos: Datos, avisos: Avisos) {
       setShowApptModal(false);
       setEditingApptId(null);
       await refreshAppointments();
-    }, editingApptId ? 'Cita actualizada' : 'Cita agendada');
+    }, editingApptId ? t('{Cita} {actualizado|actualizada:cita}') : t('{Cita} {agendado|agendada:cita}'));
   };
 
   const handleDeleteAppt = async (id: number) => {
-    if (!confirm('¿Eliminar esta cita de la agenda?')) return;
+    if (!confirm(t('¿Eliminar {este|esta:cita} {cita} de la agenda?'))) return;
     await runAction(async () => {
       await apiFetch(`/api/admin/appointments/${id}`, { method: 'DELETE' }, true);
       await refreshAppointments();
-    }, 'Cita eliminada');
+    }, t('{Cita} {eliminado|eliminada:cita}'));
   };
 
   const handleQuickApptStatus = async (id: number, status: string) => {

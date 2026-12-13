@@ -13,6 +13,7 @@ import { useGallery, type GalleryState } from '../components/gallery/useGallery'
 import { usePublicStudio } from '../components/usePublicStudio';
 import { Button, buttonClass } from '../ui/Button';
 import type { Gallery, Photo } from '../types';
+import { t } from '../lib/terms';
 
 // El portafolio no admite favoritas de visitantes: la portada se elige en el panel.
 const PORTFOLIO_SLUG = 'portafolio-publico';
@@ -77,14 +78,14 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
       </div>
       <p role="status" className="mx-auto max-w-6xl px-4 text-sm text-ui-muted sm:px-6">{state.status}</p>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
-        <h2 className="mb-3 font-ui-display text-(length:--ui-text-xl)">{onlyFavorites ? 'Tus favoritas' : 'Todas las fotografías'}</h2>
+        <h2 className="mb-3 font-ui-display text-(length:--ui-text-xl)">{onlyFavorites ? 'Tus favoritas' : 'Todas las fotos'}</h2>
         {photos.length ? <PhotoGrid photos={photos} onOpen={setIndex} {...actions} /> : <Empty favorites={onlyFavorites} />}
       </main>
       <PhotoViewer
         photos={photos}
         index={index}
         onChange={setIndex}
-        label="Visor de fotografía"
+        label='Visor de fotos'
         source={(photo) => sizedUrl(photo.url, 'view')}
         footer={(photo) => (
           <div className="flex flex-col items-center gap-2 text-sm text-white">
@@ -104,7 +105,7 @@ function Empty({ favorites }: { favorites: boolean }) {
   return (
     <div className="rounded-ui border border-dashed border-ui-border-strong px-4 py-16 text-center">
       <p className="font-semibold">{favorites ? 'Aún no has guardado favoritas.' : 'Esta galería aún no tiene fotos.'}</p>
-      <p className="mt-1 text-sm text-ui-muted">{favorites ? 'Toca el corazón de una foto para agregarla.' : 'El estudio está preparando tus imágenes.'}</p>
+      <p className="mt-1 text-sm text-ui-muted">{favorites ? 'Toca el corazón de una foto para agregarla.' : t('{El|La negocio} está preparando tus imágenes.')}</p>
     </div>
   );
 }

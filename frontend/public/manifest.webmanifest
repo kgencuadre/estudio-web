@@ -1,6 +1,6 @@
 {
-  "name": "Estudio Fotográfico",
-  "short_name": "Estudio",
+  "name": "Mi negocio",
+  "short_name": "Negocio",
   "start_url": "/admin?tab=dashboard",
   "scope": "/",
   "display": "standalone",

@@ -5,6 +5,7 @@ import { ApiError, apiFetch } from '../../api';
 import { todayIso } from '../../components/portal/format';
 import { balance, money } from '../inicio/pendientes';
 import { entregarComprobante } from './comprobante';
+import { t } from '../../lib/terms';
 
 const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta', otro: 'Otro' } as const;
 const CAMPO = 'min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-sm text-white';
@@ -106,7 +107,7 @@ export function Pagos({ client, onPaid }: { client: Client; onPaid: () => Promis
   return (
     <section aria-label="Pagos" className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-sm">
       <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">Pagos</h4>
-      <p className="text-zinc-300">{client.package_name || 'Sin paquete'}</p>
+      <p className="text-zinc-300">{client.package_name || t('Sin {servicio}')}</p>
       <dl className="grid grid-cols-3 gap-2">
         {cifras.map(([nombre, valor, color]) => (
           <div key={nombre}>

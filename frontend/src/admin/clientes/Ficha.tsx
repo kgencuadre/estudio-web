@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react';
@@ -30,7 +31,7 @@ function Parte({ titulo, vacio, children }: { titulo: string; vacio?: string; ch
 
 function Citas({ appointments }: { appointments: Appointment[] }) {
   return (
-    <Parte titulo="Citas" vacio={appointments.length ? undefined : 'Sin citas agendadas.'}>
+    <Parte titulo={t('{Citas}')} vacio={appointments.length ? undefined : t('Sin {citas} {agendados|agendadas:cita}.')}>
       <ul className="space-y-2">
         {appointments.map((a) => (
           <li key={a.id}>
@@ -93,7 +94,7 @@ export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSl
     <div className="mt-3 space-y-3 border-t border-zinc-800 pt-3">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onEdit(client)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-zinc-800 px-4 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
-          <Pencil className="h-4 w-4" aria-hidden="true" /> Editar cliente
+          <Pencil className="h-4 w-4" aria-hidden="true" /> {t('Editar {cliente}')}
         </button>
         <button type="button" onClick={() => onDelete(client.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-sm text-red-300 hover:bg-red-500/10">
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Eliminar

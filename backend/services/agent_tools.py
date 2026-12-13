@@ -142,7 +142,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
         hora: str = "10:00",
         nombre_cliente: str = "",
         telefono: str = "",
-        paquete: str = "",
+        servicio: str = "",
         notas: str = "",
         estado: str = "",
         cita_id: int = 0,
@@ -202,7 +202,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
             client_id=client.id if is_owner else None,
             client_name=nombre_cliente.strip()[:MAX_NAME],
             phone=phone or telefono[:40],
-            package_name=paquete[:MAX_NAME],
+            package_name=servicio[:MAX_NAME],
             date=fecha,
             time=hora,
             duration_minutes=duration,
@@ -219,7 +219,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
     def registrar_venta_cerrada(
         nombre: str,
         telefono: str,
-        paquete: str,
+        servicio: str,
         monto: float,
         fecha_sesion: str,
         hora_sesion: str = "10:00",
@@ -230,7 +230,7 @@ def build_tools(db: Session, conv: Conversation) -> list:
         error = _slot_error(fecha_sesion, hora_sesion) or _limit_error(db, verified_phone(conv), telefono)
         if error:
             return error
-        wanted = paquete.strip().lower()
+        wanted = servicio.strip().lower()
         packages = db.query(Package).filter(Package.is_active.is_(True)).all()
         package = next((p for p in packages if p.name.lower() == wanted), None) or next(
             (p for p in packages if wanted and wanted in p.name.lower()), None
@@ -291,7 +291,7 @@ TOOL_SPECS = [
                 "hora": {"type": "string"},
                 "nombre_cliente": {"type": "string"},
                 "telefono": {"type": "string"},
-                "paquete": {"type": "string"},
+                "servicio": {"type": "string"},
                 "notas": {"type": "string"},
                 "estado": {"type": "string", "description": "Solo 'cancelada' para cancelar"},
                 "cita_id": {"type": "integer"},
@@ -308,14 +308,14 @@ TOOL_SPECS = [
             "properties": {
                 "nombre": {"type": "string"},
                 "telefono": {"type": "string"},
-                "paquete": {"type": "string"},
+                "servicio": {"type": "string"},
                 "monto": {"type": "number"},
                 "fecha_sesion": {"type": "string"},
                 "hora_sesion": {"type": "string"},
                 "correo": {"type": "string"},
                 "notas": {"type": "string"},
             },
-            "required": ["nombre", "telefono", "paquete", "monto", "fecha_sesion"],
+            "required": ["nombre", "telefono", "servicio", "monto", "fecha_sesion"],
         },
     },
 ]

@@ -1,5 +1,6 @@
 import { Calendar as CalendarIcon, List, Plus, Search, X } from 'lucide-react';
 import type { AgendaTabProps, FiltroEstado, Rango, Vista } from './comun';
+import { t } from '../../../lib/terms';
 
 type Props = Pick<AgendaTabProps, 'appointments' | 'onNewAppt'> & {
   search: string;
@@ -27,8 +28,8 @@ export function BarraAgenda({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Buscar sesión"
-            placeholder="Buscar sesión por cliente, título, lugar o fecha..."
+            aria-label={t('Buscar {cita}')}
+            placeholder={t('Buscar {cita} por {cliente}, título, lugar o fecha...')}
             className="w-full rounded-xl border border-zinc-800 bg-zinc-950 py-2 pr-8 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
           />
           {search && (
@@ -83,7 +84,7 @@ export function BarraAgenda({
             onClick={() => onNewAppt()}
             className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-2 py-2 text-center text-xs font-semibold leading-tight text-zinc-950 hover:bg-amber-300 md:flex-initial md:gap-2 md:px-3 md:text-sm"
           >
-            <Plus className="h-4 w-4 shrink-0" /> Nueva Cita
+            <Plus className="h-4 w-4 shrink-0" /> {t('{Nuevo|Nueva:cita} {Cita}')}
           </button>
           <button type="button" onClick={() => onNewAppt(undefined, true)} className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-normal break-words rounded-xl border border-zinc-700 px-2 py-2 text-center text-xs font-medium leading-tight text-zinc-200 hover:bg-zinc-800 md:flex-initial md:whitespace-nowrap md:px-3 md:text-xs">Bloqueo personal</button>
           </div>

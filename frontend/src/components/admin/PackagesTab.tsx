@@ -1,5 +1,6 @@
 import { Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import type { Package } from '../../types';
+import { t } from '../../lib/terms';
 
 interface PackagesTabProps {
   packages: Package[];
@@ -13,9 +14,9 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-white">Paquetes Fotográficos</h2>
+          <h2 className="text-base font-bold text-white">{t('{Servicios}')}</h2>
           <p className="text-xs text-zinc-400">
-            Los paquetes activos aparecen en tu web y el chatbot los usa para vender.
+            {t('{Los|Las servicios} {activos|activas:servicio} aparecen en tu web y el chatbot {los|las:servicio} usa para vender.')}
           </p>
         </div>
         <button
@@ -23,7 +24,7 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
           onClick={onNewPackage}
           className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-amber-300"
         >
-          <Plus className="h-4 w-4" /> Nuevo Paquete
+          <Plus className="h-4 w-4" /> {t('{Nuevo|Nueva:servicio} {Servicio}')}
         </button>
       </div>
 
@@ -56,8 +57,8 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
                   <button
                     type="button"
                     onClick={() => onEditPackage(p)}
-                    title="Editar paquete"
-                    aria-label={`Editar paquete ${p.name}`}
+                    title={t('Editar {servicio}')}
+                    aria-label={`${t('Editar {servicio}')} ${p.name}`}
                     className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-amber-300"
                   >
                     <Pencil className="h-4 w-4" />
@@ -65,8 +66,8 @@ export function PackagesTab({ packages, onNewPackage, onEditPackage, onDeletePac
                   <button
                     type="button"
                     onClick={() => onDeletePackage(p.id)}
-                    title="Eliminar paquete"
-                    aria-label={`Eliminar paquete ${p.name}`}
+                    title={t('Eliminar {servicio}')}
+                    aria-label={`${t('Eliminar {servicio}')} ${p.name}`}
                     className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 hover:bg-red-500/10 hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />

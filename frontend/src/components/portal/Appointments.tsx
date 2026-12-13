@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import type { PortalAppointment } from './api';
 import { longDate, todayIso } from './format';
 
@@ -33,9 +34,9 @@ export function Appointments({ appointments }: { appointments: PortalAppointment
   const past = appointments.filter((item) => item.date < today).reverse();
   return (
     <>
-      <Group title="Próximas citas" items={upcoming} />
-      <Group title="Citas anteriores" items={past} />
-      {appointments.length === 0 && <p className="text-sm text-ui-muted">No tienes citas agendadas.</p>}
+      <Group title={t('{Próximos|Próximas:cita} {citas}')} items={upcoming} />
+      <Group title={t('{Citas} anteriores')} items={past} />
+      {appointments.length === 0 && <p className="text-sm text-ui-muted">{t('No tienes {citas} {agendados|agendadas:cita}.')}</p>}
     </>
   );
 }

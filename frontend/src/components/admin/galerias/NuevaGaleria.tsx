@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import React, { useState } from 'react';
 import { Plus, Sparkles } from 'lucide-react';
 import type { ExpiryUnit, GalleriesTabProps } from './tipos';
@@ -52,12 +53,12 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         />
         <select
-          aria-label="Cliente"
+          aria-label={t('{Cliente}')}
           value={form.client_id}
           onChange={(e) => setForm({ ...form, client_id: e.target.value })}
           className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
         >
-          <option value="">Sin cliente asignado</option>
+          <option value="">{t('Sin {cliente} {asignado|asignada:cliente}')}</option>
           {clients.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -120,7 +121,7 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
       </div>
       <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
         <input type="checkbox" checked={form.allow_download} onChange={e => setForm({ ...form, allow_download: e.target.checked })} className="h-4 w-4 accent-amber-400" />
-        Permitir que los clientes descarguen las fotos
+        {t('Permitir que {los|las:cliente} {clientes} descarguen las fotos')}
       </label>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs">
         <span className="text-zinc-400">

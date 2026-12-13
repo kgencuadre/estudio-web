@@ -55,7 +55,7 @@ async function expected() {
     ['/appointments', '/conversations', '/clients', '/bookings'].map((path) => api(path)),
   );
   return {
-    'Citas de hoy': appointments.filter((a) => a.date === today() && a.status !== 'cancelada').length,
+    'Sesiones de hoy': appointments.filter((a) => a.date === today() && a.status !== 'cancelada').length,
     'Mensajes sin responder': conversations.filter((c) => !c.is_archived && c.messages.at(-1)?.role === 'user').length,
     'Pagos pendientes': clients.filter((c) => c.total_amount - c.amount_paid > 0).length,
     'Solicitudes nuevas': bookings.filter((b) => b.status === 'nuevo').length,
@@ -77,7 +77,7 @@ test('cada bloque lleva a su acción', async () => {
   await block(page, 'Mensajes sin responder').getByRole('button', { name: /Responder a/ }).first().click();
   await page.waitForURL(/conversation=\d+/);
   await page.goBack();
-  await block(page, 'Citas de hoy').getByRole('button', { name: 'Ver agenda' }).click();
+  await block(page, 'Sesiones de hoy').getByRole('button', { name: 'Ver agenda' }).click();
   await page.waitForURL(/tab=agenda/);
   await page.goBack();
   await block(page, 'Pagos pendientes').getByRole('button', { name: /Registrar pago de/ }).first().click();

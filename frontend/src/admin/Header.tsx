@@ -1,3 +1,4 @@
+import { t } from '../lib/terms';
 import type { DashboardStats, Tab } from './comun';
 import { activeMeta } from './menu';
 import type { Sesion } from './useSesion';
@@ -38,7 +39,7 @@ export function Header({ standaloneChat, tab, stats, sesion }: HeaderProps) {
                   <span className="font-bold text-emerald-400">${stats.total_revenue.toLocaleString()}</span>
                 </div>
                 <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/70 px-3 py-1.5">
-                  <span className="text-zinc-500">Clientes: </span>
+                  <span className="text-zinc-500">{t('{Clientes}')}: </span>
                   <span className="font-bold text-white">{stats.clients_count}</span>
                 </div>
                 <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/70 px-3 py-1.5">

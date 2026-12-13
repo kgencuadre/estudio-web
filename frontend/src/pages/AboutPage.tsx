@@ -6,6 +6,7 @@ import { navLabels } from '../components/siteNav';
 import { usePublicStudio } from '../components/usePublicStudio';
 import { buttonClass } from '../ui/Button';
 import { pageTitle } from '../components/pageTitle';
+import { t } from '../lib/terms';
 
 export function AboutPage() {
   const studio = usePublicStudio();
@@ -24,7 +25,7 @@ export function AboutPage() {
           {content?.about_subtitle && <p className="mt-5 max-w-2xl text-(length:--ui-text-lg) text-ui-muted">{content.about_subtitle}</p>}
           {content?.about_body && <p className="mt-7 max-w-2xl whitespace-pre-line leading-relaxed">{content.about_body}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/#reservar" className={buttonClass('primary')}>{content?.about_contact_cta_label || 'Consultar una sesión'} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
+            <Link to="/#reservar" className={buttonClass('primary')}>{content?.about_contact_cta_label || t('Consultar {un|una cita}')} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
             <Link to="/blog" className={buttonClass('secondary')}>{content?.about_blog_cta_label || 'Leer el blog'}</Link>
           </div>
         </div>

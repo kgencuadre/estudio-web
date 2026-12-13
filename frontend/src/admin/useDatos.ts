@@ -1,3 +1,4 @@
+import { t } from '../lib/terms';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch, clearAdminToken } from '../api';
 import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
@@ -69,7 +70,7 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   const [emailLogs, setEmailLogs] = useState<EmailLog[]>([]);
   const [messageContent, setMessageContent] = useState<MessageContentSettingsData>({
     email_templates: {
-      appointment_confirmation: { label: 'Confirmación de cita', subject: '', body: '' },
+      appointment_confirmation: { label: t('Confirmación de {cita}'), subject: '', body: '' },
       gallery_link: { label: 'Enlace de galería', subject: '', body: '' },
       followup: { label: 'Seguimiento', subject: '', body: '' },
       policies: { label: 'Políticas de servicio', subject: '', body: '' },

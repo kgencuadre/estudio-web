@@ -1,5 +1,6 @@
 import { Ventana } from '../Ventana';
 import type { Paquetes } from './usePaquetes';
+import { t } from '../../lib/terms';
 
 interface Props {
   paquetes: Paquetes;
@@ -10,13 +11,13 @@ export function PackageModal(props: Props) {
   return (
     <>
       {showPkgModal && (
-        <Ventana label={editingPkgId ? 'Editar Paquete' : 'Nuevo Paquete'} onClose={() => setShowPkgModal(false)}>
+        <Ventana label={editingPkgId ? t('Editar {Servicio}') : t('{Nuevo|Nueva:servicio} {Servicio}')} onClose={() => setShowPkgModal(false)}>
           <form
             onSubmit={handleSavePackage}
             className="space-y-4 p-4 sm:p-6"
           >
             <h2 className="text-lg font-bold text-white">
-              {editingPkgId ? 'Editar Paquete' : 'Nuevo Paquete'}
+              {editingPkgId ? t('Editar {Servicio}') : t('{Nuevo|Nueva:servicio} {Servicio}')}
             </h2>
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -24,8 +25,8 @@ export function PackageModal(props: Props) {
                 type="text"
                 value={pkgForm.name}
                 onChange={(e) => setPkgForm({ ...pkgForm, name: e.target.value })}
-                placeholder="Nombre del paquete *"
-                aria-label="Nombre del paquete"
+                placeholder={t('Nombre {del|de la servicio} *')}
+                aria-label={t('Nombre {del|de la servicio}')}
                 className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
               />
               <input
@@ -42,8 +43,8 @@ export function PackageModal(props: Props) {
               rows={2}
               value={pkgForm.description}
               onChange={(e) => setPkgForm({ ...pkgForm, description: e.target.value })}
-              placeholder="Descripción breve (ej. Ideal para retratos en estudio o exterior)"
-              aria-label="Descripción breve (ej. Ideal para retratos en estudio o exterior)"
+              placeholder='Descripción breve (qué incluye y para quién es)'
+              aria-label='Descripción breve (qué incluye y para quién es)'
               className="w-full min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"
             />
             <textarea
@@ -70,7 +71,7 @@ export function PackageModal(props: Props) {
                 onChange={(e) => setPkgForm({ ...pkgForm, is_active: e.target.checked })}
                 className="rounded border-zinc-700 bg-zinc-950"
               />
-              Paquete activo (visible en la web y disponible para el chatbot)
+              {t('{Servicio} {activo|activa:servicio} (visible en la web y disponible para el chatbot)')}
             </label>
             <div className="flex justify-end gap-2">
               <button
@@ -84,7 +85,7 @@ export function PackageModal(props: Props) {
                 type="submit"
                 className="min-h-11 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950"
               >
-                {editingPkgId ? 'Actualizar Paquete' : 'Guardar Paquete'}
+                {editingPkgId ? t('Actualizar {Servicio}') : t('Guardar {Servicio}')}
               </button>
             </div>
           </form>

@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from backend.services import terms
 from backend.services import business
 from backend.config import settings
 from backend.database import SessionLocal, get_db
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 SESSION_SECONDS = 60 * 60 * 24 * 14
 RECOVERY_SECONDS = 60 * 60
 RECOVERY_SENT = "Si ese correo tiene acceso, te llegará un enlace para elegir una contraseña nueva. Vale por una hora."
-RECOVERY_OFF = "La recuperación por correo no está activada. Escribe al estudio para recibir una contraseña nueva."
+RECOVERY_OFF = "La recuperación por correo no está activada. Escribe {al|a la negocio} para recibir una contraseña nueva."
 BAD_LINK = "Este enlace venció o ya se usó. Pide uno nuevo."
 
 
@@ -122,7 +123,7 @@ def _send_recovery(account_id: int) -> None:
 def recover(payload: RecoverIn, request: Request, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     check_rate_limit(request, "client_recover", max_requests=3, window_seconds=300)
     if not _can_send_mail(db):
-        raise HTTPException(status_code=503, detail=RECOVERY_OFF)
+        raise HTTPException(status_code=503, detail=terms.fill(RECOVERY_OFF))
     account = _by_email(db, payload.email)
     if account:
         # Después de responder: así la demora no delata qué correos existen.

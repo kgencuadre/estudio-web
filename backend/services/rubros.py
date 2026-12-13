@@ -60,6 +60,7 @@ class Fields(_Strict):
 
 class AI(_Strict):
     instructions: str = Field(min_length=1)
+    sections: dict[str, str] = Field(default_factory=dict)
 
 
 class Rubro(_Strict):
@@ -72,6 +73,9 @@ class Rubro(_Strict):
     modules: dict[str, bool]
     texts: dict[str, str]
     ai: AI
+    handoff_phrases: list[str] = Field(default_factory=list)
+    # Dominio de los eventos de calendario ya publicados antes de tener rubros.
+    legacy_uid_domain: str = ""
 
     @field_validator("words")
     @classmethod

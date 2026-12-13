@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useEffect, useState } from 'react';
 import { ChevronDown, UserPlus, Users } from 'lucide-react';
 import type { Client } from '../../types';
@@ -16,7 +17,7 @@ interface ClientesTabProps extends Omit<FichaProps, 'client'> {
   onNewClient: () => void;
 }
 
-const etiqueta = (c: Client) => (c.tag_label || 'Cliente').trim();
+const etiqueta = (c: Client) => (c.tag_label || t('{Cliente}')).trim();
 const iniciales = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() || '').join('');
 
 function Tarjeta({ client: c, abierta, onToggle, ...ficha }: FichaProps & { abierta: boolean; onToggle: () => void }) {
@@ -66,9 +67,9 @@ export function ClientesTab({ clients, selectedClient, onSelectClient, onNewClie
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        <Buscador etiqueta="Buscar cliente" valor={search} onChange={setSearch} />
+        <Buscador etiqueta={t('Buscar {cliente}')} valor={search} onChange={setSearch} />
         <button type="button" onClick={onNewClient} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300">
-          <UserPlus className="h-4 w-4" aria-hidden="true" /> Nuevo cliente
+          <UserPlus className="h-4 w-4" aria-hidden="true" /> {t('{Nuevo|Nueva:cliente} {cliente}')}
         </button>
       </div>
       {etiquetas.length > 1 && (
@@ -84,7 +85,7 @@ export function ClientesTab({ clients, selectedClient, onSelectClient, onNewClie
       {visibles.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-800 py-14 text-center text-sm text-zinc-400">
           <Users className="mx-auto mb-2 h-8 w-8 text-zinc-600" aria-hidden="true" />
-          {clients.length === 0 ? 'Aún no tienes clientes registrados.' : 'Ningún cliente coincide con la búsqueda.'}
+          {clients.length === 0 ? t('Aún no tienes {clientes} {registrados|registradas:cliente}.') : t('{Ningún|Ninguna:cliente} {cliente} coincide con la búsqueda.')}
         </div>
       ) : visibles.map((c) => (
         <Tarjeta key={c.id} client={c} abierta={abierta === c.id} onToggle={() => toggle(c)} {...ficha} />

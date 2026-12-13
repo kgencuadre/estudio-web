@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import { Trash2 } from 'lucide-react';
 import type { Appointment } from '../../../types';
 import type { AgendaTabProps, Rango } from './comun';
@@ -30,7 +31,7 @@ export function VistaDias({ rangeMode, calendarRangeDates, apptsByDate, selected
                 <span className={`mt-0.5 line-clamp-2 block min-w-0 break-words leading-snug text-zinc-400 [overflow-wrap:anywhere] ${rangeMode === '7' ? 'text-xs' : 'text-xs'}`}>{appointment.is_personal ? 'Personal' : appointment.client_name}{appointment.assigned_to ? ` · ${appointment.assigned_to}` : ''}{appointment.package_name ? ` · ${appointment.package_name}` : ''}</span>
                 {appointment.notes && <span className={`mt-0.5 block min-w-0 break-words text-xs leading-snug text-zinc-400 [overflow-wrap:anywhere] ${rangeMode === '7' ? 'line-clamp-1' : 'line-clamp-2'}`} title={appointment.notes}>{appointment.notes}</span>}
               </button>
-              <button type="button" onClick={() => onDeleteAppt(appointment.id)} title="Eliminar cita" aria-label={`Eliminar ${appointment.title}`} className="min-h-11 min-w-11 rounded-md p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-amber-400"><Trash2 className="h-3.5 w-3.5" /></button>
+              <button type="button" onClick={() => onDeleteAppt(appointment.id)} title={t('Eliminar {cita}')} aria-label={`Eliminar ${appointment.title}`} className="min-h-11 min-w-11 rounded-md p-1.5 text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-amber-400"><Trash2 className="h-3.5 w-3.5" /></button>
             </div>) : <p className="rounded-lg border border-dashed border-zinc-800 px-2 py-3 text-center text-xs text-zinc-400">Sin eventos</p>}
           </div>
         </section>;

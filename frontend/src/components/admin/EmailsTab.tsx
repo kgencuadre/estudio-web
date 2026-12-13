@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, FileText, Mail, Send, Settings2, Sparkles } from 'lucide-react';
 import type { Client, EmailConfigData, EmailLog, MessageContentSettingsData } from '../../types';
+import { t } from '../../lib/terms';
 
 interface EmailsTabProps {
   clients: Client[];
@@ -62,7 +63,7 @@ export function EmailsTab({
         name,
         first_name: firstName,
         studio_name: emailCfg.sender_name,
-        package_name: c?.package_name || 'Sesión fotográfica',
+        package_name: c?.package_name || t('{Cita}'),
         date: c?.session_date || 'por confirmar',
         time: '',
         duration: '60',
@@ -179,7 +180,7 @@ export function EmailsTab({
                   required
                   value={emailCfg.sender_email}
                   onChange={(e) => setEmailCfg({ ...emailCfg, sender_email: e.target.value })}
-                  placeholder="estudio@gmail.com"
+                  placeholder="negocio@gmail.com"
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
                 />
               </div>
@@ -310,12 +311,12 @@ export function EmailsTab({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <select
-              aria-label="Cliente guardado"
+              aria-label={t('{Cliente} {guardado|guardada:cliente}')}
               value={selectedClientId}
               onChange={(e) => handleSelectClient(e.target.value)}
               className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
             >
-              <option value="">Elegir cliente guardado (opcional)</option>
+              <option value="">{t('Elegir {cliente} {guardado|guardada:cliente} (opcional)')}</option>
               {clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name} {c.email ? `(${c.email})` : '(sin correo)'}
@@ -333,10 +334,10 @@ export function EmailsTab({
             />
             <input
               type="text"
-              aria-label="Nombre del cliente"
+              aria-label={t('Nombre {del|de la:cliente} {cliente}')}
               value={toName}
               onChange={(e) => setToName(e.target.value)}
-              placeholder="Nombre del cliente"
+              placeholder={t('Nombre {del|de la:cliente} {cliente}')}
               className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white"
             />
           </div>

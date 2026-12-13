@@ -8,6 +8,7 @@ from pathlib import Path
 from sqlalchemy import inspect, text
 from sqlalchemy.engine import Connection, Engine
 
+from backend.services import business, rubros, terms
 from backend.database import Base
 from backend.schema_v1 import COLUMNS
 
@@ -78,10 +79,12 @@ def _testimonial_columns(conn: Connection) -> None:
     ):
         if name not in present:
             conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} {definition}"))
+    # Las bases anteriores a los rubros son del primero.
+    first = rubros.load(business.DEFAULT_RUBRO).words
     # El botón principal de la portada reserva; solo cambia el texto si era el de fábrica.
     conn.execute(
         text("UPDATE site_settings SET hero_contact_cta = :new WHERE hero_contact_cta = :old"),
-        {"new": "Reservar una sesión", "old": "Consultar una sesión"},
+        {key: terms.fill(f"{verb} {{un|una cita}}", first) for key, verb in (("new", "Reservar"), ("old", "Consultar"))},
     )
 
 

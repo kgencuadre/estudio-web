@@ -1,3 +1,4 @@
+import { t } from '../../../lib/terms';
 import { Heart, Star, Trash2 } from 'lucide-react';
 import type { Gallery } from '../../../types';
 import type { GalleriesTabProps } from './tipos';
@@ -27,7 +28,7 @@ export function FotosGaleria({ g, onToggleFeatured, onDeletePhoto }: Props) {
                 </span>
                 {ph.is_client_favorite && (
                   <span className="inline-flex items-center gap-1 rounded bg-rose-500/20 px-1.5 py-0.5 text-xs font-medium text-rose-300">
-                    <Heart className="h-2.5 w-2.5 fill-current" /> Favorita del cliente
+                    <Heart className="h-2.5 w-2.5 fill-current" /> {t('Favorita {del|de la:cliente} {cliente}')}
                   </span>
                 )}
               </div>

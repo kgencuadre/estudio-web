@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useEffect, useMemo, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import type { Gallery } from '../../types';
@@ -91,7 +92,7 @@ export function GalleriesTab({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar galería por título, cliente o enlace..."
+            placeholder={t('Buscar galería por título, {cliente} o enlace...')}
             className="w-full rounded-xl border border-zinc-800 bg-zinc-950 min-h-11 py-2 pr-12 pl-9 text-sm text-white placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
           />
           {search && (

@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { apiFetch } from '../../api';
 import type { Datos } from '../useDatos';
@@ -57,7 +58,7 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
       );
       await Promise.all([refreshConversations(), refreshClients(), refreshDashboard()]);
       if (res.already_existed) {
-        showToast('success', `Vinculado a cliente existente: ${res.client_name}`);
+        showToast('success', `${t('Vinculado a {cliente} existente')}: ${res.client_name}`);
       }
     }, 'Contacto guardado en Base de Datos');
   };

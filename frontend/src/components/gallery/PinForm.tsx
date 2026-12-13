@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { Button, buttonClass } from '../../ui/Button';
 import { TextField } from '../../ui/Field';
+import { t } from '../../lib/terms';
 
 export function PinForm({ title, onUnlock }: { title: string; onUnlock: (pin: string) => Promise<void> }) {
   const [pin, setPin] = useState('');
@@ -24,7 +25,7 @@ export function PinForm({ title, onUnlock }: { title: string; onUnlock: (pin: st
         <div className="text-center">
           <p className="text-sm text-ui-muted">Galería privada</p>
           <h1 className="font-ui-display text-(length:--ui-text-xl)">{title}</h1>
-          <p className="mt-1 text-sm text-ui-muted">Escribe el PIN que te compartió el estudio.</p>
+          <p className="mt-1 text-sm text-ui-muted">{t('Escribe el PIN que te compartió {el|la negocio}.')}</p>
         </div>
         <TextField label="PIN de acceso" type="password" inputMode="numeric" autoComplete="one-time-code" value={pin} error={error} onChange={(event) => setPin(event.target.value)} />
         <Button type="submit">Abrir galería</Button>

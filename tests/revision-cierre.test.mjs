@@ -113,7 +113,7 @@ test('las ventanas tienen fondo y el menú del celular va pegado a la izquierda'
   const page = await open('agenda', 375);
   const fondo = (dialog) => dialog.evaluate((el) => getComputedStyle(el).backgroundColor);
   await page.getByRole('button', { name: 'Bloqueo personal' }).click();
-  assert.notEqual(await fondo(page.getByRole('dialog', { name: /Cita/ })), 'rgba(0, 0, 0, 0)');
+  assert.notEqual(await fondo(page.getByRole('dialog', { name: /Sesión/ })), 'rgba(0, 0, 0, 0)');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Más', exact: true }).click();
   const menu = page.getByRole('dialog', { name: 'Menú' });

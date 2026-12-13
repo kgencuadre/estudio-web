@@ -48,9 +48,9 @@ test('la ficha muestra pagos, citas, chats y galerías', async () => {
   const page = await open('clients');
   await expand(page, 'Ana Ejemplo');
   const file = card(page, 'Ana Ejemplo');
-  for (const name of ['Pagos', 'Citas', 'Chats', 'Galerías']) await file.getByRole('region', { name }).waitFor();
+  for (const name of ['Pagos', 'Sesiones', 'Chats', 'Galerías']) await file.getByRole('region', { name }).waitFor();
   await file.getByRole('region', { name: 'Pagos' }).getByText('Saldo').waitFor();
-  await file.getByRole('region', { name: 'Citas' }).getByText('Sesión de Ana Ejemplo').waitFor();
+  await file.getByRole('region', { name: 'Sesiones' }).getByText('Sesión de Ana Ejemplo').waitFor();
   await file.getByRole('region', { name: 'Galerías' }).getByText('Galería de ejemplo').waitFor();
   await file.getByRole('region', { name: 'Chats' }).getByRole('button', { name: /Abrir chat/ }).click();
   await page.waitForURL(/conversation=\d+/);

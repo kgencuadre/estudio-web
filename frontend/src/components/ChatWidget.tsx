@@ -7,6 +7,7 @@ import { useChat } from './chat/useChat';
 import { useChatFocus } from './chat/useChatFocus';
 import { useOverForm } from './chat/useOverForm';
 import { useViewportVars } from './chat/useViewport';
+import { t } from '../lib/terms';
 
 const HEADER_BUTTON = `inline-flex h-11 w-11 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface-2 hover:text-ui-text ${FOCUS_RING}`;
 // En el celular ocupa lo que se ve; en pantallas anchas es una ventana.
@@ -18,12 +19,12 @@ interface Props {
   errorMessage?: string; sendLabel?: string; uploadTitle?: string; fullPageHint?: string;
 }
 
-export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = 'Asistente de Paquetes', statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.' }: Props) {
+export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = t('Asistente de {Servicios}'), statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.' }: Props) {
   const [open, setOpen] = useState(fullPage);
   const overForm = useOverForm();
   const focus = useChatFocus(open, fullPage, overForm);
   const viewport = useViewportVars();
-  const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ¿En qué tipo de sesión estás interesado? Puedo recomendarte paquetes, precios y ayudarte a reservar.`, errorMessage);
+  const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ${t('¿Qué {servicio} te interesa? Puedo recomendarte {servicios}, precios y ayudarte a reservar.')}`, errorMessage);
 
   useEffect(() => {
     if (!open || fullPage) return;

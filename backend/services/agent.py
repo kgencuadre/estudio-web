@@ -22,7 +22,8 @@ from backend.services.sales_playbook import (
     classify_stage_and_intent,
     humanize_reply,
 )
-from backend.services.prompt_defaults import DEFAULTS
+from backend.services import terms
+from backend.services.prompt_defaults import default_sections
 
 # Conversación del dueño al probar la IA: no genera avisos.
 AI_TEST_SESSION = "admin_test_sandbox"
@@ -32,7 +33,7 @@ AI_SECTIONS = {
     "identity": "1. QUIÉN ERES",
     "personality": "2. PERSONALIDAD Y FORMA DE ESCRIBIR",
     "conversation_flow": "3. CÓMO LLEVAR LA CONVERSACIÓN (FLUJO DE VENTA)",
-    "studio_info": "4. INFORMACIÓN DEL ESTUDIO",
+    "studio_info": "4. INFORMACIÓN {del|de la negocio}",
     "faq": "5. PREGUNTAS FRECUENTES",
     "limits": "6. LÍMITES (LO QUE NUNCA DEBES HACER)",
     "examples": "7. EJEMPLOS DE CONVERSACIÓN",
@@ -53,18 +54,25 @@ def money(value: float) -> str:
 def get_or_create_ai_config(db: Session) -> AIConfig:
     cfg = db.query(AIConfig).filter(AIConfig.id == 1).first()
     if not cfg:
-        cfg = AIConfig(id=1, **DEFAULTS)
+        cfg = AIConfig(id=1, **default_sections())
         db.add(cfg)
         db.commit()
         db.refresh(cfg)
     elif not (cfg.identity or "").strip():
         # Configuración antigua (4 campos): se carga el entrenamiento nuevo.
         # Los textos viejos quedan guardados en sales_rules / extra_instructions.
-        for field, text in DEFAULTS.items():
+        for field, text in default_sections().items():
             setattr(cfg, field, text)
         db.commit()
         db.refresh(cfg)
     return cfg
+
+
+def _rubro_keywords() -> list[str]:
+    """Cómo llama el rubro a sus citas, servicios y local, con y sin tilde."""
+    table = terms.words()
+    found = [table[key].singular.lower() for key in ("cita", "servicio", "negocio")]
+    return found + [word.replace("ó", "o").replace("é", "e").replace("í", "i") for word in found]
 
 
 def list_conversation_files() -> list[str]:
@@ -90,7 +98,7 @@ def _load_conversations_context(db: Session) -> str:
 def _format_packages_context(db: Session) -> str:
     packages = db.query(Package).filter(Package.is_active.is_(True)).order_by(Package.price).all()
     if not packages:
-        return "Actualmente no hay paquetes cargados. Invita al cliente a dejar sus datos en el formulario."
+        return terms.fill("Actualmente no hay {servicios} {cargados|cargadas:servicio}. Invita al cliente a dejar sus datos en el formulario.")
     lines = []
     for p in packages:
         lines.append(f"- {p.name} ({money(p.price)}): {p.description}. Incluye: {p.deliverables}")
@@ -112,6 +120,7 @@ def build_system_instruction(
     now = business.now()
     parts = []
     for field, title in AI_SECTIONS.items():
+        title = terms.fill(title)
         body = (getattr(ai_cfg, field) or "").strip()
         if field == "studio_info":
             body = (
@@ -121,8 +130,8 @@ def build_system_instruction(
             convs = _load_conversations_context(db)
             if convs:
                 body += (
-                    "\n\nCONVERSACIONES REALES DEL ESTUDIO (imita el tono y la forma de vender; "
-                    "NO copies precios, fechas ni datos personales de ellas, pueden estar desactualizados):\n\n"
+                    terms.fill("\n\nCONVERSACIONES REALES {del|de la negocio} (imita el tono y la forma de vender; ")
+                    + "NO copies precios, fechas ni datos personales de ellas, pueden estar desactualizados):\n\n"
                     + convs
                 )
         if body:
@@ -138,7 +147,7 @@ def build_system_instruction(
         context += f"\n- Contacto: {client_name}."
     additional_guidance = get_or_create_message_content_settings(db).ai_guidance.strip()
     if additional_guidance:
-        parts.append(f"## Indicaciones adicionales del estudio\n{additional_guidance}")
+        parts.append(terms.fill("## Indicaciones adicionales {del|de la negocio}") + f"\n{additional_guidance}")
     parts.append(context)
     parts.append(build_sellbird_guidance(stage))
     return "\n\n".join(parts)
@@ -148,7 +157,7 @@ def _fallback_reply(user_message: str, db: Session) -> str:
     text = user_message.lower()
     fallback = read_message_content_settings(db)["ai_fallback"]
 
-    if any(k in text for k in ["precio", "paquete", "cuanto", "cuánto", "costo", "tarifa", "valor", "estudio", "sesion", "sesión", "reserv"]):
+    if any(k in text for k in ["precio", "cuanto", "cuánto", "costo", "tarifa", "valor", "reserv", *_rubro_keywords()]):
         return render_message_template(fallback["booking"], {"studio_name": business.profile().name})
 
     if any(k in text for k in ["galeria", "galería", "descargar", "enlace", "link"]):
@@ -503,7 +512,7 @@ def process_chat_message(
     if intent == "NO_INTERESADO":
         conv.ai_paused = True
         optout_msg = (
-            f"Muchas gracias por avisarnos. Si en otro momento necesitas fotos en {business.profile().name}, "
+            f"Muchas gracias por avisarnos. Si en otro momento nos necesitas en {business.profile().name}, "
             "por aquí estaremos."
         )
         db.add(Message(conversation_id=conv.id, role="assistant", content=optout_msg))
@@ -551,7 +560,7 @@ def generate_draft_reply(db: Session, conv: Conversation) -> str:
     )
     history.reverse()
     if not history:
-        return f"Hola, gracias por escribir a {business.profile().name}. ¿Para qué fecha buscas tu sesión?"
+        return terms.fill("Hola, gracias por escribir a {studio_name}. ¿Para qué fecha buscas tu {cita}?").replace("{studio_name}", business.profile().name)
 
     ai_cfg = get_or_create_ai_config(db)
     last_user = next((m.content for m in reversed(history) if m.role == "user"), history[-1].content)

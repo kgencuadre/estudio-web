@@ -7,7 +7,7 @@ import { remainingLabel, sizedUrl } from './photos';
 const facts = (gallery: Gallery) => [
   gallery.client_name,
   gallery.event_date,
-  `${gallery.photos.length} fotografías`,
+  `${gallery.photos.length} fotos`,
   gallery.expires_at && remainingLabel(gallery.expires_at),
 ].filter(Boolean).join(' · ');
 

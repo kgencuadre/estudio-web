@@ -1,3 +1,4 @@
+import { t } from '../lib/terms';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut } from 'lucide-react';
@@ -67,7 +68,7 @@ export function ClientPortalPage() {
   const { hash } = useLocation();
   const name = studio?.studio_name ?? '';
 
-  useEffect(() => { if (name) document.title = pageTitle('Área de clientes', name); }, [name]);
+  useEffect(() => { if (name) document.title = pageTitle(t('Área de {clientes}'), name); }, [name]);
 
   const signedIn = session.token && !hash.startsWith(RESET_HASH);
   return (

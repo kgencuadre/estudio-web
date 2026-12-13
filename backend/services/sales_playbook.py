@@ -1,17 +1,21 @@
 import re
 
+from backend.services import terms
+
 
 def classify_stage_and_intent(message: str, current_stage: str = "SALUDO") -> tuple[str, str]:
     """Classify conversation stage and buyer intent (adapted from Sellbird handler)."""
     text = message.lower().strip()
+    rubro = terms.current()
+    service = (rubro.words if rubro else terms.GENERIC)["servicio"].singular.lower()
+    handoff = tuple(rubro.handoff_phrases) if rubro else ()
 
     # 1. Explicit escalation / human handoff / complaint
     if any(
         k in text
         for k in [
             "hablar con una persona",
-            "hablar con el fotografo",
-            "hablar con el fotógrafo",
+            *handoff,
             "con un humano",
             "reclamo",
             "queja",
@@ -46,7 +50,8 @@ def classify_stage_and_intent(message: str, current_stage: str = "SALUDO") -> tu
             "confirmo",
             "quiero ese",
             "quiero el plan",
-            "quiero el paquete",
+            f"quiero el {service}",
+            f"quiero la {service}",
             "seña",
             "abono",
             "transferencia",
@@ -83,8 +88,8 @@ def classify_stage_and_intent(message: str, current_stage: str = "SALUDO") -> tu
             "valor",
             "cuanto",
             "cuánto",
-            "paquete",
             "plan",
+            service,
             "incluye",
             "disponibilidad",
             "fecha",
@@ -120,14 +125,14 @@ def humanize_reply(text: str) -> str:
 
 
 _STAGE_HINTS = {
-    "SALUDO": "Saluda, pide nombre y tipo de sesión, y pregunta para qué fecha la busca antes de dar precios.",
+    "SALUDO": "Saluda, pide nombre y tipo de {servicio}, y pregunta para qué fecha lo busca antes de dar precios.",
     "CALIFICACION": "Consigue la fecha deseada y verifica disponibilidad con consultar_agenda antes de presentar planes.",
     "PRESENTACION": "Con fecha revisada, resume planes y recomienda el ideal según lo que busca; termina con 1 sola pregunta.",
-    "OBJECION": "Valida su duda con empatía, destaca el valor de la sesión y sugiere el plan más accesible sin ofrecer descuentos.",
+    "OBJECION": "Valida su duda con empatía, destaca el valor {del|de la servicio} y sugiere el plan más accesible sin ofrecer descuentos.",
     "CIERRE": "Explica el abono del 30%, pide nombre completo, teléfono y comprobante, y registra si ya confirmó.",
 }
 
 
 def build_sellbird_guidance(stage: str) -> str:
-    hint = _STAGE_HINTS.get(stage, _STAGE_HINTS["CALIFICACION"])
+    hint = terms.fill(_STAGE_HINTS.get(stage, _STAGE_HINTS["CALIFICACION"]))
     return f"ETAPA ACTUAL: {stage} — {hint}"

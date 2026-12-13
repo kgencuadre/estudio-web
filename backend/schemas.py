@@ -538,7 +538,7 @@ class DriveConfigUpdate(BaseModel):
 class EmailConfigOut(BaseModel):
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = 587
-    sender_name: str = "KG.Encuadre"
+    sender_name: str = ""
     sender_email: str = ""
     has_app_password: bool = False
     service_policies: str = ""
@@ -551,7 +551,7 @@ class EmailConfigOut(BaseModel):
 class EmailConfigUpdate(BaseModel):
     smtp_host: str = "smtp.gmail.com"
     smtp_port: int = Field(default=587, ge=1, le=65535)
-    sender_name: str = "KG.Encuadre"
+    sender_name: str = ""
     sender_email: str = ""
     app_password: str | None = None
     service_policies: str = ""

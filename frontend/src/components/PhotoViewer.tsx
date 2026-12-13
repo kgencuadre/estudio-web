@@ -36,7 +36,7 @@ type Props = {
   footer?: (photo: Photo) => ReactNode;
 };
 
-export function PhotoViewer({ photos, index, onChange, label = 'Visor de fotografía del portafolio', source = (photo) => photo.url, footer }: Props) {
+export function PhotoViewer({ photos, index, onChange, label = 'Visor de fotos del portafolio', source = (photo) => photo.url, footer }: Props) {
   const total = photos.length;
   // Al quitar una favorita la lista se acorta: se queda en la última.
   const current = index === null || total === 0 ? null : Math.min(index, total - 1);

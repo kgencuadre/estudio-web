@@ -1,3 +1,4 @@
+import { t } from '../../lib/terms';
 import { Calendar, DollarSign, Inbox, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Appointment, Booking, Client, Conversation } from '../../types';
@@ -20,7 +21,7 @@ export function Hoy({ onNavigate, onEditClient, onConvertBooking, ...datos }: Ho
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Bloque titulo="Citas de hoy" icon={Calendar} vacio="No tienes citas para hoy." verTodo={{ texto: 'Ver agenda', onClick: () => onNavigate('agenda') }}
+      <Bloque titulo={t('{Citas} de hoy')} icon={Calendar} vacio={t('No tienes {citas} para hoy.')} verTodo={{ texto: 'Ver agenda', onClick: () => onNavigate('agenda') }}
         filas={citas.map((cita) => ({
           id: cita.id,
           titulo: cita.client_name || cita.title,
@@ -34,7 +35,7 @@ export function Hoy({ onNavigate, onEditClient, onConvertBooking, ...datos }: Ho
           detalle: chat.messages.at(-1)?.content ?? '',
           accion: { texto: 'Responder', etiqueta: `Responder a ${chatName(chat)}`, onClick: () => navigate(`/admin?conversation=${chat.id}`) },
         }))} />
-      <Bloque titulo="Pagos pendientes" icon={DollarSign} vacio="Nadie tiene saldo pendiente." verTodo={{ texto: 'Ver clientes', onClick: () => onNavigate('clients') }}
+      <Bloque titulo="Pagos pendientes" icon={DollarSign} vacio="Nadie tiene saldo pendiente." verTodo={{ texto: t('Ver {clientes}'), onClick: () => onNavigate('clients') }}
         filas={porCobrar.map((client) => ({
           id: client.id,
           titulo: client.name,
@@ -46,7 +47,7 @@ export function Hoy({ onNavigate, onEditClient, onConvertBooking, ...datos }: Ho
           id: booking.id,
           titulo: booking.name,
           detalle: booking.preferred_date ? `Para el ${booking.preferred_date}` : booking.message,
-          accion: { texto: 'Convertir', etiqueta: `Convertir en cliente a ${booking.name}`, onClick: () => onConvertBooking(booking.id) },
+          accion: { texto: 'Convertir', etiqueta: `${t('Convertir en {cliente}')} a ${booking.name}`, onClick: () => onConvertBooking(booking.id) },
         }))} />
     </div>
   );

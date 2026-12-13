@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from backend.services import terms
 from backend.errors import field_error
 from backend.models import Client, Package
 
@@ -42,7 +43,7 @@ def find_package(db: Session, package_id: int | None) -> Package | None:
         return None
     package = db.get(Package, package_id)
     if package is None:
-        raise field_error("package_id", "ese paquete no existe")
+        raise field_error("package_id", terms.fill("{ese|esa servicio} no existe"))
     return package
 
 
