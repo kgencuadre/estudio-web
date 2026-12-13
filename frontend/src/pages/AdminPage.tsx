@@ -1388,7 +1388,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
   const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
     dashboard: { title: 'Dashboard', subtitle: 'Resumen de actividad y tareas que requieren atención' },
     settings: { title: 'Seguridad de la app', subtitle: 'Opciones de acceso de la aplicación instalada' },
-    website: { title: 'Web principal', subtitle: 'Edita la portada, About, blog, FAQ y datos públicos' },
+    website: { title: 'Web principal', subtitle: 'Edita la portada, Sobre nosotros, blog, FAQ y datos públicos' },
     clients: { title: 'Clientes & CRM', subtitle: 'Fichas, pagos, galerías vinculadas e historial de conversaciones' },
     agenda: { title: 'Agenda de Sesiones', subtitle: 'Disponibilidad sincronizada con el asistente virtual' },
     galleries: { title: 'Galerías Privadas', subtitle: 'Entrega de fotos, Google Drive y cronómetros de expiración' },

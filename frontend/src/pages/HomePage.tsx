@@ -16,6 +16,7 @@ import { apiFetch } from '../api';
 import { ChatWidget } from '../components/ChatWidget';
 import { SiteHeader } from '../components/SiteHeader';
 import { SiteFooter } from '../components/SiteFooter';
+import { navLabels } from '../components/siteNav';
 import { DEFAULT_SITE_CONTENT, type BlogPostData, type SiteContentData } from '../components/admin/WebsiteContentTab';
 import type { Package, Photo } from '../types';
 
@@ -34,7 +35,7 @@ function formatCLP(currency: string, value: number): string {
 
 export function HomePage() {
   const [studio, setStudio] = useState<StudioData>({
-    studio_name: 'KG.Encuadre',
+    studio_name: '',
     currency: '$',
     packages: [],
     portfolio: [],
@@ -130,7 +131,7 @@ export function HomePage() {
   return (
     <div className="kg-home min-h-screen overflow-x-hidden pb-20">
       {/* Navbar */}
-      <SiteHeader studioName={studio.studio_name} activePage="home" labels={{ about: content.nav_about_label, blog: content.nav_blog_label, portfolio: content.nav_portfolio_label, client: content.nav_client_label, contact: content.nav_contact_label }} />
+      <SiteHeader studioName={studio.studio_name} activePage="home" labels={navLabels(content)} />
 
       {/* Editorial Hero with Background Photo */}
       <section className="kg-hero">
@@ -421,7 +422,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <SiteFooter studioName={studio.studio_name} contactPhone={content.contact_phone} contactEmail={content.contact_email} instagramUrl={content.instagram_url} locationText={content.location_text} labels={{ about: content.nav_about_label, blog: content.nav_blog_label, portfolio: content.nav_portfolio_label, client: content.nav_client_label, contact: content.nav_contact_label }} />
+      <SiteFooter studioName={studio.studio_name} contactPhone={content.contact_phone} contactEmail={content.contact_email} instagramUrl={content.instagram_url} locationText={content.location_text} labels={navLabels(content)} />
 
       <ChatWidget studioName={studio.studio_name} greeting={content.chat_greeting} buttonLabel={content.chat_button_label} statusLabel={content.chat_status_label} phoneLabel={content.chat_phone_label} phonePlaceholder={content.chat_phone_placeholder} inputPlaceholder={content.chat_input_placeholder} loadingLabel={content.chat_loading_label} errorMessage={content.chat_error_message} sendLabel={content.chat_send_label} uploadTitle={content.chat_upload_title} fullPageHint={content.chat_fullpage_hint} />
       {content.contact_phone.replace(/\D/g, '') && <a

@@ -37,7 +37,7 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   currency: '$', timezone: 'America/Santiago', brand_color: '#fbbf24', site_theme: 'dark', location_text: 'Santiago, Chile · Estudio fotográfico', hero_kicker: 'Fotografía Editorial • Eventos • Retratos',
   hero_title: 'Historias reales capturadas con luz, emoción y detalle.', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: 'Reservar sesión', hero_caption: '',
   hero_photo_id: null, hero_photo_url: '', process_title: 'Proceso de trabajo', process_items: [],
-  portfolio_title: 'Portafolio seleccionado', portfolio_description: 'Una muestra reciente de sesiones y coberturas.', instagram_url: 'https://www.instagram.com/kg.encuadre/', instagram_label: '@kg.encuadre', portfolio_empty_message: 'Aún no hay fotografías destacadas.',
+  portfolio_title: 'Portafolio seleccionado', portfolio_description: 'Una muestra reciente de sesiones y coberturas.', instagram_url: '', instagram_label: '', portfolio_empty_message: 'Aún no hay fotografías destacadas.',
   packages_title: 'Paquetes fotográficos', packages_description: 'Todos incluyen galería privada online para ver y descargar tus fotos.', packages_note: '', popular_package_label: 'Más elegido', package_cta_label: 'Elegir este paquete',
   faq_title: 'Preguntas frecuentes', faq_items: [],
   booking_title: 'Solicita tu Sesión o Cotización', booking_description: 'Completa el formulario y me pondré en contacto contigo por WhatsApp o correo para confirmar disponibilidad.',
@@ -45,9 +45,9 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   booking_required_note: 'Los campos marcados con * son obligatorios.', booking_name_label: 'Nombre completo', booking_name_placeholder: 'Ej. Sofía Martínez', booking_phone_label: 'Teléfono / WhatsApp', booking_phone_placeholder: '+56 9 ...',
   booking_email_label: 'Correo electrónico', booking_email_placeholder: 'laura@correo.com', booking_date_label: 'Fecha deseada', booking_package_label: 'Paquete de interés', booking_package_empty_label: 'Aún no decido / Consultar',
   booking_message_label: 'Cuéntame sobre tu sesión o evento', booking_message_placeholder: 'Lugar, cantidad de personas, estilo que buscas...', booking_submit_label: 'Enviar solicitud',
-  contact_phone: '', contact_email: '', about_title: 'Sobre KG Encuadre', about_subtitle: '', about_body: '',
+  contact_phone: '', contact_email: '', about_title: '', about_subtitle: '', about_body: '',
   about_photo_id: null, about_photo_url: '', blog_intro: '', blog_title: 'Blog', chat_button_label: 'Asistente de Paquetes', chat_greeting: '', chat_status_label: 'Asistente virtual',
-  nav_about_label: 'About', nav_blog_label: 'Blog', nav_portfolio_label: 'Portfolio', nav_client_label: 'Mis galerías', nav_contact_label: 'Contacto',
+  nav_about_label: 'Sobre nosotros', nav_blog_label: 'Blog', nav_portfolio_label: 'Portafolio', nav_client_label: 'Mis galerías', nav_contact_label: 'Contacto',
   home_blog_all_label: 'Ver todas las entradas', about_contact_cta_label: 'Consultar una sesión', about_blog_cta_label: 'Leer el blog',
   blog_back_label: 'Volver al blog', blog_more_label: 'Más entradas', blog_read_label: 'Leer artículo', blog_empty_label: 'Todavía no hay artículos publicados.',
   blog_error_label: 'No pudimos cargar las entradas en este momento.', blog_post_error_label: 'No pudimos abrir esta entrada.', booking_sending_label: 'Enviando...',
@@ -125,14 +125,14 @@ export function WebsiteContentTab({
           <details className="cms-accordion"><summary className="cms-accordion-summary">Etiquetas de navegación y páginas</summary>
             <fieldset className="grid gap-4 border-t border-zinc-800 pt-5 sm:grid-cols-2">
               <legend className="sr-only">Etiquetas de navegación y páginas</legend>
-              <label className={labelClass}>Navegación: About<input className={fieldClass} maxLength={80} value={draft.nav_about_label} onChange={(e) => setField('nav_about_label', e.target.value)} /></label>
+              <label className={labelClass}>Navegación: Sobre nosotros<input className={fieldClass} maxLength={80} value={draft.nav_about_label} onChange={(e) => setField('nav_about_label', e.target.value)} /></label>
               <label className={labelClass}>Navegación: Blog<input className={fieldClass} maxLength={80} value={draft.nav_blog_label} onChange={(e) => setField('nav_blog_label', e.target.value)} /></label>
               <label className={labelClass}>Navegación: Portfolio<input className={fieldClass} maxLength={80} value={draft.nav_portfolio_label} onChange={(e) => setField('nav_portfolio_label', e.target.value)} /></label>
               <label className={labelClass}>Navegación: galerías de clientes<input className={fieldClass} maxLength={80} value={draft.nav_client_label} onChange={(e) => setField('nav_client_label', e.target.value)} /></label>
               <label className={labelClass}>Navegación: contacto<input className={fieldClass} maxLength={80} value={draft.nav_contact_label} onChange={(e) => setField('nav_contact_label', e.target.value)} /></label>
               <label className={labelClass}>Enlace a todas las entradas<input className={fieldClass} maxLength={100} value={draft.home_blog_all_label} onChange={(e) => setField('home_blog_all_label', e.target.value)} /></label>
-              <label className={labelClass}>Botón de contacto en About<input className={fieldClass} maxLength={100} value={draft.about_contact_cta_label} onChange={(e) => setField('about_contact_cta_label', e.target.value)} /></label>
-              <label className={labelClass}>Botón al Blog en About<input className={fieldClass} maxLength={100} value={draft.about_blog_cta_label} onChange={(e) => setField('about_blog_cta_label', e.target.value)} /></label>
+              <label className={labelClass}>Botón de contacto en Sobre nosotros<input className={fieldClass} maxLength={100} value={draft.about_contact_cta_label} onChange={(e) => setField('about_contact_cta_label', e.target.value)} /></label>
+              <label className={labelClass}>Botón al Blog en Sobre nosotros<input className={fieldClass} maxLength={100} value={draft.about_blog_cta_label} onChange={(e) => setField('about_blog_cta_label', e.target.value)} /></label>
               <label className={labelClass}>Volver al listado del Blog<input className={fieldClass} maxLength={100} value={draft.blog_back_label} onChange={(e) => setField('blog_back_label', e.target.value)} /></label>
               <label className={labelClass}>Enlace a más entradas<input className={fieldClass} maxLength={100} value={draft.blog_more_label} onChange={(e) => setField('blog_more_label', e.target.value)} /></label>
               <label className={labelClass}>Botón de cada artículo<input className={fieldClass} maxLength={100} value={draft.blog_read_label} onChange={(e) => setField('blog_read_label', e.target.value)} /></label>
@@ -260,21 +260,21 @@ export function WebsiteContentTab({
 
           <div className="flex flex-wrap items-center gap-3 border-t border-zinc-800 pt-5">
             <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950 hover:bg-amber-300"><Save className="h-4 w-4"/>Guardar contenido web</button>
-            <a href="/about" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver About</a>
+            <a href="/about" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver Sobre nosotros</a>
             <a href="/blog" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver Blog</a>
           </div>
         </form>
       </section>
 
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
-        <details className="cms-accordion"><summary className="cms-accordion-summary">About<span>Edita tu presentación, historia y fotografía.</span></summary>
+        <details className="cms-accordion"><summary className="cms-accordion-summary">Sobre nosotros<span>Edita tu presentación, historia y fotografía.</span></summary>
         <p className="mb-5 text-sm text-zinc-400">La página se publica con la información que guardes aquí. La biografía queda pendiente hasta que la escribas.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={labelClass}>Título de la página<input className={fieldClass} maxLength={180} value={draft.about_title} onChange={(e) => setField('about_title', e.target.value)} /></label>
           <label className={labelClass}>Presentación breve<input className={fieldClass} maxLength={300} value={draft.about_subtitle} onChange={(e) => setField('about_subtitle', e.target.value)} /></label>
           <label className={`${labelClass} sm:col-span-2`}>Tu historia, enfoque y experiencia<textarea className={fieldClass} rows={8} maxLength={10000} value={draft.about_body} onChange={(e) => setField('about_body', e.target.value)} placeholder="Escribe aquí tu presentación. Puedes separar párrafos con una línea en blanco." /></label>
-          <label className={`${labelClass} sm:col-span-2`}>Fotografía de About<select className={fieldClass} value={draft.about_photo_id ?? ''} onChange={(e) => setField('about_photo_id', e.target.value ? Number(e.target.value) : null)}><option value="">Sin fotografía</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select></label>
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" onClick={() => void onSave(draft)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">About, presentación y contacto quedan guardados con este botón.</p></div>
+          <label className={`${labelClass} sm:col-span-2`}>Fotografía de Sobre nosotros<select className={fieldClass} value={draft.about_photo_id ?? ''} onChange={(e) => setField('about_photo_id', e.target.value ? Number(e.target.value) : null)}><option value="">Sin fotografía</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select></label>
+          <div className="flex flex-wrap items-center gap-3 sm:col-span-2"><button type="button" onClick={() => void onSave(draft)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">La presentación y el contacto quedan guardados con este botón.</p></div>
         </div>
         </details>
       </section>

@@ -16,20 +16,6 @@
   color: var(--kg-ink);
   font-family: Inter, ui-sans-serif, system-ui, sans-serif;
 }
-.kg-header {
-  border-bottom: 1px solid rgb(63 63 70 / 75%);
-  background: rgb(9 9 11 / 92%);
-  backdrop-filter: blur(14px);
-}
-.kg-site-header-inner { flex-wrap: wrap; }
-.kg-site-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .25rem .85rem; }
-.kg-site-nav a, .kg-site-footer a { min-block-size: 2.75rem; display: inline-flex; align-items: center; color: #d4d4d8; text-decoration: none; }
-.kg-site-nav a:hover, .kg-site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: .2em; }
-.kg-site-nav a[aria-current="page"] { color: #fff; text-decoration: underline; text-underline-offset: .25em; }
-.kg-site-nav .kg-client-link { padding-inline: .85rem; border-radius: 999px; background: #fbbf24; color: #09090b; }
-.kg-site-nav .kg-client-link:hover { background: #fcd34d; color: #09090b; }
-.kg-site-nav :focus-visible, .kg-site-footer :focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
-.kg-site-footer { border-color: #27272a; color: #a1a1aa; }
 .cms-accordion { border-top: 1px solid #27272a; }
 .cms-accordion-summary {
   display: flex;
@@ -67,9 +53,6 @@
 .kg-public-page .hover\:bg-stone-700:hover { background-color: #fcd34d !important; color: #09090b !important; }
 .kg-article-card img { aspect-ratio: 4 / 3; width: 100%; object-fit: cover; }
 @media (max-width: 760px) {
-  .kg-site-header-inner { justify-content: center; }
-  .kg-site-nav { width: 100%; justify-content: center; column-gap: .55rem; }
-  .kg-site-nav a { font-size: .75rem; }
   .kg-page-content { width: min(100% - 2rem, 72rem); }
 }
 .kg-home .kg-hero {
@@ -114,7 +97,7 @@
 .kg-home #reservar input, .kg-home #reservar select, .kg-home #reservar textarea { background: #09090b; color: var(--kg-ink); border-color: #3f3f46; }
 .kg-home footer { border-color: #27272a !important; }
 .kg-home footer a { color: #d4d4d8; }
-.kg-home .kg-header a:focus-visible, .kg-home section a:focus-visible, .kg-home button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
+.kg-home section a:focus-visible, .kg-home button:focus-visible { outline: 3px solid #fbbf24; outline-offset: 3px; }
 @media (max-width: 760px) {
   .kg-home .kg-hero { min-height: auto; grid-template-columns: 1fr; gap: 2rem; padding-top: 3rem; }
   .kg-hero h1 { max-width: 12ch; font-size: clamp(3rem, 13vw, 5rem); }

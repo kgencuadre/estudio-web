@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { apiFetch } from '../api';
 import { SiteFooter } from '../components/SiteFooter';
+import { navLabels } from '../components/siteNav';
 import { SiteHeader } from '../components/SiteHeader';
 import type { BlogPostData, SiteContentData } from '../components/admin/WebsiteContentTab';
 
@@ -27,20 +28,20 @@ export function BlogPage() {
     else tasks.push(apiFetch<BlogPostData[]>('/api/blog').then((data) => { if (live) setPosts(data); }).catch((err) => { if (live) setError(err instanceof Error ? err.message : 'No se pudo cargar el blog.'); }));
     void Promise.all(tasks).then(() => {
       if (!live) return;
-      document.title = slug ? `${slug} | Blog KG Encuadre` : `Blog | ${studio?.studio_name || 'KG Encuadre'}`;
+      document.title = slug ? `${slug} | Blog` : `Blog | ${studio?.studio_name || ''}`;
     });
     return () => { live = false; };
   }, [slug]);
 
   useEffect(() => {
-    if (post) document.title = `${post.title} | ${studio?.studio_name || 'KG Encuadre'}`;
+    if (post) document.title = `${post.title} | ${studio?.studio_name || ''}`;
     else if (!slug && studio) document.title = `Blog | ${studio.studio_name}`;
   }, [post, slug, studio]);
 
-  const name = studio?.studio_name || 'KG Encuadre';
+  const name = studio?.studio_name || '';
   const content = studio?.content;
   return <div className="kg-public-page">
-    <SiteHeader studioName={name} activePage="blog" labels={{ about: content?.nav_about_label || 'About', blog: content?.nav_blog_label || 'Blog', portfolio: content?.nav_portfolio_label || 'Portfolio', client: content?.nav_client_label || 'Mis galerías', contact: content?.nav_contact_label || 'Contacto' }} />
+    <SiteHeader studioName={name} activePage="blog" labels={navLabels(content)} />
     <main className="kg-page-content">
       {slug ? <>
         <Link to="/blog" className="inline-flex min-h-11 items-center gap-2 text-sm text-stone-600 hover:text-stone-950"><ArrowLeft className="h-4 w-4"/>{content?.blog_back_label || 'Volver al blog'}</Link>
@@ -64,6 +65,6 @@ export function BlogPage() {
         </div>}
       </>}
     </main>
-    <SiteFooter studioName={name} contactPhone={content?.contact_phone || ''} contactEmail={content?.contact_email || ''} instagramUrl={content?.instagram_url || ''} locationText={content?.location_text || ''} labels={{ about: content?.nav_about_label || 'About', blog: content?.nav_blog_label || 'Blog', portfolio: content?.nav_portfolio_label || 'Portfolio', client: content?.nav_client_label || 'Mis galerías', contact: content?.nav_contact_label || 'Contacto' }}/>
+    <SiteFooter studioName={name} contactPhone={content?.contact_phone || ''} contactEmail={content?.contact_email || ''} instagramUrl={content?.instagram_url || ''} locationText={content?.location_text || ''} labels={navLabels(content)}/>
   </div>;
 }

@@ -1,1 +1,0 @@
-import{c as e,j as r,R as t}from"./index-BI0M3d9f.js";import{A as o,B as s,a}from"./AppErrorBoundary-CTP7mMnb.js";e.createRoot(document.getElementById("root")).render(r.jsx(t.StrictMode,{children:r.jsx(o,{children:r.jsx(s,{children:r.jsx(a,{standaloneChat:!0})})})}));

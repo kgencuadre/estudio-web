@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Image as ImageIcon, LogOut } from 'lucide-react';
 import type { Gallery } from '../types';
-import { SiteHeader, type PublicNavLabels } from '../components/SiteHeader';
+import { SiteHeader } from '../components/SiteHeader';
+import { navLabels as toNavLabels, type PublicNavLabels } from '../components/siteNav';
 import { apiFetch } from '../api';
 
 const KEY = 'kg_client_portal_token';
@@ -16,10 +17,10 @@ export function ClientPortalPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loadingGalleries, setLoadingGalleries] = useState(Boolean(token));
-  const [studioName, setStudioName] = useState('KG Encuadre');
-  const [navLabels, setNavLabels] = useState<PublicNavLabels>({ about: 'About', blog: 'Blog', portfolio: 'Portfolio', client: 'Mis galerías', contact: 'Contacto' });
+  const [studioName, setStudioName] = useState('');
+  const [navLabels, setNavLabels] = useState<PublicNavLabels>(toNavLabels());
 
-  useEffect(() => { apiFetch<{ studio_name: string; content?: Record<string, string> }>('/api/studio').then((data) => { setStudioName(data.studio_name); if (data.content) setNavLabels({ about: data.content.nav_about_label || 'About', blog: data.content.nav_blog_label || 'Blog', portfolio: data.content.nav_portfolio_label || 'Portfolio', client: data.content.nav_client_label || 'Mis galerías', contact: data.content.nav_contact_label || 'Contacto' }); document.title = `Mis galerías | ${data.studio_name}`; }).catch(() => { document.title = 'Mis galerías | KG Encuadre'; }); }, []);
+  useEffect(() => { apiFetch<{ studio_name: string; content?: Record<string, string> }>('/api/studio').then((data) => { setStudioName(data.studio_name); if (data.content) setNavLabels(toNavLabels(data.content)); document.title = `Mis galerías | ${data.studio_name}`; }).catch(() => { document.title = 'Mis galerías'; }); }, []);
   useEffect(() => {
     if (!token) { setLoadingGalleries(false); return; }
     let live = true;
@@ -79,7 +80,7 @@ export function ClientPortalPage() {
           </Link>)}
         </div> : <div className="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-8 text-center"><h2 className="font-semibold text-stone-800">Aún no tienes galerías asignadas</h2><p className="mt-2 text-sm text-stone-600">Consulta al estudio para revisar cuándo estará disponible tu galería.</p></div>}
       </>}
-      <p className="mt-8 text-center text-sm"><Link to="/" className="text-stone-600 underline underline-offset-4 hover:text-stone-950">Volver a KG Encuadre</Link></p>
+      <p className="mt-8 text-center text-sm"><Link to="/" className="text-stone-600 underline underline-offset-4 hover:text-stone-950">Volver a {studioName || 'la portada'}</Link></p>
     </main>
   </div>;
 }

@@ -55,11 +55,24 @@ def _theme_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} VARCHAR DEFAULT '{default}'"))
 
 
+def _spanish_labels(conn: Connection) -> None:
+    """Solo cambia los textos en inglés que venían de fábrica; lo escrito por el dueño se respeta."""
+    if not inspect(conn).has_table("site_settings"):
+        return
+    for column, old, new in (
+        ("nav_about_label", "About", "Sobre nosotros"),
+        ("nav_portfolio_label", "Portfolio", "Portafolio"),
+        ("hero_portfolio_cta", "Explorar portfolio", "Explorar portafolio"),
+    ):
+        conn.execute(text(f"UPDATE site_settings SET {column} = :new WHERE {column} = :old"), {"new": new, "old": old})
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
     (2, "estado de los proveedores de IA", _ai_status_columns),
     (3, "color de marca y tema de la web", _theme_columns),
+    (4, "textos del menú en español", _spanish_labels),
 )
 
 
