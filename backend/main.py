@@ -6,8 +6,10 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 
+from backend.errors import validation_error_handler
 from backend.config import BASE_DIR, settings
 from backend.database import SessionLocal, engine
 from backend.migrations import apply_migrations
@@ -100,6 +102,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.add_exception_handler(RequestValidationError, validation_error_handler)
+
 
 @app.exception_handler(IntegrityError)
 def integrity_error_handler(_: Request, exc: IntegrityError):

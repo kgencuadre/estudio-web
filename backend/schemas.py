@@ -1,5 +1,9 @@
 from datetime import datetime
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict
+
+from backend.validators import Email, IsoDate, Money, Name, NotNull
 
 
 class PackageBase(BaseModel):
@@ -12,7 +16,8 @@ class PackageBase(BaseModel):
 
 
 class PackageCreate(PackageBase):
-    pass
+    name: Name
+    price: Money
 
 
 class PackageOut(PackageBase):
@@ -194,21 +199,27 @@ class ClientBase(BaseModel):
 
 
 class ClientCreate(ClientBase):
-    pass
+    name: Name
+    email: Email = ""
+    total_amount: Money = 0.0
+    amount_paid: Money = 0.0
+    session_date: IsoDate = ""
+    allow_credit: bool = False
 
 
 class ClientUpdate(BaseModel):
-    name: str | None = None
-    phone: str | None = None
-    email: str | None = None
-    color_tag: str | None = None
-    tag_label: str | None = None
+    name: Annotated[Name | None, NotNull] = None
+    phone: Annotated[str | None, NotNull] = None
+    email: Annotated[Email | None, NotNull] = None
+    color_tag: Annotated[str | None, NotNull] = None
+    tag_label: Annotated[str | None, NotNull] = None
     package_id: int | None = None
-    package_name: str | None = None
-    total_amount: float | None = None
-    amount_paid: float | None = None
-    session_date: str | None = None
-    notes: str | None = None
+    package_name: Annotated[str | None, NotNull] = None
+    total_amount: Annotated[Money | None, NotNull] = None
+    amount_paid: Annotated[Money | None, NotNull] = None
+    session_date: Annotated[IsoDate | None, NotNull] = None
+    notes: Annotated[str | None, NotNull] = None
+    allow_credit: bool = False
 
 
 class MessageOut(BaseModel):

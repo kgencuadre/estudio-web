@@ -81,6 +81,7 @@ from backend.schemas import (
     FAQItem,
     ProcessStep,
 )
+from backend.services.clients import check_payment, find_package
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -550,22 +551,21 @@ def list_clients(db: Session = Depends(get_db), _: str = Depends(verify_admin_to
 
 @router.post("/clients", response_model=ClientOut)
 def create_client(payload: ClientCreate, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    pkg_name = payload.package_name
-    if payload.package_id and not pkg_name:
-        pkg = db.query(Package).filter(Package.id == payload.package_id).first()
-        if pkg:
-            pkg_name = pkg.name
+    package = find_package(db, payload.package_id)
+    check_payment(payload.model_dump())
+    pkg_name = payload.package_name or (package.name if package else "")
 
     client = Client(
-        name=payload.name.strip(),
+        name=payload.name,
         phone=payload.phone.strip(),
         email=payload.email.strip(),
         color_tag=payload.color_tag,
         tag_label=payload.tag_label.strip() or "Cliente",
         package_id=payload.package_id,
         package_name=pkg_name,
+        total_amount=payload.total_amount,
         amount_paid=payload.amount_paid,
-        session_date=payload.session_date.strip(),
+        session_date=payload.session_date,
         notes=payload.notes.strip(),
     )
     db.add(client)
@@ -589,12 +589,14 @@ def update_client(
         raise HTTPException(status_code=404, detail="Cliente no encontrado")
 
     data = payload.model_dump(exclude_unset=True)
-    if "package_id" in data and data["package_id"] and not data.get("package_name"):
-        pkg = db.query(Package).filter(Package.id == data["package_id"]).first()
-        if pkg:
-            data["package_name"] = pkg.name
+    if data.get("package_id") != client.package_id:
+        package = find_package(db, data.get("package_id"))
+        if package and not data.get("package_name"):
+            data = {**data, "package_name": package.name}
+    check_payment(data, client)
     for k, v in data.items():
-        setattr(client, k, v)
+        if k != "allow_credit":
+            setattr(client, k, v)
     _link_conversations_to_client(db, client)
     db.commit()
     db.refresh(client)
