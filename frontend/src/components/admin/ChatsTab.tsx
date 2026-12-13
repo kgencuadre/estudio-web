@@ -9,6 +9,7 @@ import { Mensajes } from './chats/Mensajes';
 import { Redactor } from './chats/Redactor';
 import { Simulador } from './chats/Simulador';
 import { useAvisosPush } from './chats/useAvisosPush';
+import { useHilo } from './chats/useHilo';
 
 export function ChatsTab({
   standalone = false,
@@ -32,8 +33,7 @@ export function ChatsTab({
   onUpdateLabels,
   onDeleteConversation,
 }: ChatsTabProps) {
-  const [selectedId, setSelectedId] = useState<number | null>(() => Number(new URLSearchParams(window.location.search).get('conversation')) || conversations[0]?.id || null);
-  const [mobileShowThread, setMobileShowThread] = useState(() => Boolean(new URLSearchParams(window.location.search).get('conversation')));
+  const { selectedId, threadOpen, open: openThread, close: closeThread } = useHilo(conversations[0]?.id ?? null);
   const [search, setSearch] = useState('');
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>('active');
   const [labelFilter, setLabelFilter] = useState<string>('');
@@ -88,12 +88,6 @@ export function ChatsTab({
     () => conversations.find((c) => c.id === selectedId) || filteredConversations[0] || null,
     [conversations, selectedId, filteredConversations]
   );
-
-  useEffect(() => {
-    if (!selectedId && conversations[0]) {
-      setSelectedId(conversations[0].id);
-    }
-  }, [conversations, selectedId]);
 
   useEffect(() => {
     setEditingName(false);
@@ -173,7 +167,7 @@ export function ChatsTab({
       {/* LEFT SIDEBAR: CONVERSATIONS LIST */}
       <aside
         className={`w-full shrink-0 flex-col border-b border-zinc-800 bg-zinc-900/80 md:flex md:w-72 md:border-r md:border-b-0 lg:w-80 ${
-          mobileShowThread ? 'hidden' : 'flex flex-1 md:flex-none'
+          threadOpen ? 'hidden' : 'flex flex-1 md:flex-none'
         }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-3.5 py-2.5">
@@ -218,10 +212,7 @@ export function ChatsTab({
           search={search} setSearch={setSearch} labelFilter={labelFilter} setLabelFilter={setLabelFilter}
           allUsedLabels={allUsedLabels} channelFilter={channelFilter} setChannelFilter={setChannelFilter}
           filteredConversations={filteredConversations} activeId={activeConv?.id} onToggleStar={onToggleStar}
-          onSelect={(convId) => {
-            setSelectedId(convId);
-            setMobileShowThread(true);
-          }}
+          onSelect={openThread}
         />
       </aside>
 
@@ -229,13 +220,13 @@ export function ChatsTab({
       {activeConv ? (
         <div
           className={`flex min-h-0 min-w-0 flex-1 flex-col bg-zinc-950 ${
-            mobileShowThread ? 'flex' : 'hidden md:flex'
+            threadOpen ? 'flex' : 'hidden md:flex'
           }`}
         >
           <CabeceraChat
             activeConv={activeConv} onToggleStar={onToggleStar} onToggleAi={onToggleAi}
             onToggleArchive={onToggleArchive} onDeleteConversation={onDeleteConversation}
-            setMobileShowThread={setMobileShowThread} editingName={editingName} setEditingName={setEditingName}
+            onBack={closeThread} editingName={editingName} setEditingName={setEditingName}
             nameInput={nameInput} setNameInput={setNameInput} handleSaveRename={handleSaveRename}
             savingClient={savingClient} handleSaveToDb={handleSaveToDb} showLabelMenu={showLabelMenu}
             setShowLabelMenu={setShowLabelMenu} customLabel={customLabel} setCustomLabel={setCustomLabel}

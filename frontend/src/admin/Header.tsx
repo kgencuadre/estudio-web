@@ -1,4 +1,3 @@
-import { Menu } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
 import { activeMeta } from './menu';
 import type { Sesion } from './useSesion';
@@ -8,11 +7,9 @@ interface HeaderProps {
   tab: Tab;
   stats: DashboardStats | null;
   sesion: Sesion;
-  mobileMenuOpen: boolean;
-  setMobileMenuOpen: (open: boolean) => void;
 }
 
-export function Header({ standaloneChat, tab, stats, sesion, mobileMenuOpen, setMobileMenuOpen }: HeaderProps) {
+export function Header({ standaloneChat, tab, stats, sesion }: HeaderProps) {
   const { token, passkeyConfig, passkeyBusy, configureFaceId } = sesion;
   return (
         <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
@@ -28,16 +25,6 @@ export function Header({ standaloneChat, tab, stats, sesion, mobileMenuOpen, set
                 {token && passkeyConfig.registered && passkeyConfig.require_on_app_open && <span className="shrink-0 text-[10px] text-emerald-300">Face ID activo</span>}
               </div>
             ) : <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Abrir menú del panel"
-                aria-controls="admin-mobile-nav"
-                aria-expanded={mobileMenuOpen}
-                className="rounded-xl border border-zinc-800 bg-zinc-900 p-2 text-zinc-300 hover:bg-zinc-800 lg:hidden"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
               <div>
                 <h1 className="text-base font-bold text-white sm:text-lg">{activeMeta[tab].title}</h1>
                 <p className="hidden text-xs text-zinc-400 sm:block">{activeMeta[tab].subtitle}</p>

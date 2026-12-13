@@ -3,13 +3,13 @@ import { useCitas } from './agenda/useCitas';
 import { useAutomatizaciones } from './automatizaciones/useAutomatizaciones';
 import { useConversaciones } from './chats/useConversaciones';
 import { useClientes } from './clientes/useClientes';
-import { isStandaloneAppDisplayMode, type Tab } from './comun';
 import { useCorreos } from './correos/useCorreos';
 import { useGalerias } from './galerias/useGalerias';
 import { useIA } from './ia/useIA';
 import { usePaquetes } from './paquetes/usePaquetes';
 import { useAvisos } from './useAvisos';
 import { useDatos } from './useDatos';
+import { useNavegacion } from './useNavegacion';
 import { useSesion } from './useSesion';
 import { useWeb } from './web/useWeb';
 
@@ -28,18 +28,9 @@ export function usePanel(standaloneChat: boolean) {
     };
   }, [standaloneChat]);
 
-  const [tab, setTab] = useState<Tab>(() => {
-    // iOS home-screen apps can keep the original /admin launch URL even after
-    // the dedicated /admin-chat app is added. Open the inbox in either case.
-    if (standaloneChat || isStandaloneAppDisplayMode()) return 'chats';
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get('tab');
-    if (params.has('conversation')) return 'chats';
-    const validTabs: Tab[] = ['dashboard', 'clients', 'agenda', 'galleries', 'bookings', 'packages', 'chats', 'emails', 'messages', 'automations', 'ai', 'settings', 'website'];
-    if (requested && validTabs.includes(requested as Tab)) return requested as Tab;
-    return 'dashboard';
-  });
+  const { tab, setTab } = useNavegacion(standaloneChat);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => setMobileMenuOpen(false), [tab]);
 
   const avisos = useAvisos();
   const sesion = useSesion(standaloneChat, avisos.showToast);

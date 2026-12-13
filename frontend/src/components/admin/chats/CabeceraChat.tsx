@@ -5,7 +5,7 @@ import { PRESET_LABELS, type ChatsTabProps, getDisplayName, getInitials, getLabe
 
 type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchive' | 'onDeleteConversation'> & {
   activeConv: Conversation;
-  setMobileShowThread: (value: boolean) => void;
+  onBack: () => void;
   editingName: boolean;
   setEditingName: (value: boolean) => void;
   nameInput: string;
@@ -22,7 +22,7 @@ type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchiv
 };
 
 export function CabeceraChat({
-  activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, setMobileShowThread,
+  activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onBack,
   editingName, setEditingName, nameInput, setNameInput, handleSaveRename, savingClient, handleSaveToDb,
   showLabelMenu, setShowLabelMenu, customLabel, setCustomLabel, toggleLabelOnActive, addCustomLabel,
 }: Props) {
@@ -32,7 +32,8 @@ export function CabeceraChat({
         <div className="flex min-w-0 items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setMobileShowThread(false)}
+            onClick={onBack}
+            aria-label="Volver a la lista de chats"
             className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 md:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -182,7 +183,7 @@ export function CabeceraChat({
             onClick={() => {
               if (confirm(`¿Eliminar permanentemente el chat con "${getDisplayName(activeConv)}"?`)) {
                 onDeleteConversation(activeConv.id);
-                setMobileShowThread(false);
+                onBack();
               }
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
