@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import type { PublicStudio } from './PublicPage';
+import { useBorradorPrevio } from './useVistaPrevia';
 
 export function usePublicStudio(): PublicStudio | null {
   const [studio, setStudio] = useState<PublicStudio | null>(null);
@@ -11,5 +12,6 @@ export function usePublicStudio(): PublicStudio | null {
       .catch((error) => console.warn('No se pudieron cargar los datos del estudio.', error));
     return () => { live = false; };
   }, []);
-  return studio;
+  const borrador = useBorradorPrevio();
+  return borrador && studio ? { ...studio, studio_name: borrador.studio_name, content: borrador } : studio;
 }

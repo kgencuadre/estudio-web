@@ -11,6 +11,7 @@ import { useAvisos } from './useAvisos';
 import { useDatos } from './useDatos';
 import { useNavegacion } from './useNavegacion';
 import { useSesion } from './useSesion';
+import { puedeSalir } from './web/sinGuardar';
 import { useWeb } from './web/useWeb';
 
 /** Estado completo del panel: vive aquí para que no se pierda al cambiar de módulo. */
@@ -28,7 +29,9 @@ export function usePanel(standaloneChat: boolean) {
     };
   }, [standaloneChat]);
 
-  const { tab, setTab } = useNavegacion(standaloneChat);
+  const navegacion = useNavegacion(standaloneChat);
+  const { tab } = navegacion;
+  const setTab: typeof navegacion.setTab = (siguiente) => { if (puedeSalir()) navegacion.setTab(siguiente); };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => setMobileMenuOpen(false), [tab]);
 

@@ -1,1 +1,0 @@
-import{c as r,j as e,R as t}from"./index-Bnuc_rb8.js";import{A as s,B as o,S as a,a as n}from"./SiteTheme-D2pZSTsx.js";r.createRoot(document.getElementById("root")).render(e.jsx(t.StrictMode,{children:e.jsx(s,{children:e.jsxs(o,{children:[e.jsx(a,{}),e.jsx(n,{standaloneChat:!0})]})})}));

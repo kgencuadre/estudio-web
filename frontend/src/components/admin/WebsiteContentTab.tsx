@@ -4,6 +4,10 @@ import { apiFetch } from '../../api';
 import type { Gallery } from '../../types';
 
 import { TestimonialsEditor, type Testimonial } from './TestimonialsEditor';
+import { BarraCambios } from './web/BarraCambios';
+import { VistaPrevia } from './web/VistaPrevia';
+import { useMediaQuery } from './web/useMediaQuery';
+import { useAvisoSinGuardar } from '../../admin/web/sinGuardar';
 
 export interface SiteContentData {
   studio_name: string; public_description: string; currency: string; timezone: string;
@@ -82,6 +86,10 @@ export function WebsiteContentTab({
   const [postStatusIsError, setPostStatusIsError] = useState(false);
 
   useEffect(() => setDraft(content), [content]);
+  const hayCambios = useMemo(() => JSON.stringify(draft) !== JSON.stringify(content), [draft, content]);
+  useAvisoSinGuardar(hayCambios);
+  const [viendo, setViendo] = useState(false);
+  const ancha = useMediaQuery('(min-width: 1280px)');
   const photos = useMemo(() => galleries.flatMap((gallery) => gallery.photos)
     .filter((photo) => photo.is_portfolio_featured)
     .filter((photo, index, all) => all.findIndex((other) => other.id === photo.id) === index), [galleries]);
@@ -121,11 +129,22 @@ export function WebsiteContentTab({
   };
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="pb-12">
+      {!ancha && (
+        <div className="mb-3 flex gap-2" role="group" aria-label="Modo del editor">
+          {[{ valor: false, nombre: 'Editar' }, { valor: true, nombre: 'Vista previa' }].map((modo) => (
+            <button key={modo.nombre} type="button" aria-pressed={viendo === modo.valor} onClick={() => setViendo(modo.valor)}
+              className={`min-h-11 flex-1 rounded-xl text-sm ${viendo === modo.valor ? 'bg-amber-400 font-semibold text-zinc-950' : 'bg-zinc-800 text-zinc-200'}`}>{modo.nombre}</button>
+          ))}
+        </div>
+      )}
+      {hayCambios && <BarraCambios onGuardar={() => void onSave(draft)} onDescartar={() => setDraft(content)} />}
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-6">
+      <div className={`min-w-0 space-y-8 ${!ancha && viendo ? 'hidden' : ''}`}>
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div><h2 className="text-lg font-bold text-white">Contenido de la web principal</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400">Edita aquí los textos y enlaces públicos. Los paquetes se administran en “Paquetes” y las fotos del portfolio en “Galerías”.</p></div>
-          <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200 hover:bg-zinc-800"><ExternalLink className="h-4 w-4"/>Ver web</a>
+          <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200 hover:bg-zinc-800"><ExternalLink className="h-4 w-4"/>Ver web</a>
         </div>
         <form onSubmit={(event) => { event.preventDefault(); void onSave(draft); }} className="space-y-8">
           <details className="cms-accordion"><summary className="cms-accordion-summary">Etiquetas de navegación y páginas</summary>
@@ -174,9 +193,9 @@ export function WebsiteContentTab({
             {draft.process_items.map((step, index) => <div key={index} className="grid gap-3 rounded-xl border border-zinc-800 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
               <label className={labelClass}>Paso {index + 1}<input className={fieldClass} maxLength={100} value={step.title} onChange={(e) => setProcess(index, 'title', e.target.value)} /></label>
               <label className={labelClass}>Descripción<textarea className={fieldClass} rows={2} maxLength={400} value={step.description} onChange={(e) => setProcess(index, 'description', e.target.value)} /></label>
-              <button type="button" onClick={() => setDraft((current) => ({ ...current, process_items: current.process_items.filter((_, i) => i !== index) }))} aria-label={`Eliminar paso ${index + 1}`} className="self-end rounded-lg p-3 text-zinc-400 hover:bg-red-950 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setDraft((current) => ({ ...current, process_items: current.process_items.filter((_, i) => i !== index) }))} aria-label={`Eliminar paso ${index + 1}`} className="self-end min-h-11 min-w-11 rounded-lg p-3 text-zinc-400 hover:bg-red-950 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
             </div>)}
-            <button type="button" onClick={() => setDraft((current) => ({ ...current, process_items: [...current.process_items, { title: '', description: '' }] }))} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200"><Plus className="h-4 w-4"/>Añadir paso</button>
+            <button type="button" onClick={() => setDraft((current) => ({ ...current, process_items: [...current.process_items, { title: '', description: '' }] }))} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200"><Plus className="h-4 w-4"/>Añadir paso</button>
           </fieldset>
           </details>
 
@@ -205,9 +224,9 @@ export function WebsiteContentTab({
             {draft.faq_items.map((item, index) => <div key={index} className="grid gap-3 rounded-xl border border-zinc-800 p-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
               <label className={labelClass}>Pregunta<input className={fieldClass} maxLength={220} value={item.question} onChange={(e) => setFaq(index, 'question', e.target.value)} /></label>
               <label className={labelClass}>Respuesta<textarea className={fieldClass} rows={2} maxLength={600} value={item.answer} onChange={(e) => setFaq(index, 'answer', e.target.value)} /></label>
-              <button type="button" onClick={() => setDraft((current) => ({ ...current, faq_items: current.faq_items.filter((_, i) => i !== index) }))} aria-label={`Eliminar pregunta ${index + 1}`} className="self-end rounded-lg p-3 text-zinc-400 hover:bg-red-950 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setDraft((current) => ({ ...current, faq_items: current.faq_items.filter((_, i) => i !== index) }))} aria-label={`Eliminar pregunta ${index + 1}`} className="self-end min-h-11 min-w-11 rounded-lg p-3 text-zinc-400 hover:bg-red-950 hover:text-red-300"><Trash2 className="h-4 w-4" /></button>
             </div>)}
-            <button type="button" onClick={() => setDraft((current) => ({ ...current, faq_items: [...current.faq_items, { question: '', answer: '' }] }))} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200 sm:col-span-2"><Plus className="h-4 w-4"/>Añadir pregunta</button>
+            <button type="button" onClick={() => setDraft((current) => ({ ...current, faq_items: [...current.faq_items, { question: '', answer: '' }] }))} className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-700 px-3 text-sm text-zinc-200 sm:col-span-2"><Plus className="h-4 w-4"/>Añadir pregunta</button>
           </fieldset>
           </details>
 
@@ -295,12 +314,12 @@ export function WebsiteContentTab({
 
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
         <details className="cms-accordion"><summary className="cms-accordion-summary">Blog · Entradas<span>Edita la página y administra borradores y publicaciones.</span></summary>
-        <div className="mb-5 flex justify-end"><button type="button" onClick={resetPost} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-zinc-800 px-3 text-sm text-white hover:bg-zinc-700"><Plus className="h-4 w-4"/>Nueva entrada</button></div>
+        <div className="mb-5 flex justify-end"><button type="button" onClick={resetPost} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-800 px-3 text-sm text-white hover:bg-zinc-700"><Plus className="h-4 w-4"/>Nueva entrada</button></div>
         <label className={`${labelClass} mb-4 block`}>Título de la página Blog<input className={fieldClass} maxLength={180} value={draft.blog_title} onChange={(e) => setField('blog_title', e.target.value)} /></label>
         <label className={`${labelClass} mb-5 block`}>Introducción de la página Blog<input className={fieldClass} maxLength={500} value={draft.blog_intro} onChange={(e) => setField('blog_intro', e.target.value)} /></label>
         {postStatus && <p role={postStatusIsError ? 'alert' : 'status'} className={`mb-4 text-sm ${postStatusIsError ? 'text-red-300' : 'text-emerald-300'}`}>{postStatus}</p>}
         <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             {posts.length === 0 && <p className="rounded-xl border border-dashed border-zinc-700 p-5 text-sm text-zinc-400">Todavía no hay entradas. Crea un artículo para empezar.</p>}
             {posts.map((post) => <article key={post.id} className="flex gap-3 rounded-xl border border-zinc-800 p-3">
               {post.cover_image_url ? <img src={post.cover_image_url} alt="" className="h-16 w-20 rounded-lg object-cover"/> : <div className="grid h-16 w-20 place-items-center rounded-lg bg-zinc-800"><ImagePlus className="h-5 w-5 text-zinc-500"/></div>}
@@ -315,14 +334,17 @@ export function WebsiteContentTab({
             <label className={labelClass}>Resumen<textarea className={fieldClass} rows={2} maxLength={500} value={postDraft.excerpt} onChange={(e) => setPostDraft((current) => ({ ...current, excerpt: e.target.value }))} /></label>
             <label className={labelClass}>Fotografía de portada<select className={fieldClass} value={postDraft.cover_photo_id} onChange={(e) => setPostDraft((current) => ({ ...current, cover_photo_id: e.target.value }))}><option value="">Sin fotografía</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select></label>
             <label className={labelClass}>Contenido<textarea className={fieldClass} rows={9} maxLength={50000} value={postDraft.body} onChange={(e) => setPostDraft((current) => ({ ...current, body: e.target.value }))} /></label>
-            <label className="flex min-h-10 items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={postDraft.is_published} onChange={(e) => setPostDraft((current) => ({ ...current, is_published: e.target.checked }))} className="h-4 w-4 accent-amber-400"/>Publicar esta entrada</label>
-            <div className="flex flex-wrap gap-2"><button disabled={postBusy} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-semibold text-zinc-950 disabled:opacity-50">{postBusy ? 'Guardando…' : <><Check className="h-4 w-4"/>Guardar entrada</>}</button>{(editingPost || postDraft.title) && <button type="button" onClick={resetPost} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-300"><X className="h-4 w-4"/>Limpiar</button>}</div>
+            <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-300"><input type="checkbox" checked={postDraft.is_published} onChange={(e) => setPostDraft((current) => ({ ...current, is_published: e.target.checked }))} className="h-4 w-4 accent-amber-400"/>Publicar esta entrada</label>
+            <div className="flex flex-wrap gap-2"><button disabled={postBusy} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-semibold text-zinc-950 disabled:opacity-50">{postBusy ? 'Guardando…' : <><Check className="h-4 w-4"/>Guardar entrada</>}</button>{(editingPost || postDraft.title) && <button type="button" onClick={resetPost} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-300"><X className="h-4 w-4"/>Limpiar</button>}</div>
           </form>
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void onSave(draft)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">Incluye el título y la introducción del Blog.</p></div>
         <p className="mt-5 text-xs text-zinc-500">El contenido se muestra como texto y respeta los saltos de párrafo. Solo las fotos ya destacadas en el portfolio se pueden elegir para mantener una selección pública.</p>
         </details>
       </section>
+      </div>
+      {(ancha || viendo) && <aside aria-label="Vista previa" className="xl:sticky xl:top-24"><VistaPrevia borrador={draft} /></aside>}
+      </div>
     </div>
   );
 }

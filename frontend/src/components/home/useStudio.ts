@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api';
 import { DEFAULT_SITE_CONTENT, type BlogPostData } from '../admin/WebsiteContentTab';
 import type { StudioData } from './types';
+import { useBorradorPrevio } from '../useVistaPrevia';
 
 const EMPTY_STUDIO: StudioData = { studio_name: '', currency: '$', packages: [], portfolio: [], content: DEFAULT_SITE_CONTENT };
 
@@ -41,5 +42,10 @@ export function useStudio() {
 
   useEffect(load, [load]);
 
-  return { studio, posts, status, reload: load };
+  const borrador = useBorradorPrevio();
+  const visible = useMemo<StudioData>(() => borrador
+    ? { ...studio, studio_name: borrador.studio_name, public_description: borrador.public_description, currency: borrador.currency, content: borrador }
+    : studio, [studio, borrador]);
+
+  return { studio: visible, posts, status, reload: load };
 }
