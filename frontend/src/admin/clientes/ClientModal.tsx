@@ -1,4 +1,5 @@
 import { Ventana } from '../Ventana';
+import { CamposPropios } from '../CamposPropios';
 import type { Package } from '../../types';
 import { COLOR_OPTIONS } from '../comun';
 import type { Clientes } from './useClientes';
@@ -96,6 +97,8 @@ export function ClientModal(props: Props) {
                 />
               </div>
             </div>
+
+            <CamposPropios entity="client" values={clientForm.extra} onChange={(extra) => setClientForm({ ...clientForm, extra })} />
 
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-xs text-zinc-400">Etiqueta de color:</span>

@@ -1,7 +1,7 @@
 import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { ApiError, apiFetch } from '../../api';
-import type { Client } from '../../types';
+import type { Client, Extra } from '../../types';
 import type { Tab } from '../comun';
 import type { Datos } from '../useDatos';
 import type { Avisos } from '../useAvisos';
@@ -23,6 +23,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
     amount_paid: '0',
     session_date: '',
     notes: '',
+    extra: {} as Extra,
   });
 
   const openNewClient = () => {
@@ -38,6 +39,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       amount_paid: '0',
       session_date: '',
       notes: '',
+      extra: {},
     });
     setShowClientModal(true);
   };
@@ -55,6 +57,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       amount_paid: String(c.amount_paid ?? 0),
       session_date: c.session_date || '',
       notes: c.notes || '',
+      extra: c.extra ?? {},
     });
     setShowClientModal(true);
   };
@@ -92,6 +95,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
       amount_paid: Number(clientForm.amount_paid || 0),
       session_date: clientForm.session_date,
       notes: clientForm.notes,
+      extra: clientForm.extra,
     };
     await runAction(async () => {
       if (editingClientId) {

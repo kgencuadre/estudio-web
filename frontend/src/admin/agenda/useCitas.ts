@@ -1,7 +1,7 @@
 import { t } from '../../lib/terms';
 import { useState } from 'react';
 import { apiFetch } from '../../api';
-import type { Appointment } from '../../types';
+import type { Appointment, Extra } from '../../types';
 import { localDateInputValue } from '../comun';
 import type { Datos } from '../useDatos';
 import type { Avisos } from '../useAvisos';
@@ -26,6 +26,7 @@ export function useCitas(datos: Datos, avisos: Avisos) {
     assigned_to: '',
     status: 'confirmada',
     notes: '',
+    extra: {} as Extra,
   });
 
   const openNewAppt = (presetDate?: string, personal = false) => {
@@ -44,6 +45,7 @@ export function useCitas(datos: Datos, avisos: Avisos) {
       assigned_to: '',
       status: 'confirmada',
       notes: '',
+      extra: {},
     });
     setShowApptModal(true);
   };
@@ -64,6 +66,7 @@ export function useCitas(datos: Datos, avisos: Avisos) {
       assigned_to: a.assigned_to || '',
       status: a.status || 'confirmada',
       notes: a.notes || '',
+      extra: a.extra ?? {},
     });
     setShowApptModal(true);
   };

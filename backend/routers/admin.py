@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from backend.services import business
 from backend.services import catalog
+from backend.services import custom_fields
 from backend.config import settings
 from backend.database import get_db
 from backend.models import (
@@ -413,6 +414,7 @@ def _client_to_out(c: Client) -> ClientOut:
         amount_paid=c.amount_paid,
         session_date=c.session_date,
         notes=c.notes,
+        extra=c.extra or {},
         created_at=c.created_at,
         galleries=[_gallery_to_out(g) for g in c.galleries],
         conversations=[
@@ -585,6 +587,11 @@ def read_ai_providers_status(db: Session = Depends(get_db), _: str = Depends(ver
 
 
 # --- CLIENTS ---
+@router.get("/custom-fields")
+def list_custom_fields(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return custom_fields.specs(db)
+
+
 @router.get("/clients", response_model=list[ClientOut])
 def list_clients(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     clients = db.query(Client).order_by(Client.id.desc()).all()
@@ -599,6 +606,7 @@ def create_client(payload: ClientCreate, db: Session = Depends(get_db), _: str =
     if existing and not payload.allow_duplicate:
         return duplicate_response(existing)
     pkg_name = payload.package_name or (package.name if package else "")
+    extra = custom_fields.clean(db, "client", payload.extra)
 
     client = Client(
         name=payload.name,
@@ -612,6 +620,7 @@ def create_client(payload: ClientCreate, db: Session = Depends(get_db), _: str =
         amount_paid=payload.amount_paid,
         session_date=payload.session_date,
         notes=payload.notes.strip(),
+        extra=extra,
     )
     db.add(client)
     db.commit()
@@ -639,6 +648,8 @@ def update_client(
         if package and not data.get("package_name"):
             data = {**data, "package_name": package.name}
     check_payment(data, client)
+    if "extra" in data:
+        data = {**data, "extra": custom_fields.clean(db, "client", data["extra"], client.extra)}
     for k, v in data.items():
         if k != "allow_credit":
             setattr(client, k, v)
@@ -1402,7 +1413,8 @@ def create_appointment(
                 status_code=409,
                 detail=f"Conflicto de horario: ya existe '{conflict.title}' el {payload.date} a las {payload.time}.",
             )
-    appt = Appointment(**payload.model_dump(), created_by="admin")
+    extra = {} if payload.is_personal else custom_fields.clean(db, "appointment", payload.extra)
+    appt = Appointment(**{**payload.model_dump(), "extra": extra}, created_by="admin")
     db.add(appt)
     db.commit()
     db.refresh(appt)
@@ -1441,6 +1453,8 @@ def update_appointment(
         raise HTTPException(status_code=404, detail="Cita no encontrada")
     updates = payload.model_dump(exclude_unset=True)
     check_new_date(updates, appt.date)
+    if "extra" in updates and not updates.get("is_personal", appt.is_personal):
+        updates = {**updates, "extra": custom_fields.clean(db, "appointment", updates["extra"], appt.extra)}
     previous_status = appt.status
     watched_fields = {"date", "time", "duration_minutes", "title", "notes", "location", "package_name", "client_id", "client_name", "phone", "assigned_to"}
     appointment_data_changed = any(key in updates and updates[key] != getattr(appt, key) for key in watched_fields)

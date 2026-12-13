@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
@@ -46,6 +46,8 @@ class Client(Base):
     amount_paid: Mapped[float] = mapped_column(Float, default=0.0)
     session_date: Mapped[str] = mapped_column(String, default="")
     notes: Mapped[str] = mapped_column(Text, default="")
+    # Campos propios del rubro: {clave: valor}.
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     portal_account: Mapped["ClientPortalAccount | None"] = relationship("ClientPortalAccount", back_populates="client", cascade="all, delete-orphan", uselist=False)
 
@@ -385,6 +387,7 @@ class Appointment(Base):
     status: Mapped[str] = mapped_column(String, default="confirmada")
     notes: Mapped[str] = mapped_column(Text, default="")
     created_by: Mapped[str] = mapped_column(String, default="admin")
+    extra: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

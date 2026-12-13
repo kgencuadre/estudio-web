@@ -16,6 +16,9 @@ from backend.validators import (
 MAX_DURATION_MINUTES = 24 * 60
 MAX_STOCK = 1_000_000
 
+# Valores de los campos propios; el tipo exacto lo valida services/custom_fields.py.
+Extra = dict[str, str | bool | int | float | None]
+
 
 class PackageBase(BaseModel):
     name: str
@@ -227,6 +230,12 @@ class ClientBase(BaseModel):
     amount_paid: float = 0.0
     session_date: str = ""
     notes: str = ""
+    extra: Extra = Field(default_factory=dict)
+
+    @field_validator("extra", mode="before")
+    @classmethod
+    def _no_extra(cls, value):
+        return value or {}
 
 
 class ClientCreate(ClientBase):
@@ -251,6 +260,7 @@ class ClientUpdate(BaseModel):
     amount_paid: Annotated[Money | None, NotNull] = None
     session_date: Annotated[IsoDate | None, NotNull] = None
     notes: Annotated[str | None, NotNull] = None
+    extra: Annotated[Extra | None, NotNull] = None
     allow_credit: bool = False
 
 
@@ -438,6 +448,12 @@ class AppointmentBase(BaseModel):
     assigned_to: str = ""
     status: str = "confirmada"
     notes: str = ""
+    extra: Extra = Field(default_factory=dict)
+
+    @field_validator("extra", mode="before")
+    @classmethod
+    def _no_extra(cls, value):
+        return value or {}
 
 
 class AppointmentCreate(AppointmentBase):
@@ -475,6 +491,7 @@ class AppointmentUpdate(BaseModel):
     assigned_to: Annotated[PersonName | None, NotNull] = None
     status: Annotated[AppointmentStatus | None, NotNull] = None
     notes: Annotated[Notes | None, NotNull] = None
+    extra: Annotated[Extra | None, NotNull] = None
 
 
 class AppointmentOut(AppointmentBase):

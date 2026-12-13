@@ -133,6 +133,13 @@ def _catalog_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE packages ADD COLUMN {name} {definition}"))
 
 
+def _custom_field_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    for table in ("clients", "appointments"):
+        if inspector.has_table(table) and "extra" not in {c["name"] for c in inspector.get_columns(table)}:
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN extra JSON DEFAULT '{{}}'"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -144,6 +151,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (7, "llave de subida de fotos", _upload_key_column),
     (8, "perfil del negocio", _business_profile_columns),
     (9, "catálogo de productos y servicios", _catalog_columns),
+    (10, "campos propios del rubro", _custom_field_columns),
 )
 
 

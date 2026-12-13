@@ -1,3 +1,4 @@
+import { DatosPropios } from '../CamposPropios';
 import { t } from '../../lib/terms';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -101,6 +102,7 @@ export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSl
         </button>
       </div>
       {client.email && <p className="break-all text-sm text-zinc-300">{client.email}</p>}
+      <DatosPropios entity="client" values={client.extra} />
       {client.notes && <Parte titulo="Notas"><p className="whitespace-pre-wrap text-zinc-300">{client.notes}</p></Parte>}
       <div className="grid gap-3 md:grid-cols-2">
         <Pagos client={client} onPaid={onPaid} />

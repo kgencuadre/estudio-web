@@ -71,7 +71,18 @@ export interface Conversation {
   messages: ChatMessage[];
 }
 
+export type Extra = Record<string, string | number | boolean | null>;
+
+export interface FieldSpec {
+  key: string;
+  label: string;
+  type: 'text' | 'longtext' | 'number' | 'date' | 'select' | 'boolean';
+  required: boolean;
+  options: string[];
+}
+
 export interface Client {
+  extra: Extra;
   id: number;
   name: string;
   phone: string;
@@ -105,6 +116,7 @@ export interface Booking {
 }
 
 export interface Appointment {
+  extra: Extra;
   id: number;
   title: string;
   client_id: number | null;

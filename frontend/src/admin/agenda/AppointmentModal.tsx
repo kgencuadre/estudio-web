@@ -1,5 +1,6 @@
 import type { Appointment, Client } from '../../types';
 import { Ventana } from '../Ventana';
+import { CamposPropios } from '../CamposPropios';
 import { choque } from './choques';
 import { avisoDeHorario, useHorario } from './horario';
 import type { Citas } from './useCitas';
@@ -121,6 +122,7 @@ export function AppointmentModal(props: Props) {
               aria-label="Notas"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
+            {!apptForm.is_personal && <CamposPropios entity="appointment" values={apptForm.extra} onChange={(extra) => setApptForm({ ...apptForm, extra })} />}
             <Avisos citas={props.citas} appointments={props.appointments} />
             <div className="flex justify-end gap-2">
               <button
