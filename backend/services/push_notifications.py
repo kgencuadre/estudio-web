@@ -8,6 +8,9 @@ from backend.models import Conversation, PushSubscription
 
 log = logging.getLogger(__name__)
 
+# Sin plazo (ttl 0) el servicio descarta el aviso si el teléfono está en reposo.
+PUSH_TTL_SECONDS = 24 * 60 * 60
+
 
 def notify_admins(db: Session, *, title: str, body: str, url: str = "/admin?tab=dashboard") -> dict[str, int | bool]:
     """Send a web push to subscriptions created from authenticated admin sessions."""
@@ -51,6 +54,8 @@ def notify_admins(db: Session, *, title: str, body: str, url: str = "/admin?tab=
                 vapid_private_key=vapid_key,
                 vapid_claims={"sub": settings.VAPID_SUBJECT},
                 timeout=5,
+                ttl=PUSH_TTL_SECONDS,
+                headers={"Urgency": "high"},
             )
             delivered += 1
         except WebPushException as exc:
