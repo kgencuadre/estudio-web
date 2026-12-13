@@ -116,6 +116,7 @@ from backend.services.instagram import send_instagram_text
 from backend.services.mailer import get_or_create_email_config, send_email_smtp
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, DEFAULT_EMAIL_TEMPLATES, DEFAULT_AI_FALLBACKS
 from backend.services.chat_media import save_chat_image
+from backend.services.upload_safety import check_upload
 from backend.services.whatsapp import send_whatsapp_text
 from backend.services.site_content import photo_url, site_content_out
 
@@ -787,35 +788,39 @@ def upload_photos(
 
     uploaded = []
     upload_dir = Path(settings.UPLOAD_DIR)
+    # Primero se comprueban todos: si uno no sirve, no se guarda ninguno.
     for file in files:
-        ext = Path(file.filename or "foto.jpg").suffix.lower() or ".jpg"
-        unique_name = f"{gallery.slug}_{uuid.uuid4().hex[:10]}{ext}"
-        raw_bytes = file.file.read()
+        check_upload(file)
+        file.file.seek(0)
+
+    for file in files:
+        safe = check_upload(file)
+        unique_name = f"{gallery.slug}_{uuid.uuid4().hex[:10]}{safe.extension}"
 
         if use_drive:
             drive_id = upload_photo_to_drive(
                 db,
                 drive_cfg,
                 gallery,
-                file.filename or unique_name,
-                raw_bytes,
-                file.content_type or "image/jpeg",
+                safe.name,
+                safe.data,
+                safe.content_type,
             )
             photo = Photo(
                 gallery_id=gallery.id,
                 filename=unique_name,
-                original_name=file.filename or unique_name,
+                original_name=safe.name,
                 is_portfolio_featured=False,
                 storage_type="drive",
                 drive_file_id=drive_id,
             )
         else:
             dest = upload_dir / unique_name
-            dest.write_bytes(raw_bytes)
+            dest.write_bytes(safe.data)
             photo = Photo(
                 gallery_id=gallery.id,
                 filename=unique_name,
-                original_name=file.filename or unique_name,
+                original_name=safe.name,
                 is_portfolio_featured=False,
                 storage_type="local",
             )
