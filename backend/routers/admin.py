@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from html import escape as html_escape
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
@@ -79,6 +79,7 @@ from backend.schemas import (
     BlogPostOut,
     BlogPostUpdate,
     FAQItem,
+    Testimonial,
     ProcessStep,
 )
 from backend.services.agenda_rules import check_new_date
@@ -159,6 +160,8 @@ class SiteSettingsIn(BaseModel):
     package_cta_label: str | None = None
     faq_title: str | None = None
     faq_items: list[FAQItem] | None = None
+    testimonials_title: str | None = None
+    testimonials: list[Testimonial] | None = Field(default=None, max_length=24)
     booking_title: str | None = None
     booking_description: str | None = None
     booking_success_title: str | None = None
@@ -229,6 +232,7 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
         "location_text": 180, "hero_kicker": 180, "hero_title": 180, "hero_portfolio_cta": 80, "hero_contact_cta": 80, "hero_caption": 180,
         "process_title": 180, "portfolio_title": 180, "portfolio_description": 500, "instagram_url": 500, "instagram_label": 100, "portfolio_empty_message": 220,
         "packages_title": 180, "packages_description": 500, "packages_note": 500, "popular_package_label": 100, "package_cta_label": 100, "faq_title": 180,
+        "testimonials_title": 180,
         "booking_title": 180, "booking_description": 500, "booking_success_title": 180,
         "booking_success_description": 500, "contact_phone": 80, "contact_email": 180,
         "booking_required_note": 220, "booking_name_label": 100, "booking_name_placeholder": 180,
@@ -254,6 +258,8 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
         cfg.process_items_json = json.dumps([item.model_dump() for item in payload.process_items], ensure_ascii=False)
     if "faq_items" in payload.model_fields_set and payload.faq_items is not None:
         cfg.faq_items_json = json.dumps([item.model_dump() for item in payload.faq_items], ensure_ascii=False)
+    if payload.testimonials is not None:
+        cfg.testimonials_json = json.dumps([item.model_dump() for item in payload.testimonials], ensure_ascii=False)
     for field in ("about_photo_id", "hero_photo_id"):
         if field in payload.model_fields_set:
             photo_id = getattr(payload, field)

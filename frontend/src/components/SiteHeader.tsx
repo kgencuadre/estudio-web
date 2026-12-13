@@ -9,7 +9,7 @@ export type PublicPage = 'home' | 'about' | 'blog' | 'client';
 const LINK = `flex min-h-(--ui-tap) items-center rounded-ui-sm px-3 text-sm font-medium text-ui-muted hover:text-ui-text aria-[current=page]:text-ui-text aria-[current=page]:underline aria-[current=page]:underline-offset-4 ${FOCUS_RING}`;
 const CLIENT_LINK = `flex min-h-(--ui-tap) items-center justify-center rounded-full bg-ui-brand px-4 text-sm font-semibold text-ui-on-brand hover:bg-ui-brand-hover ${FOCUS_RING}`;
 
-export function SiteHeader({ studioName, activePage, labels = navLabels() }: { studioName: string; activePage: PublicPage; labels?: PublicNavLabels }) {
+export function SiteHeader({ studioName, activePage, labels = navLabels(), hidePortfolio = false }: { studioName: string; activePage: PublicPage; labels?: PublicNavLabels; hidePortfolio?: boolean }) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const location = useLocation();
@@ -38,7 +38,7 @@ export function SiteHeader({ studioName, activePage, labels = navLabels() }: { s
         <nav id="menu-del-sitio" aria-label="Navegación principal" onClick={() => setOpen(false)} className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-1 py-2 md:flex md:w-auto md:flex-row md:items-center md:py-0`}>
           <Link className={LINK} to="/about" aria-current={activePage === 'about' ? 'page' : undefined}>{labels.about}</Link>
           <Link className={LINK} to="/blog" aria-current={activePage === 'blog' ? 'page' : undefined}>{labels.blog}</Link>
-          <a className={LINK} href={`${home}#portafolio`}>{labels.portfolio}</a>
+          {!hidePortfolio && <a className={LINK} href={`${home}#portafolio`}>{labels.portfolio}</a>}
           <a className={LINK} href={`${home}#reservar`}>{labels.contact}</a>
           <Link className={CLIENT_LINK} to="/cliente" aria-current={activePage === 'client' ? 'page' : undefined}>{labels.client}</Link>
         </nav>

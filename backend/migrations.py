@@ -67,12 +67,31 @@ def _spanish_labels(conn: Connection) -> None:
         conn.execute(text(f"UPDATE site_settings SET {column} = :new WHERE {column} = :old"), {"new": new, "old": old})
 
 
+def _testimonial_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("site_settings"):
+        return
+    present = {column["name"] for column in inspector.get_columns("site_settings")}
+    for name, definition in (
+        ("testimonials_title", "VARCHAR DEFAULT 'Lo que dicen nuestros clientes'"),
+        ("testimonials_json", "TEXT DEFAULT '[]'"),
+    ):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} {definition}"))
+    # El botón principal de la portada reserva; solo cambia el texto si era el de fábrica.
+    conn.execute(
+        text("UPDATE site_settings SET hero_contact_cta = :new WHERE hero_contact_cta = :old"),
+        {"new": "Reservar una sesión", "old": "Consultar una sesión"},
+    )
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
     (2, "estado de los proveedores de IA", _ai_status_columns),
     (3, "color de marca y tema de la web", _theme_columns),
     (4, "textos del menú en español", _spanish_labels),
+    (5, "opiniones de la portada", _testimonial_columns),
 )
 
 

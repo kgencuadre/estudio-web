@@ -41,6 +41,13 @@ class FAQItem(BaseModel):
     answer: str
 
 
+class Testimonial(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    author: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=600)
+
+
 class SiteContentUpdate(BaseModel):
     studio_name: str | None = None
     public_description: str | None = None

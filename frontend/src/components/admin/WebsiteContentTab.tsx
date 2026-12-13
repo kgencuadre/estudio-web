@@ -3,6 +3,8 @@ import { Check, ExternalLink, ImagePlus, Plus, Save, Trash2, X } from 'lucide-re
 import { apiFetch } from '../../api';
 import type { Gallery } from '../../types';
 
+import { TestimonialsEditor, type Testimonial } from './TestimonialsEditor';
+
 export interface SiteContentData {
   studio_name: string; public_description: string; currency: string; timezone: string;
   brand_color: string; site_theme: string;
@@ -12,6 +14,7 @@ export interface SiteContentData {
   portfolio_title: string; portfolio_description: string; instagram_url: string; instagram_label: string; portfolio_empty_message: string;
   packages_title: string; packages_description: string; packages_note: string; popular_package_label: string; package_cta_label: string;
   faq_title: string; faq_items: { question: string; answer: string }[];
+  testimonials_title: string; testimonials: Testimonial[];
   booking_title: string; booking_description: string; booking_success_title: string; booking_success_description: string;
   booking_required_note: string; booking_name_label: string; booking_name_placeholder: string; booking_phone_label: string; booking_phone_placeholder: string; booking_email_label: string; booking_email_placeholder: string;
   booking_date_label: string; booking_package_label: string; booking_package_empty_label: string; booking_message_label: string;
@@ -35,11 +38,12 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   studio_name: 'KG.Encuadre',
   public_description: 'Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.',
   currency: '$', timezone: 'America/Santiago', brand_color: '#fbbf24', site_theme: 'dark', location_text: 'Santiago, Chile · Estudio fotográfico', hero_kicker: 'Fotografía Editorial • Eventos • Retratos',
-  hero_title: 'Historias reales capturadas con luz, emoción y detalle.', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: 'Reservar sesión', hero_caption: '',
+  hero_title: 'Historias reales capturadas con luz, emoción y detalle.', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: 'Reservar una sesión', hero_caption: '',
   hero_photo_id: null, hero_photo_url: '', process_title: 'Proceso de trabajo', process_items: [],
   portfolio_title: 'Portafolio seleccionado', portfolio_description: 'Una muestra reciente de sesiones y coberturas.', instagram_url: '', instagram_label: '', portfolio_empty_message: 'Aún no hay fotografías destacadas.',
   packages_title: 'Paquetes fotográficos', packages_description: 'Todos incluyen galería privada online para ver y descargar tus fotos.', packages_note: '', popular_package_label: 'Más elegido', package_cta_label: 'Elegir este paquete',
   faq_title: 'Preguntas frecuentes', faq_items: [],
+  testimonials_title: 'Lo que dicen nuestros clientes', testimonials: [],
   booking_title: 'Solicita tu Sesión o Cotización', booking_description: 'Completa el formulario y me pondré en contacto contigo por WhatsApp o correo para confirmar disponibilidad.',
   booking_success_title: '¡Solicitud enviada con éxito!', booking_success_description: 'Te responderemos muy pronto para confirmar tu fecha.',
   booking_required_note: 'Los campos marcados con * son obligatorios.', booking_name_label: 'Nombre completo', booking_name_placeholder: 'Ej. Sofía Martínez', booking_phone_label: 'Teléfono / WhatsApp', booking_phone_placeholder: '+56 9 ...',
@@ -182,7 +186,6 @@ export function WebsiteContentTab({
             <label className={labelClass}>Enlace de Instagram<input type="url" className={fieldClass} maxLength={500} value={draft.instagram_url} onChange={(e) => setField('instagram_url', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Texto bajo el título<input className={fieldClass} maxLength={500} value={draft.portfolio_description} onChange={(e) => setField('portfolio_description', e.target.value)} /></label>
             <label className={labelClass}>Texto del enlace de Instagram<input className={fieldClass} maxLength={100} value={draft.instagram_label} onChange={(e) => setField('instagram_label', e.target.value)} /></label>
-            <label className={labelClass}>Mensaje si no hay fotos destacadas<input className={fieldClass} maxLength={220} value={draft.portfolio_empty_message} onChange={(e) => setField('portfolio_empty_message', e.target.value)} /></label>
           </fieldset>
           </details>
 
@@ -195,6 +198,7 @@ export function WebsiteContentTab({
             <label className={labelClass}>Etiqueta de plan destacado<input className={fieldClass} maxLength={100} value={draft.popular_package_label} onChange={(e) => setField('popular_package_label', e.target.value)} /></label>
             <label className={labelClass}>Botón para elegir un plan<input className={fieldClass} maxLength={100} value={draft.package_cta_label} onChange={(e) => setField('package_cta_label', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Descripción de paquetes<textarea className={fieldClass} rows={2} maxLength={500} value={draft.packages_description} onChange={(e) => setField('packages_description', e.target.value)} /></label>
+            <TestimonialsEditor title={draft.testimonials_title} items={draft.testimonials} onTitle={(value) => setField('testimonials_title', value)} onItems={(items) => setField('testimonials', items)} />
             <label className={`${labelClass} sm:col-span-2`}>Título FAQ<input className={fieldClass} maxLength={180} value={draft.faq_title} onChange={(e) => setField('faq_title', e.target.value)} /></label>
             {draft.faq_items.map((item, index) => <div key={index} className="grid gap-3 rounded-xl border border-zinc-800 p-3 sm:col-span-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto]">
               <label className={labelClass}>Pregunta<input className={fieldClass} maxLength={220} value={item.question} onChange={(e) => setFaq(index, 'question', e.target.value)} /></label>
