@@ -20,3 +20,5 @@ graphify-out/
 credentials*.json
 *.tar.gz
 *.zip
+.venv-mac/
+node_modules.linux/

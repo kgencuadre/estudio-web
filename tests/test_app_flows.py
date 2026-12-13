@@ -1,33 +1,10 @@
 """Smoke and core workflow checks against synthetic, isolated app data."""
-import os
 import re
-import tempfile
 import unittest
-from pathlib import Path
 
-_sandbox = tempfile.TemporaryDirectory(prefix="kgencuadre_audit_")
-_root = Path(_sandbox.name)
-os.environ.update({
-    "DATABASE_URL": f"sqlite:///{_root / 'audit.db'}",
-    "UPLOAD_DIR": str(_root / "uploads"),
-    "ADMIN_PASSWORD": "audit-only-password",
-    "ADMIN_SECRET": "audit-only-secret",
-    "GEMINI_API_KEY": "",
-    "WHATSAPP_ACCESS_TOKEN": "",
-    "WHATSAPP_PHONE_NUMBER_ID": "",
-    "WHATSAPP_APP_SECRET": "",
-    "WHATSAPP_VERIFY_TOKEN": "audit-whatsapp-token",
-    "INSTAGRAM_ACCESS_TOKEN": "",
-    "INSTAGRAM_APP_SECRET": "",
-    "INSTAGRAM_VERIFY_TOKEN": "audit-instagram-token",
-    "VAPID_PUBLIC_KEY": "",
-    "VAPID_PRIVATE_KEY": "",
-    "CALENDAR_ICS_TOKEN": "",
-})
-
-from fastapi.testclient import TestClient  # noqa: E402
-from backend.database import engine  # noqa: E402
-from backend.main import app  # noqa: E402
+from fastapi.testclient import TestClient
+from backend.database import engine
+from backend.main import app
 
 
 class AppFlowTests(unittest.TestCase):
@@ -44,7 +21,6 @@ class AppFlowTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.client.__exit__(None, None, None)
         engine.dispose()
-        _sandbox.cleanup()
 
     def test_public_shell_auth_and_dashboard(self):
         for path in ("/", "/manifest.webmanifest", "/chat", "/chat.webmanifest", "/admin-chat", "/admin-chat.webmanifest", "/api/studio", "/api/packages"):

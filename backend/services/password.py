@@ -3,9 +3,8 @@ import os
 import re
 import tempfile
 
-from backend.config import BASE_DIR, settings
+from backend.config import ENV_FILE, settings
 
-ENV_FILE = BASE_DIR / ".env"
 MIN_LENGTH = 10
 MAX_LENGTH = 128
 # Estos caracteres se interpretan de forma distinta al leer .env.
