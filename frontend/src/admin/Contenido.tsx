@@ -4,7 +4,7 @@ import { AutomationsTab } from '../components/admin/AutomationsTab';
 import { BookingsTab } from '../components/admin/BookingsTab';
 import { ChatsTab } from '../components/admin/ChatsTab';
 import { ClientsTab } from '../components/admin/ClientsTab';
-import { DashboardTab } from '../components/admin/DashboardTab';
+import { InicioTab } from './inicio/InicioTab';
 import { EmailsTab } from '../components/admin/EmailsTab';
 import { GalleriesTab } from '../components/admin/GalleriesTab';
 import { MessageContentTab } from '../components/admin/MessageContentTab';
@@ -51,10 +51,10 @@ export function Contenido({ panel }: { panel: Panel }) {
 
   return (
     <>
-        {tab === 'dashboard' && <DashboardTab
+        {tab === 'dashboard' && <InicioTab
           clients={clients} bookings={bookings} conversations={conversations} appointments={appointments}
           galleries={galleries} automationRuns={automationRuns} stats={stats} studioName={siteSettings.studio_name}
-          onNavigate={setTab}
+          onNavigate={setTab} onEditClient={openEditClient} onConvertBooking={handleConvertBooking}
         />}
 
         {tab === 'settings' && <AjustesTab sesion={sesion} />}

@@ -42,7 +42,7 @@ test('celular: barra inferior con cinco accesos; computador: menú lateral', asy
   await phone.context().close();
 
   const desktop = await open('/admin', DESKTOP);
-  await title(desktop, 'Dashboard');
+  await title(desktop, 'Inicio');
   assert.equal(await bar(desktop).isVisible(), false);
   assert.equal(await desktop.getByRole('navigation', { name: 'Secciones del panel de administración' }).isVisible(), true);
   await desktop.context().close();
@@ -58,7 +58,7 @@ test('atrás vuelve a la pantalla anterior y adelante regresa', async () => {
   await page.goBack();
   await title(page, 'Agenda de Sesiones');
   await page.goBack();
-  await title(page, 'Dashboard');
+  await title(page, 'Inicio');
   await page.goForward();
   await title(page, 'Agenda de Sesiones');
   await page.context().close();

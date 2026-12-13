@@ -6,7 +6,7 @@ import type { DashboardStats, Tab } from './comun';
 
 export function grupos(stats: DashboardStats | null, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
-    { title: 'Inicio', items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard }] },
+    { title: 'Inicio', items: [{ id: 'dashboard', label: 'Inicio', icon: LayoutDashboard }] },
     {
       title: 'Ventas',
       items: [
@@ -45,7 +45,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
 }
 
 export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
-  dashboard: { title: 'Dashboard', subtitle: 'Resumen de actividad y tareas que requieren atención' },
+  dashboard: { title: 'Inicio', subtitle: 'Resumen de actividad y tareas que requieren atención' },
   settings: { title: 'Seguridad de la app', subtitle: 'Opciones de acceso de la aplicación instalada' },
   website: { title: 'Web principal', subtitle: 'Edita la portada, Sobre nosotros, blog, FAQ y datos públicos' },
   clients: { title: 'Clientes & CRM', subtitle: 'Fichas, pagos, galerías vinculadas e historial de conversaciones' },
