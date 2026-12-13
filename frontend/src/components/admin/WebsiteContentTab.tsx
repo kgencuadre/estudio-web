@@ -5,6 +5,7 @@ import type { Gallery } from '../../types';
 
 export interface SiteContentData {
   studio_name: string; public_description: string; currency: string; timezone: string;
+  brand_color: string; site_theme: string;
   location_text: string; hero_kicker: string; hero_title: string; hero_portfolio_cta: string; hero_contact_cta: string; hero_caption: string;
   hero_photo_id: number | null; hero_photo_url: string;
   process_title: string; process_items: { title: string; description: string }[];
@@ -33,7 +34,7 @@ export interface BlogPostData {
 export const DEFAULT_SITE_CONTENT: SiteContentData = {
   studio_name: 'KG.Encuadre',
   public_description: 'Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.',
-  currency: '$', timezone: 'America/Santiago', location_text: 'Santiago, Chile · Estudio fotográfico', hero_kicker: 'Fotografía Editorial • Eventos • Retratos',
+  currency: '$', timezone: 'America/Santiago', brand_color: '#fbbf24', site_theme: 'dark', location_text: 'Santiago, Chile · Estudio fotográfico', hero_kicker: 'Fotografía Editorial • Eventos • Retratos',
   hero_title: 'Historias reales capturadas con luz, emoción y detalle.', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: 'Reservar sesión', hero_caption: '',
   hero_photo_id: null, hero_photo_url: '', process_title: 'Proceso de trabajo', process_items: [],
   portfolio_title: 'Portafolio seleccionado', portfolio_description: 'Una muestra reciente de sesiones y coberturas.', instagram_url: 'https://www.instagram.com/kg.encuadre/', instagram_label: '@kg.encuadre', portfolio_empty_message: 'Aún no hay fotografías destacadas.',
@@ -145,6 +146,8 @@ export function WebsiteContentTab({
           <fieldset className="grid gap-4 border-t border-zinc-800 pt-5 sm:grid-cols-2">
             <legend className="sr-only">Portada e identidad</legend>
             
+            <label className={labelClass}>Color de marca<input type="color" className={`${fieldClass} cursor-pointer`} value={draft.brand_color} onChange={(e) => setField('brand_color', e.target.value)} /></label>
+            <label className={labelClass}>Tema de la web<select className={fieldClass} value={draft.site_theme} onChange={(e) => setField('site_theme', e.target.value)}><option value="dark">Oscuro</option><option value="light">Claro</option></select></label>
             <label className={labelClass}>Nombre que aparece en la web<input className={fieldClass} maxLength={120} value={draft.studio_name} onChange={(e) => setField('studio_name', e.target.value)} required /></label>
             <label className={labelClass}>Ubicación o descriptor<input className={fieldClass} maxLength={180} value={draft.location_text} onChange={(e) => setField('location_text', e.target.value)} /></label>
             <label className={labelClass}>Texto breve sobre tu fotografía<input className={fieldClass} maxLength={180} value={draft.hero_kicker} onChange={(e) => setField('hero_kicker', e.target.value)} /></label>

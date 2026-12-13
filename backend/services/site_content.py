@@ -32,6 +32,8 @@ def site_content_out(db: Session) -> dict:
         "public_description": (cfg.public_description if cfg else "") or "Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.",
         "currency": (cfg.currency if cfg else "") or settings.CURRENCY,
         "timezone": (cfg.timezone if cfg else "") or settings.CALENDAR_TIMEZONE,
+        "brand_color": (cfg.brand_color if cfg else "") or "#fbbf24",
+        "site_theme": (cfg.site_theme if cfg else "") or "dark",
         "location_text": (cfg.location_text if cfg else "") or "Santiago, Chile · Estudio fotográfico",
         "hero_kicker": (cfg.hero_kicker if cfg else "") or "Fotografía Editorial • Eventos • Retratos",
         "hero_title": (cfg.hero_title if cfg else "") or "Historias reales capturadas con luz, emoción y detalle.",

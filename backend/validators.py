@@ -1,6 +1,6 @@
 """Tipos de datos con reglas y mensajes en español, para las entradas de la API."""
-import unicodedata
 import re
+import unicodedata
 from datetime import date, datetime
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, available_timezones
@@ -144,5 +144,21 @@ def _timezone(value: str) -> str:
     return text
 
 
+def _hex_color(value: str) -> str:
+    text = value.strip().lower()
+    if text and not re.fullmatch(r"#[0-9a-f]{6}", text):
+        raise ValueError("escribe un color como #1d4ed8")
+    return text
+
+
+def _site_theme(value: str) -> str:
+    text = value.strip().lower()
+    if text and text not in ("dark", "light"):
+        raise ValueError("elige «dark» (oscuro) o «light» (claro)")
+    return text
+
+
 Currency = Annotated[str, AfterValidator(_currency)]
 TimeZoneName = Annotated[str, AfterValidator(_timezone)]
+HexColor = Annotated[str, AfterValidator(_hex_color)]
+SiteTheme = Annotated[str, AfterValidator(_site_theme)]

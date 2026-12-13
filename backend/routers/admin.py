@@ -87,7 +87,7 @@ from backend.services.chat_session import issue_token
 from backend.services.clients import (
     check_payment, duplicate_response, find_existing_client, find_package,
 )
-from backend.validators import BookingStatus, Currency, TimeZoneName, slug_text
+from backend.validators import BookingStatus, Currency, HexColor, SiteTheme, TimeZoneName, slug_text
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
@@ -137,6 +137,8 @@ class SiteSettingsIn(BaseModel):
     public_description: str | None = None
     currency: Currency | None = None
     timezone: TimeZoneName | None = None
+    brand_color: HexColor | None = None
+    site_theme: SiteTheme | None = None
     location_text: str | None = None
     hero_kicker: str | None = None
     hero_title: str | None = None
@@ -223,7 +225,7 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
         cfg = SiteSettings(id=1)
         db.add(cfg)
     limits = {
-        "studio_name": 120, "public_description": 500, "currency": 8, "timezone": 80,
+        "studio_name": 120, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 5,
         "location_text": 180, "hero_kicker": 180, "hero_title": 180, "hero_portfolio_cta": 80, "hero_contact_cta": 80, "hero_caption": 180,
         "process_title": 180, "portfolio_title": 180, "portfolio_description": 500, "instagram_url": 500, "instagram_label": 100, "portfolio_empty_message": 220,
         "packages_title": 180, "packages_description": 500, "packages_note": 500, "popular_package_label": 100, "package_cta_label": 100, "faq_title": 180,

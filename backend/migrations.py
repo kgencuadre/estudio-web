@@ -45,10 +45,21 @@ def _ai_status_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE ai_config ADD COLUMN {name} TEXT DEFAULT '{{}}'"))
 
 
+def _theme_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("site_settings"):
+        return
+    present = {column["name"] for column in inspector.get_columns("site_settings")}
+    for name, default in (("brand_color", "#fbbf24"), ("site_theme", "dark")):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE site_settings ADD COLUMN {name} VARCHAR DEFAULT '{default}'"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
     (2, "estado de los proveedores de IA", _ai_status_columns),
+    (3, "color de marca y tema de la web", _theme_columns),
 )
 
 

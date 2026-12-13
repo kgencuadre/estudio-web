@@ -17,6 +17,9 @@ for ruta in backend/routers/*.py; do
     { echo "Cobertura de $ruta por debajo del 60 %"; exit 1; }
 done
 
+echo "== Contraste de la base de diseño"
+node --test tests/tema.test.mjs
+
 echo "== Tipos de la web"
 (cd frontend && npx --no-install tsc --noEmit -p tsconfig.json)
 

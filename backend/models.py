@@ -197,6 +197,8 @@ class SiteSettings(Base):
     public_description: Mapped[str] = mapped_column(Text, default="")
     currency: Mapped[str] = mapped_column(String, default="$" )
     timezone: Mapped[str] = mapped_column(String, default="America/Santiago")
+    brand_color: Mapped[str] = mapped_column(String, default="#fbbf24")
+    site_theme: Mapped[str] = mapped_column(String, default="dark")
     hero_photo_id: Mapped[int | None] = mapped_column(ForeignKey("photos.id", ondelete="SET NULL"), nullable=True)
     location_text: Mapped[str] = mapped_column(String, default="Santiago, Chile · Estudio fotográfico")
     hero_kicker: Mapped[str] = mapped_column(String, default="Fotografía Editorial • Eventos • Retratos")
