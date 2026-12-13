@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { brandTokens, contrast, DEFAULT_BRAND, type Theme } from './brand';
 import { CONTROL_PAIRS, TEXT_PAIRS } from './pairs';
+import { SampleComponents } from './SampleComponents';
 
 const THEMES: { id: Theme; label: string }[] = [{ id: 'dark', label: 'Tema oscuro' }, { id: 'light', label: 'Tema claro' }];
 
@@ -34,6 +35,7 @@ export function SamplePage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         {THEMES.map((theme) => <ThemeSample key={theme.id} theme={theme.id} label={theme.label} brand={brand} />)}
       </div>
+      <div className="mt-6"><SampleComponents /></div>
     </main>
   );
 }
