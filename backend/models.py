@@ -226,7 +226,8 @@ class Message(Base):
     status: Mapped[str] = mapped_column(String, default=_default_status)
     sender: Mapped[str] = mapped_column(String, default=_default_sender)
     reply_to_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    meta: Mapped[dict] = mapped_column(JSON, default=dict)  # ubicación y contacto
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)  # ubicación, contacto, reacción y destacado
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False)  # quitado de la bandeja, no del cliente
 
     conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
 

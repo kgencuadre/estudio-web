@@ -128,14 +128,13 @@ from backend.services.galleries import (
     delete_gallery_and_files,
 )
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
-from backend.services.instagram import send_instagram_text
 from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
 from backend.services import terms
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
 from backend.services.chat_media import save_chat_file
-from backend.services.inbox import add_message, already_sent, own_send_id, reaches_meta
+from backend.services.inbox import add_message, already_sent, check_quote, own_send_id, reaches_meta
 from backend.services.upload_safety import check_upload
-from backend.services.whatsapp import send_whatsapp_text
+from backend.services.delivery import deliver_text
 from backend.services.site_content import photo_url, site_content_out
 
 logger = logging.getLogger(__name__)
@@ -1289,6 +1288,13 @@ def toggle_conversation_ai(conv_id: int, db: Session = Depends(get_db), _: str =
     return {"id": conv.id, "ai_paused": conv.ai_paused}
 
 
+def _check_quote(db: Session, conv_id: int, reply_to_id: int | None) -> None:
+    try:
+        check_quote(db, conv_id, reply_to_id)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
 @router.post("/conversations/{conv_id}/reply")
 async def reply_conversation_manually(
     conv_id: int,
@@ -1306,19 +1312,10 @@ async def reply_conversation_manually(
     external_id = own_send_id(conv.id, payload.client_id)
     if already_sent(db, external_id):
         return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
-    sent_wa = False
-    sent_ig = False
-    if reaches_meta(conv.channel, conv.session_key, conv.phone):
-        if conv.channel == "whatsapp":
-            res = await send_whatsapp_text(conv.phone, text)
-            sent_wa = bool(res.get("sent"))
-        else:
-            res = await send_instagram_text(conv.session_key.removeprefix("ig:"), text)
-            sent_ig = bool(res.get("sent"))
-        if not (sent_wa or sent_ig):
-            app = "WhatsApp" if conv.channel == "whatsapp" else "Instagram"
-            raise HTTPException(status_code=502, detail=res.get("reason") or f"{app} rechazó el mensaje ({res.get('status_code', 'sin respuesta')})")
-    add_message(db, conv.id, role="assistant", content=text, author=request.state.author, external_id=external_id)
+    _check_quote(db, conv.id, payload.reply_to_id)
+    sent_wa, sent_ig = await deliver_text(conv, text)
+    add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
+                external_id=external_id, reply_to_id=payload.reply_to_id)
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True, "sent_whatsapp": sent_wa, "sent_instagram": sent_ig}
@@ -1331,6 +1328,7 @@ async def reply_conversation_file(
     file: UploadFile = File(...),
     caption: str = Form(default="", max_length=4000),
     client_id: str = Form(default="", max_length=64),
+    reply_to_id: int | None = Form(default=None),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
@@ -1343,10 +1341,11 @@ async def reply_conversation_file(
     sent = already_sent(db, external_id)
     if sent:
         return {"ok": True, "attachment_url": sent.attachment_url}
+    _check_quote(db, conv.id, reply_to_id)
     url, mime = await save_chat_file(file)
     add_message(
         db, conv.id, role="assistant", content=caption.strip(), author=request.state.author,
-        attachment_url=url, attachment_type=mime, external_id=external_id,
+        attachment_url=url, attachment_type=mime, external_id=external_id, reply_to_id=reply_to_id,
         meta={"name": (file.filename or "")[:120]},
     )
     conv.updated_at = datetime.now(timezone.utc)

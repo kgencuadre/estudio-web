@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import Conversation
 from backend.schemas import ChatRequest, ChatResponse, ConversationOut
+from backend.services.inbox import PRIVATE_META
 from backend.services.agent import process_chat_message
 from backend.services.message_buffer import buffer_and_process_web
 from backend.services.rate_limit import check_rate_limit
@@ -61,4 +62,8 @@ def get_web_chat_history(session_id: str, request: Request, db: Session = Depend
         return None
     # Los nombres del equipo no salen al chat público.
     history = ConversationOut.model_validate(conv, from_attributes=True)
-    return history.model_copy(update={"messages": [m.model_copy(update={"author": ""}) for m in history.messages]})
+    messages = [
+        m.model_copy(update={"author": "", "meta": {k: v for k, v in m.meta.items() if k not in PRIVATE_META}})
+        for m in history.messages
+    ]
+    return history.model_copy(update={"messages": messages})

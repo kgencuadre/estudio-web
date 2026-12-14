@@ -1,15 +1,16 @@
 """Bandeja: lista paginada, mensajes anteriores y aviso de cambios."""
 import json
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.database import get_db
 from backend.models import Conversation, Message
-from backend.schemas import ConversationOut, MessageOut
-from backend.services import inbox_live
+from backend.schemas import ConversationOut, ForwardRequest, MessageMarkRequest, MessageOut
+from backend.services import inbox, inbox_live
 from backend.services.auth import verify_admin_token
+from backend.services.delivery import deliver_text
 
 router = APIRouter(prefix="/api/admin", tags=["bandeja"])
 
@@ -30,8 +31,9 @@ def conversation_out(
 ) -> ConversationOut:
     """El chat como lo ve el panel: con sus últimos mensajes, no con todos."""
     if messages is None:
-        messages = c.messages[-PAGE_MESSAGES:]
-        total = len(c.messages)
+        visible = [m for m in c.messages if not m.hidden]
+        messages = visible[-PAGE_MESSAGES:]
+        total = len(visible)
     return ConversationOut(
         id=c.id,
         channel=c.channel,
@@ -54,12 +56,14 @@ def conversation_out(
 def _last_messages(db: Session, ids: list[int]) -> tuple[dict[int, list[Message]], dict[int, int]]:
     """Los últimos mensajes y el total de cada chat, sin cargar el historial completo."""
     position = func.row_number().over(partition_by=Message.conversation_id, order_by=Message.id.desc())
-    ranked = select(Message.id, position.label("position")).where(Message.conversation_id.in_(ids)).subquery()
+    ranked = select(Message.id, position.label("position"))\
+        .where(Message.conversation_id.in_(ids), Message.hidden.is_not(True)).subquery()
     recent = select(ranked.c.id).where(ranked.c.position <= PAGE_MESSAGES)
     grouped: dict[int, list[Message]] = {}
     for message in db.query(Message).filter(Message.id.in_(recent)).order_by(Message.id):
         grouped[message.conversation_id] = [*grouped.get(message.conversation_id, []), message]
-    totals = db.query(Message.conversation_id, func.count()).filter(Message.conversation_id.in_(ids))
+    totals = db.query(Message.conversation_id, func.count())\
+        .filter(Message.conversation_id.in_(ids), Message.hidden.is_not(True))
     return grouped, dict(totals.group_by(Message.conversation_id).all())
 
 
@@ -84,8 +88,55 @@ def older_messages(
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
-    query = db.query(Message).filter(Message.conversation_id == conv_id, Message.id < before)
+    query = db.query(Message).filter(Message.conversation_id == conv_id, Message.id < before, Message.hidden.is_not(True))
     return list(reversed(query.order_by(Message.id.desc()).limit(PAGE_MESSAGES).all()))
+
+
+def _found(db: Session, model: type, item_id: int, name: str):
+    item = db.get(model, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail=f"{name} no encontrado")
+    return item
+
+
+@router.patch("/inbox/messages/{message_id}", response_model=MessageOut)
+def mark_message(
+    message_id: int,
+    payload: MessageMarkRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    message = _found(db, Message, message_id, "Mensaje")
+    inbox.mark(message, **payload.model_dump())
+    db.commit()
+    return message
+
+
+@router.post("/inbox/messages/{message_id}/forward")
+async def forward_message(
+    message_id: int,
+    payload: ForwardRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    source = _found(db, Message, message_id, "Mensaje")
+    target = _found(db, Conversation, payload.conversation_id, "Chat")
+    external_id = inbox.own_send_id(target.id, payload.client_id)
+    if inbox.already_sent(db, external_id):
+        return {"ok": True}
+    if not source.attachment_url:
+        await deliver_text(target, source.content)
+    elif inbox.reaches_meta(target.channel, target.session_key, target.phone):
+        raise HTTPException(status_code=501, detail="Los archivos por WhatsApp e Instagram todavía no están conectados")
+    name = (source.meta or {}).get("name")
+    inbox.add_message(
+        db, target.id, role="assistant", content=source.content, author=request.state.author, external_id=external_id,
+        attachment_url=source.attachment_url or "", attachment_type=source.attachment_type or "",
+        meta={"forwarded": True, **({"name": name} if name else {})},
+    )
+    db.commit()
+    return {"ok": True}
 
 
 @router.get("/inbox/changes")

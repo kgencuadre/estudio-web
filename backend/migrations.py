@@ -175,6 +175,12 @@ def _message_model_columns(conn: Connection) -> None:
     ))
 
 
+def _message_hidden_column(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("messages") and "hidden" not in {c["name"] for c in inspector.get_columns("messages")}:
+        conn.execute(text("ALTER TABLE messages ADD COLUMN hidden BOOLEAN DEFAULT FALSE"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -189,6 +195,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (10, "campos propios del rubro", _custom_field_columns),
     (11, "autor de cada respuesta", _message_author_column),
     (12, "tipo, estado y autor de cada mensaje", _message_model_columns),
+    (13, "mensajes quitados de la bandeja", _message_hidden_column),
 )
 
 

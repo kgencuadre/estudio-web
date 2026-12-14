@@ -319,6 +319,18 @@ class ClientOut(ClientBase):
 class AdminReplyRequest(BaseModel):
     message: str
     client_id: str = Field(default="", max_length=64)
+    reply_to_id: int | None = None
+
+
+class MessageMarkRequest(BaseModel):
+    starred: bool | None = None
+    reaction: str | None = Field(default=None, max_length=8)
+    hidden: bool | None = None
+
+
+class ForwardRequest(BaseModel):
+    conversation_id: int
+    client_id: str = Field(default="", max_length=64)
 
 
 class ConversationRenameRequest(BaseModel):

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Un envío que aún no está en el historial: en camino o fallido. */
-export interface Envio { clientId: string; convId: number; text: string; file?: File; error: string | null }
+export interface Envio { clientId: string; convId: number; text: string; file?: File; replyTo?: number; error: string | null }
 export type Transporte = (envio: Envio) => Promise<void>;
 
 // Fuera de React: cambiar de chat o de sección no pierde lo que falló.
@@ -35,10 +35,10 @@ export function useEnvios(convId: number, transport: Transporte) {
   const all = useSyncExternalStore(subscribe, () => envios);
   return {
     pending: all.filter((item) => item.convId === convId),
-    send: (text: string, file?: File) => {
+    send: (text: string, file?: File, replyTo?: number) => {
       // No se usa randomUUID: por la red local (sin https) no existe.
       const clientId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-      void deliver({ clientId, convId, text, file, error: null }, transport);
+      void deliver({ clientId, convId, text, file, replyTo, error: null }, transport);
     },
     retry: (envio: Envio) => void deliver(envio, transport),
     discard: (clientId: string) => publish(envios.filter((item) => item.clientId !== clientId)),

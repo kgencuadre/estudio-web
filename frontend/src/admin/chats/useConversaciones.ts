@@ -30,16 +30,17 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
   };
 
   // Sin aviso emergente: si falla, el mensaje queda marcado en el propio chat.
-  const handleManualReply = async (convId: number, message: string, clientId: string, file?: File) => {
+  const handleManualReply = async (convId: number, message: string, clientId: string, file?: File, replyTo?: number) => {
     const url = `/api/admin/conversations/${convId}`;
     if (file) {
       const form = new FormData();
       form.append('file', file);
       form.append('caption', message);
       form.append('client_id', clientId);
+      if (replyTo) form.append('reply_to_id', String(replyTo));
       await apiFetch(`${url}/reply-file`, { method: 'POST', body: form }, true);
     } else {
-      await apiFetch(`${url}/reply`, { method: 'POST', body: JSON.stringify({ message, client_id: clientId }) }, true);
+      await apiFetch(`${url}/reply`, { method: 'POST', body: JSON.stringify({ message, client_id: clientId, reply_to_id: replyTo }) }, true);
     }
     // Ya está enviado: si refrescar falla, la bandeja se pone al día sola.
     await refreshConversations().catch(() => undefined);

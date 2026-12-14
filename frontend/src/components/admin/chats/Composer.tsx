@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { Mic, Paperclip, Send, Smile, Sparkles, Trash2, X } from 'lucide-react';
 import type { Conversation } from '../../../types';
@@ -11,6 +11,8 @@ type Props = Pick<ChatsTabProps, 'onDraftReply'> & {
   draft: string;
   setDraft: (value: string) => void;
   onSend: (text: string, file?: File) => void;
+  quote: string;
+  onCancelQuote: () => void;
 };
 
 const ACCEPTED = 'image/jpeg,image/png,image/webp,audio/*,application/pdf';
@@ -18,7 +20,7 @@ const MAX_HEIGHT = 128;
 const ROUND = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50';
 const SEND_COLOR = { whatsapp: 'bg-emerald-500 hover:bg-emerald-400', instagram: 'bg-pink-500 hover:bg-pink-400', web: 'bg-amber-400 hover:bg-amber-300' };
 
-export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend }: Props) {
+export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, quote, onCancelQuote }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [emojisOpen, setEmojisOpen] = useState(false);
   const [drafting, setDrafting] = useState(false);
@@ -34,6 +36,10 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend }: 
     box.style.height = 'auto';
     box.style.height = `${Math.min(box.scrollHeight, MAX_HEIGHT)}px`;
   }, [draft, mic.recording]);
+
+  useEffect(() => {
+    if (quote) textRef.current?.focus();
+  }, [quote]);
 
   const submit = () => {
     if (!draft.trim() && !file) return;
@@ -81,6 +87,12 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend }: 
     <div data-redactor className="shrink-0 border-t border-zinc-800 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)]">
       {emojisOpen && <Emojis onPick={insert} />}
       {mic.error && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{mic.error}</p>}
+      {quote && (
+        <div className="flex items-center gap-2 px-3 pt-2 text-xs text-zinc-200">
+          <p className="line-clamp-2 min-w-0 flex-1 rounded-md border-l-4 border-emerald-500 bg-zinc-950 px-2 py-1 break-words">{quote}</p>
+          <button type="button" onClick={onCancelQuote} aria-label="Cancelar respuesta" title="Cancelar respuesta" className={`${ROUND} border border-zinc-700`}><X className="h-4 w-4" /></button>
+        </div>
+      )}
       {file && (
         <div className="flex items-center gap-2 px-3 pt-2 text-xs text-zinc-200">
           <p className="min-w-0 flex-1 truncate">📎 {file.name}</p>

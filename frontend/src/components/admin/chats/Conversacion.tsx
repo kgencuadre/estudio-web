@@ -5,6 +5,7 @@ import { CabeceraChat } from './CabeceraChat';
 import { Composer } from './Composer';
 import type { ChatsTabProps } from './comun';
 import { Ficha } from './Ficha';
+import { excerpt, type Mensaje } from './mensaje';
 import { Mensajes } from './Mensajes';
 import { PorEnviar } from './PorEnviar';
 import { useEnvios } from './useEnvios';
@@ -18,11 +19,12 @@ type Props = ChatsTabProps & {
 
 export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }: Props) {
   const [cardOpen, setCardOpen] = useState(false);
+  const [quote, setQuote] = useState<Mensaje | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
-  const envios = useEnvios(activeConv.id, async ({ convId, text, file, clientId }) => {
+  const envios = useEnvios(activeConv.id, async ({ convId, text, file, clientId, replyTo }) => {
     // Las fotos se achican antes de subir.
     const attachment = file?.type.startsWith('image/') ? await compressChatImage(file) : file;
-    await actions.onManualReply(convId, text, clientId, attachment);
+    await actions.onManualReply(convId, text, clientId, attachment, replyTo);
   });
 
   useEffect(() => {
@@ -38,10 +40,13 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }
           onToggleArchive={actions.onToggleArchive} onDeleteConversation={actions.onDeleteConversation}
           onBack={onBack} onOpenCard={() => setCardOpen(true)}
         />
-        <Mensajes activeConv={activeConv} messagesEndRef={messagesEndRef}>
+        <Mensajes activeConv={activeConv} conversations={actions.conversations} onReply={setQuote} messagesEndRef={messagesEndRef}>
           <PorEnviar pending={envios.pending} onRetry={envios.retry} onDiscard={envios.discard} />
         </Mensajes>
-        <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft} onSend={envios.send} />
+        <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft}
+          quote={quote ? excerpt(quote) : ''} onCancelQuote={() => setQuote(null)}
+          onSend={(text, file) => { envios.send(text, file, quote?.id); setQuote(null); }}
+        />
       </div>
       {cardOpen && (
         <Ficha

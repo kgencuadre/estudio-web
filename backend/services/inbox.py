@@ -44,3 +44,24 @@ def reaches_meta(channel: str, session_key: str, phone: str) -> bool:
     if channel == "whatsapp":
         return bool(phone) and not session_key.startswith("wa:sim:")
     return channel == "instagram" and session_key.startswith("ig:") and session_key.removeprefix("ig:").isdecimal()
+
+
+PRIVATE_META = ("starred",)  # lo que el chat público no debe ver
+
+
+def check_quote(db: Session, conversation_id: int, reply_to_id: int | None) -> None:
+    """Se comprueba antes de enviar: después ya no habría cómo deshacerlo."""
+    if reply_to_id is None:
+        return
+    quoted = db.get(Message, reply_to_id)
+    if quoted is None or quoted.conversation_id != conversation_id:
+        raise ValueError("Solo se puede responder a un mensaje del mismo chat")
+
+
+def mark(message: Message, *, starred: bool | None = None, reaction: str | None = None, hidden: bool | None = None) -> None:
+    """Destaca, reacciona (vacío la quita) o saca el mensaje de la bandeja."""
+    changes = {"starred": starred, "reaction": reaction}
+    meta = {**(message.meta or {}), **{key: value for key, value in changes.items() if value is not None}}
+    message.meta = {key: value for key, value in meta.items() if value not in ("", False)}
+    if hidden is not None:
+        message.hidden = hidden

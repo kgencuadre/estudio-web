@@ -16,7 +16,7 @@ export interface ChatsTabProps {
   igLoading: boolean;
   onSimulateInstagram: (e: React.FormEvent) => Promise<void>;
   onToggleAi: (convId: number) => Promise<void>;
-  onManualReply: (convId: number, message: string, clientId: string, file?: File) => Promise<void>;
+  onManualReply: (convId: number, message: string, clientId: string, file?: File, replyTo?: number) => Promise<void>;
   onDraftReply: (convId: number) => Promise<string>;
   onRenameConversation: (convId: number, name: string) => Promise<void>;
   onSaveConversationClient: (convId: number, name: string, phone: string) => Promise<void>;

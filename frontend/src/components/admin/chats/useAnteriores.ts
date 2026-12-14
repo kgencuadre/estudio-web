@@ -30,5 +30,13 @@ export function useAnteriores(conversation: Conversation) {
     }
   };
 
-  return { messages, hasMore, loading, error, loadMore };
+  // La lista se actualiza sola; las páginas ya cargadas hay que corregirlas aquí (null = quitado).
+  const patch = (id: number, changed: Message | null) => {
+    setOlder((current) => ({
+      ...current,
+      [conversation.id]: (current[conversation.id] ?? []).flatMap((m) => (m.id !== id ? [m] : changed ? [changed] : [])),
+    }));
+  };
+
+  return { messages, hasMore, loading, error, loadMore, patch };
 }
