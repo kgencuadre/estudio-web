@@ -2,20 +2,20 @@ import { useEffect, useRef, useState } from 'react';
 
 const FORMATS = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
-/** Graba una nota de voz; `stop` entrega el archivo y `cancel` la tira. */
+/** Graba una nota de voz que se puede pausar; `stop` entrega el archivo y `cancel` la tira. */
 export function useGrabadora() {
   const recorder = useRef<MediaRecorder | null>(null);
-  const chunks = useRef<Blob[]>([]);
+  const note = useRef<Promise<File> | null>(null);
   const alive = useRef(true);
   const asking = useRef(false);
-  const [recording, setRecording] = useState(false);
+  const [state, setState] = useState<'off' | 'on' | 'paused' | 'cut'>('off');
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState('');
 
   const release = () => {
     recorder.current?.stream.getTracks().forEach((track) => track.stop());
     recorder.current = null;
-    setRecording(false);
+    setState('off');
   };
 
   useEffect(() => {
@@ -24,10 +24,10 @@ export function useGrabadora() {
   }, []);
 
   useEffect(() => {
-    if (!recording) return;
+    if (state !== 'on') return;
     const timer = window.setInterval(() => setSeconds((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
-  }, [recording]);
+  }, [state]);
 
   const start = async () => {
     if (asking.current || recorder.current) return;
@@ -39,12 +39,21 @@ export function useGrabadora() {
       if (!alive.current) return stream.getTracks().forEach((track) => track.stop());
       const mimeType = FORMATS.find((format) => MediaRecorder.isTypeSupported(format));
       const next = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      chunks.current = [];
-      next.ondataavailable = (event) => { chunks.current = [...chunks.current, event.data]; };
+      let chunks: Blob[] = [];
+      next.ondataavailable = (event) => { chunks = [...chunks, event.data]; };
+      // La nota se arma al detenerse, lo pida la persona o se corte sola (micrófono desconectado, llamada).
+      note.current = new Promise((resolve) => {
+        next.onstop = () => {
+          const type = next.mimeType.split(';')[0] || 'audio/webm';
+          const extension = type === 'audio/mp4' ? 'm4a' : type.split('/')[1];
+          resolve(new File(chunks, `nota-de-voz.${extension}`, { type }));
+          if (recorder.current === next) setState('cut');
+        };
+      });
       next.start();
       recorder.current = next;
       setSeconds(0);
-      setRecording(true);
+      setState('on');
     } catch {
       setError('No se pudo usar el micrófono. Revisa el permiso del navegador.');
     } finally {
@@ -52,17 +61,22 @@ export function useGrabadora() {
     }
   };
 
-  const stop = () => new Promise<File | null>((resolve) => {
+  const togglePause = () => {
     const current = recorder.current;
-    if (!current) return resolve(null);
-    current.onstop = () => {
-      const type = current.mimeType.split(';')[0] || 'audio/webm';
-      const extension = type === 'audio/mp4' ? 'm4a' : type.split('/')[1];
-      resolve(new File(chunks.current, `nota-de-voz.${extension}`, { type }));
-      release();
-    };
-    current.stop();
-  });
+    if (!current || current.state === 'inactive') return;
+    if (current.state === 'paused') current.resume();
+    else current.pause();
+    setState(current.state === 'paused' ? 'paused' : 'on');
+  };
 
-  return { recording, seconds, error, start, stop, cancel: release };
+  const stop = async () => {
+    const current = recorder.current;
+    if (!current || !note.current) return null;
+    if (current.state !== 'inactive') current.stop();
+    const file = await note.current;
+    release();
+    return file;
+  };
+
+  return { recording: state !== 'off', paused: state === 'paused', cut: state === 'cut', seconds, error, start, togglePause, stop, cancel: release };
 }

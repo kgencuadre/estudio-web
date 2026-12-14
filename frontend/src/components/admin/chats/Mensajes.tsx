@@ -22,7 +22,7 @@ export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, c
   const { messages, hasMore, loading, error, loadMore, loadFrom, patch } = useAnteriores(activeConv);
   const marked = useSalto(target, messages.some((m) => m.id === target?.messageId), loadFrom, onArrived);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState({ text: '', failed: false });
   return (
     <>
       <div
@@ -49,9 +49,10 @@ export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, c
       </div>
       <AccionesMensaje
         message={messages.find((m) => m.id === selectedId) ?? null} conversations={conversations}
-        onClose={() => setSelectedId(null)} onReply={onReply} onChanged={patch} onNotice={setNotice}
+        onClose={() => setSelectedId(null)} onReply={onReply} onChanged={patch} onNotice={(text, failed = false) => setNotice({ text, failed })}
+        localOnly={activeConv.channel !== 'web'}
       />
-      <Toast message={notice} onClose={() => setNotice('')} />
+      <Toast message={notice.text} tone={notice.failed ? 'danger' : 'success'} onClose={() => setNotice({ text: '', failed: false })} />
     </>
   );
 }

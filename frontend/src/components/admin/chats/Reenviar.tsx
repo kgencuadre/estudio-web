@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../../api';
 import type { Conversation } from '../../../types';
 import { Button } from '../../../ui/Button';
@@ -6,9 +6,14 @@ import { getDisplayName } from './comun';
 
 const CHANNELS = { web: 'Web', whatsapp: 'WhatsApp', instagram: 'Instagram' };
 
-interface Props { messageId: number; conversations: Conversation[]; onDone: () => void }
+interface Props { messageId: number; conversations: Conversation[]; onDone: () => void; onFailedClosed: (text: string) => void }
 
-export function Reenviar({ messageId, conversations, onDone }: Props) {
+export function Reenviar({ messageId, conversations, onDone, onFailedClosed }: Props) {
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   // El mismo identificador al reintentar: un envío que sí llegó no se repite.
@@ -23,7 +28,9 @@ export function Reenviar({ messageId, conversations, onDone }: Props) {
       }, true);
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo reenviar.');
+      const reason = err instanceof Error ? err.message : 'Inténtalo de nuevo.';
+      if (!open.current) return onFailedClosed(`No se reenvió el mensaje. ${reason}`);
+      setError(reason);
       setSending(false);
     }
   };

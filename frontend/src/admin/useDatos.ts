@@ -32,6 +32,8 @@ interface OpcionesDatos {
   showToast: (type: 'error' | 'success', message: string) => void;
 }
 
+const MAX_WAIT_MS = 3_600_000;
+
 export function useDatos({ token, setToken, tab, standaloneChat, showToast }: OpcionesDatos) {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [siteSettings, setSiteSettings] = useState<SiteContentData>(DEFAULT_SITE_CONTENT);
@@ -121,11 +123,17 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   const chatLimit = useRef(CHAT_PAGE);
   const [inboxCounts, setInboxCounts] = useState<InboxCounts>(EMPTY_COUNTS);
   // La lista y los contadores se piden juntos para que nunca se contradigan.
+  // Dos pedidos pueden llegar en desorden: el que se pidió antes no pisa al más nuevo.
+  const asked = useRef(0);
+  const newest = useRef<{ turn: number; list: Conversation[] }>({ turn: 0, list: [] });
   const fetchConversations = async () => {
+    const turn = ++asked.current;
     const [list, counts] = await Promise.all([
       apiFetch<Conversation[]>(`/api/admin/conversations?limit=${chatLimit.current}`, {}, true),
       apiFetch<InboxCounts>('/api/admin/inbox/counts', {}, true),
     ]);
+    if (turn < newest.current.turn) return newest.current.list;
+    newest.current = { turn, list };
     setInboxCounts(counts);
     return list;
   };
@@ -252,6 +260,15 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
     chatLimit.current += CHAT_PAGE;
     await refreshConversations();
   };
+
+  // Una pausa que vence no avisa: se vuelve a pedir la lista a esa hora.
+  useEffect(() => {
+    const times = conversations.flatMap((c) => (c.ai_paused && c.ai_resume_at ? [Date.parse(c.ai_resume_at)] : []));
+    if (!times.length) return;
+    const wait = Math.min(Math.max(Math.min(...times) - Date.now(), 1000), MAX_WAIT_MS);
+    const timer = window.setTimeout(() => void refreshConversations().catch(() => {}), wait);
+    return () => window.clearTimeout(timer);
+  }, [conversations]);
 
   const connected = useEnVivo(Boolean(token) && tab === 'chats', refreshConversations);
 

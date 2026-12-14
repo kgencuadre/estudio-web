@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
-import { Mic, Paperclip, Send, Smile, Sparkles, Trash2, X } from 'lucide-react';
+import { Mic, Paperclip, Pause, Play, Send, Smile, Sparkles, Trash2, X } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import type { ChatsTabProps } from './comun';
 import { Emojis } from './Emojis';
@@ -33,6 +33,10 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
   const mic = useGrabadora();
   const [editing, setEditing] = useState(false);
   const [photoError, setPhotoError] = useState('');
+  const [fetching, setFetching] = useState(false);
+  const [suggestNotice, setSuggestNotice] = useState('');
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
   // Un «/» solo, sin espacios, es un atajo; el editor se queda abierto aunque cambie la caja.
   const shortcut = /^\/\S*$/.test(draft) && !file;
   const quick = useRapidas(activeConv.id, shortcut);
@@ -55,10 +59,13 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
     setDraft(reply.filled);
     textRef.current?.focus();
     if (!reply.photo_url) return;
+    setFetching(true);
     try {
       setFile(await photoFile(reply));
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'No se pudo traer la foto.');
+    } finally {
+      setFetching(false);
     }
   };
 
@@ -70,7 +77,7 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
   };
 
   const submit = () => {
-    if (!draft.trim() && !file) return;
+    if (fetching || (!draft.trim() && !file)) return;
     onSend(draft.trim(), file ?? undefined);
     setDraft('');
     setFile(null);
@@ -104,9 +111,15 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
 
   const suggest = async () => {
     setDrafting(true);
+    setSuggestNotice('');
+    const before = latestDraft.current;
     try {
       const suggestion = await onDraftReply(activeConv.id);
-      if (suggestion) setDraft(suggestion);
+      if (!suggestion) setSuggestNotice('No hubo ninguna sugerencia.');
+      else if (latestDraft.current !== before) setSuggestNotice('No se cambió lo que escribiste mientras llegaba la sugerencia.');
+      else setDraft(suggestion);
+    } catch (err) {
+      setSuggestNotice(err instanceof Error ? err.message : 'No se pudo sugerir una respuesta.');
     } finally {
       setDrafting(false);
     }
@@ -123,6 +136,8 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
       {emojisOpen && <Emojis onPick={insert} />}
       {(shortcut || editing) && <Rapidas {...quick} typed={draft} onPick={(reply) => void pick(reply)} onEditing={setEditing} />}
       {photoError && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{photoError}</p>}
+      {fetching && <p role="status" className="px-3 pt-2 text-xs text-zinc-300">Trayendo la foto…</p>}
+      {suggestNotice && <p role="alert" className="px-3 pt-2 text-xs text-amber-300">{suggestNotice}</p>}
       {mic.error && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{mic.error}</p>}
       {quote && (
         <div className="flex items-center gap-2 px-3 pt-2 text-xs text-zinc-200">
@@ -130,6 +145,7 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
           <button type="button" onClick={onCancelQuote} aria-label="Cancelar respuesta" title="Cancelar respuesta" className={`${ROUND} border border-zinc-700`}><X className="h-4 w-4" /></button>
         </div>
       )}
+      {quote && activeConv.channel !== 'web' && <p className="px-3 pt-1 text-xs text-zinc-400">La otra persona no verá a qué mensaje respondes.</p>}
       {file && (
         <div className="flex items-center gap-2 px-3 pt-2 text-xs text-zinc-200">
           <p className="min-w-0 flex-1 truncate">📎 {file.name}</p>
@@ -138,8 +154,13 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
       )}
       {mic.recording ? (
         <div className="flex items-center gap-2 px-2 py-2 sm:px-3.5">
-          <button type="button" onClick={mic.cancel} aria-label="Cancelar grabación" title="Cancelar grabación" className={`${ROUND} border border-zinc-700 text-zinc-300`}><Trash2 className="h-4 w-4" /></button>
-          <p role="status" className="min-w-0 flex-1 text-center text-sm text-red-400">● Grabando {Math.floor(mic.seconds / 60)}:{String(mic.seconds % 60).padStart(2, '0')}</p>
+          <button type="button" onClick={mic.cancel} aria-label="Cancelar grabación" title="Borrar y empezar de nuevo" className={`${ROUND} border border-zinc-700 text-zinc-300`}><Trash2 className="h-4 w-4" /></button>
+          <p role="status" className="min-w-0 flex-1 text-center text-sm text-red-400">{mic.cut ? 'Grabación detenida' : mic.paused ? 'En pausa' : '● Grabando'} {Math.floor(mic.seconds / 60)}:{String(mic.seconds % 60).padStart(2, '0')}</p>
+          {!mic.cut && (
+            <button type="button" onClick={mic.togglePause} aria-label={mic.paused ? 'Reanudar grabación' : 'Pausar grabación'} title={mic.paused ? 'Reanudar grabación' : 'Pausar grabación'} className={`${ROUND} border border-zinc-700 text-zinc-300`}>
+              {mic.paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            </button>
+          )}
           <button type="button" onClick={() => void sendRecording()} aria-label="Enviar audio" title="Enviar audio" className={sendColor}><Send className="h-4 w-4" /></button>
         </div>
       ) : (
@@ -158,7 +179,7 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
           <input ref={fileRef} type="file" accept={ACCEPTED} className="hidden" onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
           <button type="button" onClick={() => fileRef.current?.click()} aria-label="Adjuntar" title="Adjuntar foto, audio o PDF" className={`${ROUND} border border-zinc-700 text-zinc-300 hover:bg-zinc-800`}><Paperclip className="h-4 w-4" /></button>
           {draft.trim() || file ? (
-            <button type="button" onClick={submit} aria-label="Enviar mensaje" title="Enviar mensaje" className={sendColor}><Send className="h-4 w-4" /></button>
+            <button type="button" disabled={fetching} onClick={submit} aria-label="Enviar mensaje" title="Enviar mensaje" className={sendColor}><Send className="h-4 w-4" /></button>
           ) : (
             <button type="button" onClick={() => void mic.start()} aria-label="Grabar audio" title="Grabar audio" className={sendColor}><Mic className="h-4 w-4" /></button>
           )}

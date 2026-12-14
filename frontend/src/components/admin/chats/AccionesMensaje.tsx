@@ -13,13 +13,14 @@ interface Props {
   onClose: () => void;
   onReply: (message: Mensaje) => void;
   onChanged: (id: number, changed: Mensaje | null) => void;
-  onNotice: (text: string) => void;
+  onNotice: (text: string, failed?: boolean) => void;
+  localOnly: boolean;
 }
 
 const TITLES = { menu: 'Mensaje', forward: 'Reenviar a…', delete: '¿Borrar de la bandeja?' };
 const ITEM = 'w-full justify-start';
 
-export function AccionesMensaje({ message, conversations, onClose, onReply, onChanged, onNotice }: Props) {
+export function AccionesMensaje({ message, conversations, onClose, onReply, onChanged, onNotice, localOnly }: Props) {
   const [view, setView] = useState<keyof typeof TITLES>('menu');
   const [error, setError] = useState('');
 
@@ -59,6 +60,7 @@ export function AccionesMensaje({ message, conversations, onClose, onReply, onCh
               </button>
             ))}
           </div>
+          {localOnly && <p className="text-xs text-ui-muted">Las reacciones solo se ven en esta bandeja, y la otra persona no verá a qué mensaje respondes.</p>}
           <div className="flex flex-col gap-1">
             <Button variant="quiet" className={ITEM} onClick={() => { onReply(message); onClose(); }}><Reply className="h-4 w-4" aria-hidden="true" />Responder</Button>
             <Button variant="quiet" className={ITEM} onClick={() => setView('forward')}><Forward className="h-4 w-4" aria-hidden="true" />Reenviar</Button>
@@ -73,7 +75,7 @@ export function AccionesMensaje({ message, conversations, onClose, onReply, onCh
         </>
       )}
       {message && view === 'forward' && (
-        <Reenviar messageId={message.id} conversations={conversations} onDone={() => { onNotice('Mensaje reenviado'); onClose(); }} />
+        <Reenviar messageId={message.id} conversations={conversations} onDone={() => { onNotice('Mensaje reenviado'); onClose(); }} onFailedClosed={(text) => onNotice(text, true)} />
       )}
       {message && view === 'delete' && (
         <>

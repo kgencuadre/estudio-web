@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from typing import Awaitable, Callable
 
 from backend.database import SessionLocal
-from backend.models import Message
+from backend.models import Conversation, Message
+from backend.services import handoff
 from backend.services.agent import process_chat_message
 
 DEBOUNCE_SECONDS = 5.0
@@ -115,6 +116,27 @@ async def buffer_and_process_web(
     return await my_future
 
 
+def _mark_unsent(session_key: str, reply: str) -> None:
+    """La respuesta quedó guardada pero no salió: se marca y se pide una persona."""
+    db = SessionLocal()
+    try:
+        conv = db.query(Conversation).filter(Conversation.session_key == session_key).first()
+        if conv is None:
+            return
+        message = (
+            db.query(Message)
+            .filter(Message.conversation_id == conv.id, Message.role == "assistant", Message.content == reply)
+            .order_by(Message.id.desc())
+            .first()
+        )
+        if message:
+            message.status = "fallido"
+        handoff.ask_help(db, conv, "No se pudo enviar la respuesta automática")
+        db.commit()
+    finally:
+        db.close()
+
+
 async def buffer_and_dispatch_webhook(
     *,
     channel: str,
@@ -123,7 +145,7 @@ async def buffer_and_dispatch_webhook(
     phone: str = "",
     client_name: str = "",
     external_id: str = "",
-    send_reply: Callable[[str], Awaitable[None]],
+    send_reply: Callable[[str], Awaitable[dict]],
     delay_seconds: float = DEBOUNCE_SECONDS,
 ) -> bool:
     """Agrupa mensajes de webhook (WhatsApp/Instagram) en background durante `delay_seconds`."""
@@ -183,7 +205,9 @@ async def buffer_and_dispatch_webhook(
 
             reply, _ = await asyncio.to_thread(_run_sync)
             if reply:
-                await send_reply(reply)
+                result = await send_reply(reply)
+                if result and not result.get("sent"):
+                    await asyncio.to_thread(_mark_unsent, session_key, reply)
 
         batch.timer_task = asyncio.create_task(_flush_and_send())
     return True
