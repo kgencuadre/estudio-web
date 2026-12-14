@@ -66,4 +66,6 @@ def get_web_chat_history(session_id: str, request: Request, db: Session = Depend
         m.model_copy(update={"author": "", "meta": {k: v for k, v in m.meta.items() if k not in PRIVATE_META}})
         for m in history.messages
     ]
-    return history.model_copy(update={"messages": messages})
+    # Cómo organiza el equipo sus chats tampoco.
+    private = {"pinned": False, "muted": False, "blocked": False, "marked_unread": False, "unread": 0}
+    return history.model_copy(update={"messages": messages, **private})

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import type { Conversation } from '../../../types';
-import { type ChannelFilter, PRESET_LABELS, getDisplayName } from './comun';
+import { type ChannelFilter, PRESET_LABELS, getDisplayName, isUnread } from './comun';
 
 function matchesChannel(c: Conversation, filter: ChannelFilter): boolean {
   if (filter === 'archived') return Boolean(c.is_archived);
   if (c.is_archived) return false;
+  if (filter === 'unread') return isUnread(c);
+  if (filter === 'blocked') return Boolean(c.blocked);
   if (filter === 'starred') return Boolean(c.is_starred);
   if (filter === 'paused') return Boolean(c.ai_paused);
   return filter === 'active' || c.channel === filter;

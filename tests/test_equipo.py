@@ -65,6 +65,8 @@ def test_atencion_solo_llega_a_lo_permitido(client, auth, tmp_path, monkeypatch)
         "GET /api/admin/inbox/conversations/{conv_id}/messages",
         "POST /api/admin/conversations/{conv_id}/reply",
         "POST /api/admin/conversations/{conv_id}/reply-file",
+        "GET /api/admin/inbox/counts",
+        "PATCH /api/admin/inbox/conversations/{conv_id}",
         "PATCH /api/admin/inbox/messages/{message_id}",
         "POST /api/admin/inbox/messages/{message_id}/forward",
         "POST /api/admin/conversations/{conv_id}/draft-reply",

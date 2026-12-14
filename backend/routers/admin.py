@@ -132,7 +132,8 @@ from backend.services.mailer import get_or_create_email_config, draft_email_conf
 from backend.services import terms
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
 from backend.services.chat_media import save_chat_file
-from backend.services.inbox import add_message, already_sent, check_quote, own_send_id, reaches_meta
+from backend.services.organize import organize
+from backend.services.inbox import add_message, already_sent, check_not_blocked, check_quote, own_send_id, reaches_meta
 from backend.services.upload_safety import check_upload
 from backend.services.delivery import deliver_text
 from backend.services.site_content import photo_url, site_content_out
@@ -1309,6 +1310,7 @@ async def reply_conversation_manually(
     text = payload.message.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Mensaje vacío")
+    check_not_blocked(conv)
     external_id = own_send_id(conv.id, payload.client_id)
     if already_sent(db, external_id):
         return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
@@ -1316,6 +1318,7 @@ async def reply_conversation_manually(
     sent_wa, sent_ig = await deliver_text(conv, text)
     add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
                 external_id=external_id, reply_to_id=payload.reply_to_id)
+    organize(db, conv, unread=False)  # contestar es haber leído
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True, "sent_whatsapp": sent_wa, "sent_instagram": sent_ig}
@@ -1337,6 +1340,7 @@ async def reply_conversation_file(
         raise HTTPException(status_code=404, detail="Conversación no encontrada")
     if reaches_meta(conv.channel, conv.session_key, conv.phone):
         raise HTTPException(status_code=501, detail="Los archivos por WhatsApp e Instagram todavía no están conectados")
+    check_not_blocked(conv)
     external_id = own_send_id(conv.id, client_id)
     sent = already_sent(db, external_id)
     if sent:
@@ -1348,6 +1352,7 @@ async def reply_conversation_file(
         attachment_url=url, attachment_type=mime, external_id=external_id, reply_to_id=reply_to_id,
         meta={"name": (file.filename or "")[:120]},
     )
+    organize(db, conv, unread=False)
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True, "attachment_url": url}

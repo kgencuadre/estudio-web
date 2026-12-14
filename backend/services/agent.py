@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from backend.services import business
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
-from backend.services import push_notifications
+from backend.services import organize, push_notifications
 from backend.services.privacy import anonymize, known_names
 from backend.services.agent_tools import TOOL_SPECS, build_tools
 from backend.services.automations import execute_trigger
@@ -486,6 +486,14 @@ def process_chat_message(
         if client_name and not conv.contact_name:
             conv.contact_name = client_name.strip()
 
+    if conv.blocked:
+        # Se guarda fuera de la bandeja: sin aviso, sin contador y sin respuesta.
+        db.add(Message(conversation_id=conv.id, role="user", content=user_message, external_id=external_id,
+                       attachment_url=attachment_url, attachment_type=attachment_type, hidden=True))
+        organize.keep_position(conv)
+        db.commit()
+        return "", False
+
     db.add(Message(conversation_id=conv.id, role="user", content=user_message, external_id=external_id,
                    attachment_url=attachment_url, attachment_type=attachment_type))
     stage, intent = classify_stage_and_intent(user_message, conv.stage or "SALUDO")
@@ -494,7 +502,7 @@ def process_chat_message(
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
 
-    if session_key != f"web:{AI_TEST_SESSION}":
+    if session_key != f"web:{AI_TEST_SESSION}" and not conv.muted:
         push_notifications.notify_safely(push_notifications.notify_incoming_chat, db, conv, user_message)
 
     execute_trigger(db, "incoming_message", {

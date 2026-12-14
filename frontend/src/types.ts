@@ -69,6 +69,11 @@ export interface Conversation {
   ai_paused?: boolean;
   is_archived?: boolean;
   is_starred?: boolean;
+  pinned?: boolean;
+  muted?: boolean;
+  blocked?: boolean;
+  marked_unread?: boolean;
+  unread?: number;
   labels?: string[];
   stage?: string;
   intent?: string;

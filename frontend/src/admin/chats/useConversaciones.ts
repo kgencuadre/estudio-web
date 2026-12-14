@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { apiFetch } from '../../api';
 import type { Datos } from '../useDatos';
 import type { Avisos } from '../useAvisos';
+import type { ChatChanges } from '../../components/admin/chats/organizar';
 
 export function useConversaciones(datos: Datos, avisos: Avisos) {
   const { conversations, refreshDashboard, refreshClients, refreshConversations, refreshAutomations } = datos;
@@ -75,6 +76,14 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
       await apiFetch(`/api/admin/conversations/${convId}/archive`, { method: 'PATCH' }, true);
       await refreshConversations();
     }, 'Estado de archivo actualizado');
+  };
+
+  // Sin aviso emergente: el cambio se ve en la propia lista.
+  const handleOrganize = async (convId: number, changes: ChatChanges) => {
+    await runAction(async () => {
+      await apiFetch(`/api/admin/inbox/conversations/${convId}`, { method: 'PATCH', body: JSON.stringify(changes) }, true);
+      await refreshConversations();
+    });
   };
 
   const handleToggleStar = async (convId: number) => {
@@ -160,7 +169,7 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
 
   return {
     waSim, setWaSim, waLoading, igSim, setIgSim, igLoading, handleToggleConvAi, handleManualReply, handleRenameConversation,
-    handleSaveConversationClient, handleToggleArchive, handleToggleStar, handleUpdateLabels, handleDeleteConversation,
+    handleSaveConversationClient, handleToggleArchive, handleOrganize, handleToggleStar, handleUpdateLabels, handleDeleteConversation,
     handleSimulateWhatsApp, handleSimulateInstagram, handleDraftReply,
   };
 }

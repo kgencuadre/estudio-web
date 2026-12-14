@@ -33,7 +33,7 @@ export function Contenido({ panel }: { panel: Panel }) {
   } = galerias;
   const {
     waSim, setWaSim, waLoading, igSim, setIgSim, igLoading, handleToggleConvAi, handleManualReply, handleRenameConversation,
-    handleSaveConversationClient, handleToggleArchive, handleToggleStar, handleUpdateLabels, handleDeleteConversation,
+    handleSaveConversationClient, handleToggleArchive, handleOrganize, handleToggleStar, handleUpdateLabels, handleDeleteConversation,
     handleSimulateWhatsApp, handleSimulateInstagram, handleDraftReply,
   } = chats;
   const {
@@ -160,6 +160,8 @@ export function Contenido({ panel }: { panel: Panel }) {
             standalone={standaloneChat}
             fullSpace={!standaloneChat}
             conversations={conversations}
+            counts={datos.inboxCounts}
+            onOrganize={handleOrganize}
             connected={datos.connected}
             onLoadMoreChats={datos.hasMoreChats ? () => void datos.loadMoreChats() : undefined}
             waSim={waSim}

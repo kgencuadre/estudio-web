@@ -11,6 +11,7 @@ interface SidebarProps {
   studioName: string;
   stats: DashboardStats | null;
   citas: number;
+  sinLeer: number;
   driveCfg: DriveConfigData;
   tab: Tab;
   setTab: (tab: Tab) => void;
@@ -18,8 +19,8 @@ interface SidebarProps {
   handleLogout: () => void;
 }
 
-export function Sidebar({ studioName, stats, citas, driveCfg, tab, setTab, setMobileMenuOpen, handleLogout }: SidebarProps) {
-  const navGroups = grupos(stats, citas);
+export function Sidebar({ studioName, stats, citas, sinLeer, driveCfg, tab, setTab, setMobileMenuOpen, handleLogout }: SidebarProps) {
+  const navGroups = grupos(stats, sinLeer, citas);
   return (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">

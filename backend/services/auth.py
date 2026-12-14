@@ -25,6 +25,8 @@ STAFF_ROUTES = frozenset(
         ("GET", "/inbox/conversations/{conv_id}/messages"),
         ("POST", "/conversations/{conv_id}/reply"),
         ("POST", "/conversations/{conv_id}/reply-file"),
+        ("GET", "/inbox/counts"),
+        ("PATCH", "/inbox/conversations/{conv_id}"),
         ("PATCH", "/inbox/messages/{message_id}"),
         ("POST", "/inbox/messages/{message_id}/forward"),
         ("POST", "/conversations/{conv_id}/draft-reply"),

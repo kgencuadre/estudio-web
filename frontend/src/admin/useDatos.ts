@@ -2,6 +2,7 @@ import { t } from '../lib/terms';
 import { on } from '../lib/modules';
 import { useEffect, useRef, useState } from 'react';
 import { useEnVivo } from '../components/admin/chats/useEnVivo';
+import { EMPTY_COUNTS, type InboxCounts } from '../components/admin/chats/organizar';
 import { ApiError, apiFetch, clearAdminToken, esAtencion } from '../api';
 import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
 import type { DriveConfigData } from '../components/admin/GalleriesTab';
@@ -118,7 +119,16 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   const [providerStatus, setProviderStatus] = useState<Record<string, ProviderStatusInfo>>({});
 
   const chatLimit = useRef(CHAT_PAGE);
-  const fetchConversations = () => apiFetch<Conversation[]>(`/api/admin/conversations?limit=${chatLimit.current}`, {}, true);
+  const [inboxCounts, setInboxCounts] = useState<InboxCounts>(EMPTY_COUNTS);
+  // La lista y los contadores se piden juntos para que nunca se contradigan.
+  const fetchConversations = async () => {
+    const [list, counts] = await Promise.all([
+      apiFetch<Conversation[]>(`/api/admin/conversations?limit=${chatLimit.current}`, {}, true),
+      apiFetch<InboxCounts>('/api/admin/inbox/counts', {}, true),
+    ]);
+    setInboxCounts(counts);
+    return list;
+  };
 
   // Atención solo pide lo que puede ver: cualquier otra lectura devolvería 403.
   const loadStaff = async () => {
@@ -247,7 +257,7 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
 
   return {
     stats, siteSettings, setSiteSettings, siteSettingsDraft, setSiteSettingsDraft, clients, galleries, bookings, packages,
-    conversations, appointments, workflows, automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, setEmailLogs,
+    conversations, inboxCounts, appointments, workflows, automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, setEmailLogs,
     messageContent, setMessageContent, aiCfg, setAiCfg, providerStatus, setProviderStatus, selectedClient, setSelectedClient,
     loadAll, refreshDashboard, refreshClients, refreshGalleries, refreshAppointments, refreshPackages, refreshBookings,
     refreshConversations, refreshAutomations, connected, loadMoreChats,

@@ -11,7 +11,7 @@ const MODULE_OF: Partial<Record<Tab, Module>> = { agenda: 'agenda', galleries: '
 const STAFF_TABS: readonly Tab[] = ['chats', 'agenda'];
 export const tabOn = (tab: Tab) => (!esAtencion() || STAFF_TABS.includes(tab)) && (!MODULE_OF[tab] || on(MODULE_OF[tab]));
 
-export function grupos(stats: DashboardStats | null, citas: number) {
+export function grupos(stats: DashboardStats | null, sinLeer: number, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
     { title: 'Inicio', items: [{ id: 'dashboard', label: 'Inicio', icon: LayoutDashboard }] },
     {
@@ -26,7 +26,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
     {
       title: 'Bandeja',
       items: [
-        { id: 'chats', label: 'Bandeja', icon: MessageSquare, badge: stats?.conversations_count },
+        { id: 'chats', label: 'Bandeja', icon: MessageSquare, badge: sinLeer || undefined },
         { id: 'emails', label: 'Correos', icon: Mail },
       ],
     },

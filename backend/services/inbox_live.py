@@ -17,9 +17,9 @@ def cursor() -> str:
 
 @event.listens_for(Session, "before_flush")
 def _move_chat_up(session: Session, _context, _instances) -> None:
-    """Un mensaje nuevo sube su chat en la lista."""
+    """Un mensaje nuevo sube su chat en la lista (los de un bloqueado van ocultos y no)."""
     for item in list(session.new):
-        if isinstance(item, Message) and item.conversation_id:
+        if isinstance(item, Message) and item.conversation_id and not item.hidden:
             conversation = session.get(Conversation, item.conversation_id)
             if conversation is not None:
                 conversation.updated_at = utcnow()

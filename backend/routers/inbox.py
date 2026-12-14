@@ -7,8 +7,8 @@ from sqlalchemy.orm import Session, joinedload
 
 from backend.database import get_db
 from backend.models import Conversation, Message
-from backend.schemas import ConversationOut, ForwardRequest, MessageMarkRequest, MessageOut
-from backend.services import inbox, inbox_live
+from backend.schemas import ChatOrganizeRequest, ConversationOut, ForwardRequest, MessageMarkRequest, MessageOut
+from backend.services import inbox, inbox_live, organize
 from backend.services.auth import verify_admin_token
 from backend.services.delivery import deliver_text
 
@@ -27,7 +27,7 @@ def parse_labels(raw: str | None) -> list[str]:
 
 
 def conversation_out(
-    c: Conversation, messages: list[Message] | None = None, total: int | None = None
+    c: Conversation, messages: list[Message] | None = None, total: int | None = None, unread: int = 0
 ) -> ConversationOut:
     """El chat como lo ve el panel: con sus últimos mensajes, no con todos."""
     if messages is None:
@@ -46,6 +46,11 @@ def conversation_out(
         is_archived=bool(getattr(c, "is_archived", False)),
         is_starred=bool(getattr(c, "is_starred", False)),
         labels=parse_labels(getattr(c, "labels_json", "[]")),
+        pinned=bool(c.pinned),
+        muted=bool(c.muted),
+        blocked=bool(c.blocked),
+        marked_unread=bool(c.marked_unread),
+        unread=unread,
         created_at=c.created_at,
         updated_at=c.updated_at,
         messages=messages,
@@ -75,10 +80,12 @@ def list_conversations(
 ):
     convs = (
         db.query(Conversation).options(joinedload(Conversation.client))
-        .order_by(Conversation.updated_at.desc(), Conversation.id.desc()).limit(limit).all()
+        .order_by(Conversation.pinned.is_(True).desc(), Conversation.updated_at.desc(), Conversation.id.desc())
+        .limit(limit).all()
     )
     messages, totals = _last_messages(db, [c.id for c in convs])
-    return [conversation_out(c, messages.get(c.id, []), totals.get(c.id, 0)) for c in convs]
+    unread = organize.unread_counts(db, [c.id for c in convs])
+    return [conversation_out(c, messages.get(c.id, []), totals.get(c.id, 0), unread.get(c.id, 0)) for c in convs]
 
 
 @router.get("/inbox/conversations/{conv_id}/messages", response_model=list[MessageOut])
@@ -97,6 +104,24 @@ def _found(db: Session, model: type, item_id: int, name: str):
     if item is None:
         raise HTTPException(status_code=404, detail=f"{name} no encontrado")
     return item
+
+
+@router.patch("/inbox/conversations/{conv_id}")
+def organize_conversation(
+    conv_id: int,
+    payload: ChatOrganizeRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    conv = _found(db, Conversation, conv_id, "Chat")
+    organize.organize(db, conv, **payload.model_dump())
+    db.commit()
+    return {"ok": True}
+
+
+@router.get("/inbox/counts")
+def inbox_counts(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return organize.counts(db, parse_labels)
 
 
 @router.patch("/inbox/messages/{message_id}", response_model=MessageOut)
@@ -122,6 +147,7 @@ async def forward_message(
 ):
     source = _found(db, Message, message_id, "Mensaje")
     target = _found(db, Conversation, payload.conversation_id, "Chat")
+    inbox.check_not_blocked(target)
     external_id = inbox.own_send_id(target.id, payload.client_id)
     if inbox.already_sent(db, external_id):
         return {"ok": True}

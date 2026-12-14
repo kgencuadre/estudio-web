@@ -5,13 +5,13 @@ import { type ChatsTabProps, getDisplayName, getInitials } from './comun';
 import { CHANNEL_NAME, avatarStyle } from './comunCanal';
 import { MenuAcciones } from './MenuAcciones';
 
-type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchive' | 'onDeleteConversation'> & {
+type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchive' | 'onDeleteConversation' | 'onOrganize'> & {
   activeConv: Conversation;
   onBack: () => void;
   onOpenCard: () => void;
 };
 
-export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onBack, onOpenCard }: Props) {
+export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onOrganize, onBack, onOpenCard }: Props) {
   const name = getDisplayName(activeConv);
   const paused = Boolean(activeConv.ai_paused);
   return (
@@ -56,6 +56,7 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
 
       <MenuAcciones
         activeConv={activeConv} onOpenCard={onOpenCard} onToggleStar={onToggleStar} onToggleArchive={onToggleArchive}
+        onOrganize={onOrganize} onBack={onBack}
         onDelete={() => { void onDeleteConversation(activeConv.id); onBack(); }}
       />
     </header>

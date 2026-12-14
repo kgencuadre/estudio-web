@@ -1,7 +1,8 @@
 """Bandeja única: tipos, estados y autores de un mensaje, y la forma de guardarlo."""
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from backend.models import MESSAGE_KINDS, MESSAGE_SENDERS, MESSAGE_STATUSES, Message
+from backend.models import MESSAGE_KINDS, MESSAGE_SENDERS, MESSAGE_STATUSES, Conversation, Message
 
 KINDS = MESSAGE_KINDS
 STATUSES = MESSAGE_STATUSES
@@ -28,6 +29,12 @@ def add_message(db: Session, conversation_id: int, *, role: str, content: str, *
     db.add(message)
     db.flush()
     return message
+
+
+def check_not_blocked(conv: Conversation) -> None:
+    """A un contacto bloqueado no se le escribe hasta desbloquearlo."""
+    if conv.blocked:
+        raise HTTPException(status_code=409, detail="Desbloquea este contacto para escribirle")
 
 
 def own_send_id(conversation_id: int, client_id: str) -> str:

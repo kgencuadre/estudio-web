@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
 import { BarraLista } from './chats/BarraLista';
-import type { ChatsTabProps } from './chats/comun';
+import { type ChatsTabProps, isUnread } from './chats/comun';
 import { Conversacion } from './chats/Conversacion';
 import { ListaConversaciones } from './chats/ListaConversaciones';
 import { Simulador } from './chats/Simulador';
 import { useBorrador } from './chats/useBorrador';
 import { useFiltroChats } from './chats/useFiltroChats';
 import { useHilo } from './chats/useHilo';
+import { useMarcarLeido } from './chats/useMarcarLeido';
 
 export function ChatsTab(props: ChatsTabProps) {
-  const { standalone = false, fullSpace = false, conversations, connected, onLoadMoreChats, onToggleStar } = props;
+  const { standalone = false, fullSpace = false, conversations, connected, onLoadMoreChats, onToggleStar, counts, onOrganize } = props;
   const { selectedId, threadOpen, open: openThread, close: closeThread, keep: keepThread } = useHilo(conversations[0]?.id ?? null);
   const filter = useFiltroChats(conversations);
   const [showSimulator, setShowSimulator] = useState(false);
@@ -27,6 +28,14 @@ export function ChatsTab(props: ChatsTabProps) {
     if (activeConv) keepThread(activeConv.id);
   }, [activeConv?.id]);
 
+  useMarcarLeido(activeConv, threadOpen, onOrganize);
+  // Volver a tocar un chat marcado como no leído también lo da por leído.
+  const select = (id: number) => {
+    openThread(id);
+    const chosen = conversations.find((c) => c.id === id);
+    if (chosen && isUnread(chosen)) void onOrganize(id, { unread: false });
+  };
+
   const full = standalone || fullSpace;
   return (
     <div className={`flex ${full ? 'h-full w-full' : 'h-[calc(100dvh-5.75rem)] rounded-2xl border border-zinc-800 shadow-2xl'} min-h-0 flex-col overflow-hidden bg-zinc-950 md:flex-row`}>
@@ -40,7 +49,7 @@ export function ChatsTab(props: ChatsTabProps) {
           simulatorOpen={showSimulator} onToggleSimulator={() => setShowSimulator((v) => !v)}
         />
         {showSimulator && <Simulador {...props} simChannel={simChannel} setSimChannel={setSimChannel} onClose={() => setShowSimulator(false)} />}
-        <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={openThread} onLoadMore={onLoadMoreChats} />
+        <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={select} counts={counts} onLoadMore={onLoadMoreChats} />
       </aside>
 
       {activeConv ? (

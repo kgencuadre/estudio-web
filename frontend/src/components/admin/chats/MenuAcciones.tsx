@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, MoreVertical, Star, Trash2, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, Ban, Bell, BellOff, MessageCircleMore, MoreVertical, Pin, PinOff, Star, Trash2, UserRound } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { esAtencion } from '../../../api';
 import { t } from '../../../lib/terms';
 import { getDisplayName } from './comun';
+import type { ChatChanges } from './organizar';
 
 type Props = {
   activeConv: Conversation;
@@ -11,11 +12,13 @@ type Props = {
   onToggleStar: (convId: number) => Promise<void>;
   onToggleArchive: (convId: number) => Promise<void>;
   onDelete: () => void;
+  onOrganize: (convId: number, changes: ChatChanges) => Promise<void>;
+  onBack: () => void;
 };
 
 const ITEM = 'flex min-h-11 w-full items-center gap-2.5 px-3.5 text-left text-sm hover:bg-zinc-800';
 
-export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArchive, onDelete }: Props) {
+export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArchive, onDelete, onOrganize, onBack }: Props) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -29,6 +32,13 @@ export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArc
     setOpen(false);
     action();
   };
+
+  const organize = (changes: ChatChanges) => run(() => void onOrganize(activeConv.id, changes));
+  const block = run(() => {
+    const blocked = !activeConv.blocked;
+    if (blocked && !confirm(`¿Bloquear a "${getDisplayName(activeConv)}"? Sus mensajes dejarán de llegar a la bandeja.`)) return;
+    void onOrganize(activeConv.id, { blocked });
+  });
 
   return (
     <div className="relative">
@@ -49,6 +59,18 @@ export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArc
             <button type="button" role="menuitem" autoFocus onClick={run(onOpenCard)} className={ITEM}>
               <UserRound className="h-4 w-4 text-sky-400" /> {t('Ficha del {cliente}')}
             </button>
+            {/* Al marcarlo como no leído se vuelve a la lista, para que no se lea solo. */}
+            <button type="button" role="menuitem" onClick={run(() => { void onOrganize(activeConv.id, { unread: true }); onBack(); })} className={ITEM}>
+              <MessageCircleMore className="h-4 w-4 text-emerald-400" /> Marcar como no leído
+            </button>
+            <button type="button" role="menuitem" onClick={organize({ pinned: !activeConv.pinned })} className={ITEM}>
+              {activeConv.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
+              {activeConv.pinned ? 'Desfijar chat' : 'Fijar arriba'}
+            </button>
+            <button type="button" role="menuitem" onClick={organize({ muted: !activeConv.muted })} className={ITEM}>
+              {activeConv.muted ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+              {activeConv.muted ? 'Quitar silencio' : 'Silenciar avisos'}
+            </button>
             <button type="button" role="menuitem" onClick={run(() => void onToggleStar(activeConv.id))} className={ITEM}>
               <Star className={`h-4 w-4 ${activeConv.is_starred ? 'fill-amber-400 text-amber-400' : 'text-amber-300'}`} />
               {activeConv.is_starred ? 'Quitar de Destacados' : 'Destacar y exportar'}
@@ -56,6 +78,9 @@ export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArc
             <button type="button" role="menuitem" onClick={run(() => void onToggleArchive(activeConv.id))} className={ITEM}>
               {activeConv.is_archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
               {activeConv.is_archived ? 'Restaurar chat' : 'Archivar chat'}
+            </button>
+            <button type="button" role="menuitem" onClick={block} className={`${ITEM} text-rose-300`}>
+              <Ban className="h-4 w-4" /> {activeConv.blocked ? 'Desbloquear contacto' : 'Bloquear contacto'}
             </button>
             {!esAtencion() && (
               <button

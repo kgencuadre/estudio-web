@@ -297,6 +297,11 @@ class ConversationOut(BaseModel):
     is_archived: bool = False
     is_starred: bool = False
     labels: list[str] = []
+    pinned: bool = False
+    muted: bool = False
+    blocked: bool = False
+    marked_unread: bool = False
+    unread: int = 0
     stage: str = "SALUDO"
     intent: str = "NUEVO"
     created_at: datetime
@@ -326,6 +331,14 @@ class MessageMarkRequest(BaseModel):
     starred: bool | None = None
     reaction: str | None = Field(default=None, max_length=8)
     hidden: bool | None = None
+
+
+class ChatOrganizeRequest(BaseModel):
+    unread: bool | None = None
+    read_up_to: int | None = Field(default=None, ge=1)
+    pinned: bool | None = None
+    muted: bool | None = None
+    blocked: bool | None = None
 
 
 class ForwardRequest(BaseModel):

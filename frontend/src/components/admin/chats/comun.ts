@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { Conversation } from '../../../types';
+import type { ChatChanges, InboxCounts } from './organizar';
 
 export interface ChatsTabProps {
   standalone?: boolean;
@@ -22,11 +23,13 @@ export interface ChatsTabProps {
   onSaveConversationClient: (convId: number, name: string, phone: string) => Promise<void>;
   onToggleArchive: (convId: number) => Promise<void>;
   onToggleStar: (convId: number) => Promise<void>;
+  counts: InboxCounts;
+  onOrganize: (convId: number, changes: ChatChanges) => Promise<void>;
   onUpdateLabels: (convId: number, labels: string[]) => Promise<void>;
   onDeleteConversation: (convId: number) => Promise<void>;
 }
 
-export type ChannelFilter = 'active' | 'archived' | 'starred' | 'whatsapp' | 'instagram' | 'web' | 'paused';
+export type ChannelFilter = 'active' | 'unread' | 'blocked' | 'archived' | 'starred' | 'whatsapp' | 'instagram' | 'web' | 'paused';
 
 export const PRESET_LABELS: { name: string; badgeClass: string }[] = [
   { name: 'Nuevo lead', badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/30' },
@@ -37,9 +40,17 @@ export const PRESET_LABELS: { name: string; badgeClass: string }[] = [
   { name: 'Seguimiento', badgeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/30' },
 ];
 
+/** Las etiquetas propias reciben siempre el mismo color, según su nombre. */
 export function getLabelStyle(label: string): string {
-  const found = PRESET_LABELS.find((l) => l.name.toLowerCase() === label.toLowerCase());
-  return found ? found.badgeClass : 'bg-zinc-800 text-zinc-300 border-zinc-700';
+  const name = label.toLowerCase();
+  const found = PRESET_LABELS.find((l) => l.name.toLowerCase() === name);
+  if (found) return found.badgeClass;
+  const sum = [...name].reduce((total, letter) => total + letter.charCodeAt(0), 0);
+  return PRESET_LABELS[sum % PRESET_LABELS.length].badgeClass;
+}
+
+export function isUnread(conv: Conversation): boolean {
+  return Boolean(conv.unread || conv.marked_unread);
 }
 
 export function getDisplayName(conv: Conversation): string {

@@ -22,6 +22,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
       studioName={datos.siteSettings.studio_name}
       stats={datos.stats}
       citas={datos.appointments.length}
+      sinLeer={datos.inboxCounts.unread}
       driveCfg={datos.driveCfg}
       tab={tab}
       setTab={setTab}

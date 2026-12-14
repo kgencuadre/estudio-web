@@ -191,6 +191,11 @@ class Conversation(Base):
     ai_paused: Mapped[bool] = mapped_column(Boolean, default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     is_starred: Mapped[bool] = mapped_column(Boolean, default=False)
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False)
+    muted: Mapped[bool] = mapped_column(Boolean, default=False)  # sin aviso ni contador
+    blocked: Mapped[bool] = mapped_column(Boolean, default=False)  # lo que escriba no llega a la bandeja
+    marked_unread: Mapped[bool] = mapped_column(Boolean, default=False)
+    last_read_id: Mapped[int] = mapped_column(Integer, default=0)  # último mensaje visto en el panel
     labels_json: Mapped[str] = mapped_column(Text, default="[]")
     stage: Mapped[str] = mapped_column(String, default="SALUDO")
     intent: Mapped[str] = mapped_column(String, default="NUEVO")

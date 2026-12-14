@@ -38,15 +38,28 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }
         <CabeceraChat
           activeConv={activeConv} onToggleStar={actions.onToggleStar} onToggleAi={actions.onToggleAi}
           onToggleArchive={actions.onToggleArchive} onDeleteConversation={actions.onDeleteConversation}
-          onBack={onBack} onOpenCard={() => setCardOpen(true)}
+          onOrganize={actions.onOrganize} onBack={onBack} onOpenCard={() => setCardOpen(true)}
         />
         <Mensajes activeConv={activeConv} conversations={actions.conversations} onReply={setQuote} messagesEndRef={messagesEndRef}>
           <PorEnviar pending={envios.pending} onRetry={envios.retry} onDiscard={envios.discard} />
         </Mensajes>
-        <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft}
-          quote={quote ? excerpt(quote) : ''} onCancelQuote={() => setQuote(null)}
-          onSend={(text, file) => { envios.send(text, file, quote?.id); setQuote(null); }}
-        />
+        {activeConv.blocked ? (
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-zinc-800 p-3 text-xs text-zinc-300">
+            <span>Contacto bloqueado: no le llegan tus mensajes ni entran los suyos.</span>
+            <button
+              type="button"
+              onClick={() => void actions.onOrganize(activeConv.id, { blocked: false })}
+              className="min-h-11 rounded-xl border border-zinc-700 px-4 font-semibold text-emerald-300 hover:bg-zinc-800"
+            >
+              Desbloquear
+            </button>
+          </div>
+        ) : (
+          <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft}
+            quote={quote ? excerpt(quote) : ''} onCancelQuote={() => setQuote(null)}
+            onSend={(text, file) => { envios.send(text, file, quote?.id); setQuote(null); }}
+          />
+        )}
       </div>
       {cardOpen && (
         <Ficha

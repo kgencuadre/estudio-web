@@ -181,6 +181,24 @@ def _message_hidden_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE messages ADD COLUMN hidden BOOLEAN DEFAULT FALSE"))
 
 
+def _chat_organize_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("conversations"):
+        return
+    existing = {c["name"] for c in inspector.get_columns("conversations")}
+    for name in ("pinned", "muted", "blocked", "marked_unread"):
+        if name not in existing:
+            conn.execute(text(f"ALTER TABLE conversations ADD COLUMN {name} BOOLEAN DEFAULT FALSE"))
+    if "last_read_id" not in existing:
+        conn.execute(text("ALTER TABLE conversations ADD COLUMN last_read_id INTEGER DEFAULT 0"))
+        # El historial anterior se da por leído: si no, todo aparecería pendiente.
+        if inspector.has_table("messages"):
+            conn.execute(text(
+                "UPDATE conversations SET last_read_id = "
+                "COALESCE((SELECT MAX(id) FROM messages WHERE messages.conversation_id = conversations.id), 0)"
+            ))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -196,6 +214,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (11, "autor de cada respuesta", _message_author_column),
     (12, "tipo, estado y autor de cada mensaje", _message_model_columns),
     (13, "mensajes quitados de la bandeja", _message_hidden_column),
+    (14, "no leídos, fijar, silenciar y bloquear chats", _chat_organize_columns),
 )
 
 
