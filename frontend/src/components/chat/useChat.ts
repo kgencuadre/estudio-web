@@ -8,7 +8,7 @@ export interface ChatMessage { id?: number; role: 'user' | 'assistant'; content:
 export interface Pending { text?: string; file?: File; preview?: string; error?: string }
 
 const PHONE_KEY = 'studio_chat_phone';
-const REFRESH_MS = 3000;
+const REFRESH_MS = 1500;
 
 function readSavedPhone(): string {
   try {

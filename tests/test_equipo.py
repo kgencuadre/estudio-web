@@ -61,6 +61,8 @@ def test_atencion_solo_llega_a_lo_permitido(client, auth, tmp_path, monkeypatch)
 
     assert open_routes == {
         "GET /api/admin/conversations",
+        "GET /api/admin/inbox/changes",
+        "GET /api/admin/inbox/conversations/{conv_id}/messages",
         "POST /api/admin/conversations/{conv_id}/reply",
         "POST /api/admin/conversations/{conv_id}/reply-image",
         "POST /api/admin/conversations/{conv_id}/draft-reply",

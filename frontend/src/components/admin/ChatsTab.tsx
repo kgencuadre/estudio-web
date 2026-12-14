@@ -15,6 +15,8 @@ export function ChatsTab({
   standalone = false,
   fullSpace = false,
   conversations,
+  connected,
+  onLoadMoreChats,
   waSim,
   setWaSim,
   waLoading,
@@ -105,7 +107,7 @@ export function ChatsTab({
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeConv?.id, activeConv?.messages.length]);
+  }, [activeConv?.id, activeConv?.messages.at(-1)?.id]);
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -180,8 +182,8 @@ export function ChatsTab({
           <div className="flex items-center gap-2">
             <MessageCircle className="h-4 w-4 text-emerald-400" />
             <h3 className="text-sm font-bold text-white">Chats</h3>
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400" title="Se actualiza automáticamente cada 3 segundos">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" /> En vivo
+            <span role="status" className={`inline-flex items-center gap-1 text-xs font-medium ${connected ? 'text-emerald-400' : 'text-amber-400'}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-emerald-400' : 'bg-amber-400'}`} aria-hidden="true" /> {connected ? 'En vivo' : 'Reconectando…'}
             </span>
             <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-zinc-300">
               {filteredConversations.length}
@@ -218,7 +220,7 @@ export function ChatsTab({
           search={search} setSearch={setSearch} labelFilter={labelFilter} setLabelFilter={setLabelFilter}
           allUsedLabels={allUsedLabels} channelFilter={channelFilter} setChannelFilter={setChannelFilter}
           filteredConversations={filteredConversations} activeId={activeConv?.id} onToggleStar={onToggleStar}
-          onSelect={openThread}
+          onSelect={openThread} onLoadMore={onLoadMoreChats}
         />
       </aside>
 

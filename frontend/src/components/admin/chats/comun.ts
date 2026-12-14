@@ -5,6 +5,8 @@ export interface ChatsTabProps {
   standalone?: boolean;
   fullSpace?: boolean;
   conversations: Conversation[];
+  connected: boolean;
+  onLoadMoreChats?: () => void;
   waSim: { phone: string; name: string; message: string };
   setWaSim: React.Dispatch<React.SetStateAction<{ phone: string; name: string; message: string }>>;
   waLoading: boolean;

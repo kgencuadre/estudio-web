@@ -1,6 +1,7 @@
 import { t } from '../lib/terms';
 import { on } from '../lib/modules';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useEnVivo } from '../components/admin/chats/useEnVivo';
 import { ApiError, apiFetch, clearAdminToken, esAtencion } from '../api';
 import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
 import type { DriveConfigData } from '../components/admin/GalleriesTab';
@@ -19,6 +20,8 @@ import type {
   Package,
 } from '../types';
 import type { DashboardStats, Tab } from './comun';
+
+const CHAT_PAGE = 100;
 
 interface OpcionesDatos {
   token: string | null;
@@ -114,10 +117,13 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   });
   const [providerStatus, setProviderStatus] = useState<Record<string, ProviderStatusInfo>>({});
 
+  const chatLimit = useRef(CHAT_PAGE);
+  const fetchConversations = () => apiFetch<Conversation[]>(`/api/admin/conversations?limit=${chatLimit.current}`, {}, true);
+
   // Atención solo pide lo que puede ver: cualquier otra lectura devolvería 403.
   const loadStaff = async () => {
     const [cv, ap, pk, studio] = await Promise.all([
-      apiFetch<Conversation[]>('/api/admin/conversations', {}, true),
+      fetchConversations(),
       on('agenda') ? apiFetch<Appointment[]>('/api/admin/appointments', {}, true) : [],
       apiFetch<Package[]>('/api/packages'),
       apiFetch<{ studio_name: string }>('/api/studio'),
@@ -139,7 +145,7 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
         on('galerias') ? apiFetch<Gallery[]>('/api/admin/galleries', {}, true) : [],
         apiFetch<Booking[]>('/api/admin/bookings', {}, true),
         apiFetch<Package[]>('/api/admin/packages', {}, true),
-        apiFetch<Conversation[]>('/api/admin/conversations', {}, true),
+        fetchConversations(),
         apiFetch<AIConfigData>('/api/admin/ai-config', {}, true),
         on('agenda') ? apiFetch<Appointment[]>('/api/admin/appointments', {}, true) : [],
         apiFetch<AutomationWorkflow[]>('/api/admin/automations', {}, true),
@@ -214,7 +220,7 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   };
 
   const refreshConversations = async () => {
-    setConversations(await apiFetch<Conversation[]>('/api/admin/conversations', {}, true));
+    setConversations(await fetchConversations());
   };
 
   const refreshAutomations = async () => {
@@ -232,36 +238,20 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
     }
   }, [token]);
 
-  useEffect(() => {
-    if (!token || tab !== 'chats') return;
+  const loadMoreChats = async () => {
+    chatLimit.current += CHAT_PAGE;
+    await refreshConversations();
+  };
 
-    let cancelled = false;
-    let timer = 0;
-    const refreshWhileOpen = async () => {
-      if (document.visibilityState === 'visible') {
-        try {
-          const updated = await apiFetch<Conversation[]>('/api/admin/conversations', {}, true);
-          if (!cancelled) setConversations(updated);
-        } catch {
-          // A transient network error should not stop the live refresh loop.
-        }
-      }
-      if (!cancelled) timer = window.setTimeout(refreshWhileOpen, 3000);
-    };
-
-    void refreshWhileOpen();
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [token, tab]);
+  const connected = useEnVivo(Boolean(token) && tab === 'chats', refreshConversations);
 
   return {
     stats, siteSettings, setSiteSettings, siteSettingsDraft, setSiteSettingsDraft, clients, galleries, bookings, packages,
     conversations, appointments, workflows, automationRuns, driveCfg, setDriveCfg, emailCfg, setEmailCfg, emailLogs, setEmailLogs,
     messageContent, setMessageContent, aiCfg, setAiCfg, providerStatus, setProviderStatus, selectedClient, setSelectedClient,
     loadAll, refreshDashboard, refreshClients, refreshGalleries, refreshAppointments, refreshPackages, refreshBookings,
-    refreshConversations, refreshAutomations,
+    refreshConversations, refreshAutomations, connected, loadMoreChats,
+    hasMoreChats: conversations.length >= chatLimit.current,
   };
 }
 

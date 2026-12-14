@@ -14,9 +14,10 @@ type Props = {
   activeId: number | undefined;
   onSelect: (convId: number) => void;
   onToggleStar: (convId: number) => Promise<void>;
+  onLoadMore?: () => void;
 };
 
-export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar }: Props) {
+export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar, onLoadMore }: Props) {
   return (
     <>
       {/* Search & Filters */}
@@ -181,6 +182,11 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
               </div>
             );
           })
+        )}
+        {onLoadMore && (
+          <button type="button" onClick={onLoadMore} className="min-h-11 w-full text-xs font-semibold text-zinc-300 hover:bg-zinc-800/40">
+            Ver más chats
+          </button>
         )}
       </div>
     </>

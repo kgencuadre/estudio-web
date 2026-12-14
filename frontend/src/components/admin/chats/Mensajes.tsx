@@ -2,8 +2,10 @@ import type { RefObject } from 'react';
 import { CheckCheck } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { formatTime } from './comun';
+import { useAnteriores } from './useAnteriores';
 
 export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversation; messagesEndRef: RefObject<HTMLDivElement | null> }) {
+  const { messages, hasMore, loading, error, loadMore } = useAnteriores(activeConv);
   return (
     <div
       className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
@@ -12,7 +14,15 @@ export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversat
         backgroundSize: '20px 20px',
       }}
     >
-      {activeConv.messages.map((m) => {
+      {hasMore && (
+        <div className="flex flex-col items-center gap-1">
+          <button type="button" disabled={loading} onClick={() => void loadMore()} className="min-h-11 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-xs font-semibold text-zinc-300 hover:bg-zinc-800">
+            {loading ? 'Cargando…' : 'Ver mensajes anteriores'}
+          </button>
+          {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+        </div>
+      )}
+      {messages.map((m) => {
         const isUser = m.role === 'user';
         return (
           <div key={m.id} className={`flex ${isUser ? 'justify-start' : 'justify-end'}`}>

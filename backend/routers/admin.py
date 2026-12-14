@@ -46,6 +46,7 @@ from backend.models import (
     SiteSettings,
 )
 from backend.routers.public import PORTFOLIO_SLUG, _photo_to_out
+from backend.routers.inbox import conversation_out, parse_labels
 from backend.schemas import (
     AiTestMessage,
     EmailTestDraft,
@@ -1080,39 +1081,6 @@ def upload_portfolio_photos(
 
 
 # --- CONVERSATIONS ---
-def _parse_labels(raw: str | None) -> list[str]:
-    try:
-        parsed = json.loads(raw or "[]")
-        return [str(x) for x in parsed if str(x).strip()] if isinstance(parsed, list) else []
-    except Exception:
-        return []
-
-
-def _conv_to_out(c: Conversation) -> ConversationOut:
-    return ConversationOut(
-        id=c.id,
-        channel=c.channel,
-        session_key=c.session_key,
-        phone=c.phone,
-        contact_name=c.contact_name or "",
-        client_id=c.client_id,
-        client_name=c.client.name if c.client else None,
-        ai_paused=bool(c.ai_paused),
-        is_archived=bool(getattr(c, "is_archived", False)),
-        is_starred=bool(getattr(c, "is_starred", False)),
-        labels=_parse_labels(getattr(c, "labels_json", "[]")),
-        created_at=c.created_at,
-        updated_at=c.updated_at,
-        messages=c.messages,
-    )
-
-
-@router.get("/conversations", response_model=list[ConversationOut])
-def list_conversations(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    convs = db.query(Conversation).order_by(Conversation.updated_at.desc()).all()
-    return [_conv_to_out(c) for c in convs]
-
-
 @router.get("/push/config")
 def get_push_config(_: str = Depends(verify_admin_token)):
     return {"public_key": settings.VAPID_PUBLIC_KEY}
@@ -1250,7 +1218,7 @@ def toggle_conversation_star(conv_id: int, db: Session = Depends(get_db), _: str
                 "name": (conv.client.name if conv.client else "") or conv.contact_name or conv.phone or "Cliente",
                 "phone": conv.phone or "",
                 "channel": conv.channel,
-                "labels": _parse_labels(conv.labels_json),
+                "labels": parse_labels(conv.labels_json),
                 "client_id": conv.client_id,
             },
         )
@@ -1274,7 +1242,7 @@ def update_conversation_labels(
     conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversación no encontrada")
-    prev_labels = set(_parse_labels(conv.labels_json))
+    prev_labels = set(parse_labels(conv.labels_json))
     clean_labels = []
     for lbl in payload.labels:
         s = lbl.strip()

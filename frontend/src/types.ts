@@ -75,6 +75,7 @@ export interface Conversation {
   created_at: string;
   updated_at: string;
   messages: ChatMessage[];
+  message_count?: number;
 }
 
 export type Extra = Record<string, string | number | boolean | null>;

@@ -21,6 +21,8 @@ STAFF_ROUTES = frozenset(
     (method, f"/api/admin{path}")
     for methods, path in (
         ("GET", "/conversations"),
+        ("GET", "/inbox/changes"),
+        ("GET", "/inbox/conversations/{conv_id}/messages"),
         ("POST", "/conversations/{conv_id}/reply"),
         ("POST", "/conversations/{conv_id}/reply-image"),
         ("POST", "/conversations/{conv_id}/draft-reply"),

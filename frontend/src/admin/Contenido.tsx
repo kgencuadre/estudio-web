@@ -160,6 +160,8 @@ export function Contenido({ panel }: { panel: Panel }) {
             standalone={standaloneChat}
             fullSpace={!standaloneChat}
             conversations={conversations}
+            connected={datos.connected}
+            onLoadMoreChats={datos.hasMoreChats ? () => void datos.loadMoreChats() : undefined}
             waSim={waSim}
             setWaSim={setWaSim}
             waLoading={waLoading}
