@@ -129,7 +129,7 @@ _STAGE_HINTS = {
     "CALIFICACION": "Consigue la fecha deseada y verifica disponibilidad con consultar_agenda antes de presentar planes.",
     "PRESENTACION": "Con fecha revisada, resume planes y recomienda el ideal según lo que busca; termina con 1 sola pregunta.",
     "OBJECION": "Valida su duda con empatía, destaca el valor {del|de la servicio} y sugiere el plan más accesible sin ofrecer descuentos.",
-    "CIERRE": "Explica el abono del 30%, pide nombre completo, teléfono y comprobante, y registra si ya confirmó.",
+    "CIERRE": "Explica cómo se confirma y se paga según la información del negocio, pide nombre completo y teléfono, y registra si ya confirmó.",
 }
 
 
@@ -142,7 +142,12 @@ _NO_AGENDA_HINTS = {
 }
 
 
+_DEPOSIT_HINT = "Explica el abono del {percent}%, pide nombre completo, teléfono y comprobante, y registra si ya confirmó."
+
+
 def build_sellbird_guidance(stage: str) -> str:
-    hints = _STAGE_HINTS if modules.enabled()["agenda"] else {**_STAGE_HINTS, **_NO_AGENDA_HINTS}
+    percent = terms.deposit_percent()
+    own = {**_STAGE_HINTS, "CIERRE": _DEPOSIT_HINT.format(percent=percent)} if percent else _STAGE_HINTS
+    hints = own if modules.enabled()["agenda"] else {**own, **_NO_AGENDA_HINTS}
     hint = terms.fill(hints.get(stage, hints["CALIFICACION"]))
     return f"ETAPA ACTUAL: {stage} — {hint}"

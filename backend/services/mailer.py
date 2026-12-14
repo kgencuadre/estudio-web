@@ -2,23 +2,29 @@ from email.message import EmailMessage
 import smtplib
 from sqlalchemy.orm import Session
 
-from backend.services import business, modules
+from backend.services import business, modules, terms
 from backend.models import EmailConfig, EmailLog
 from backend.services.drive import get_or_create_drive_config
 from backend.services.gmail_api import send_gmail_api
 
 
-DEFAULT_POLICIES = (
-    "Políticas de Servicio:\n"
-    "• Reserva de fecha: se confirma con el abono/seña del 30%.\n"
-    "• Puntualidad: agradecemos llegar 10 minutos antes de tu horario.\n"
-    "• Reprogramación: puedes cambiar tu fecha avisando con al menos 48 horas de anticipación."
+DEPOSIT_POLICY = "\n• Reserva de fecha: se confirma con el abono/seña del {percent}%."
+NO_DEPOSIT_POLICY = "\n• Confirmación: tu reserva o compra queda confirmada cuando te respondamos."
+AGENDA_POLICIES = (
+    "\n• Puntualidad: agradecemos llegar 10 minutos antes de tu horario."
+    "\n• Reprogramación: puedes cambiar tu fecha avisando con al menos 48 horas de anticipación."
 )
 GALLERY_POLICY = "\n• Entrega: recibirás tu galería privada online en 7 a 15 días hábiles."
 
 
 def default_service_policies(db: Session) -> str:
-    return DEFAULT_POLICIES + (GALLERY_POLICY if modules.enabled(db)["galerias"] else "")
+    on, percent = modules.enabled(db), terms.deposit_percent(db)
+    return "".join((
+        "Políticas de Servicio:",
+        DEPOSIT_POLICY.format(percent=percent) if percent else NO_DEPOSIT_POLICY,
+        AGENDA_POLICIES if on["agenda"] else "",
+        GALLERY_POLICY if on["galerias"] else "",
+    ))
 
 
 def get_or_create_email_config(db: Session) -> EmailConfig:

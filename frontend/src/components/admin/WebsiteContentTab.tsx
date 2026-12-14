@@ -2,11 +2,12 @@ import { on } from '../../lib/modules';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ExternalLink, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
-import type { Gallery } from '../../types';
+import type { Gallery, Photo } from '../../types';
 
 import { TestimonialsEditor, type Testimonial } from './TestimonialsEditor';
 import { BarraCambios } from './web/BarraCambios';
 import { VistaPrevia } from './web/VistaPrevia';
+import { Portafolio } from './web/Portafolio';
 import { useMediaQuery } from './web/useMediaQuery';
 import { t } from '../../lib/terms';
 
@@ -98,9 +99,10 @@ export function WebsiteContentTab({
   const hayCambios = Object.keys(cambios).length > 0;
   const [viendo, setViendo] = useState(false);
   const ancha = useMediaQuery('(min-width: 1280px)');
-  const photos = useMemo(() => galleries.flatMap((gallery) => gallery.photos)
+  const [propias, setPropias] = useState<Photo[]>([]);
+  const photos = useMemo(() => [...propias, ...galleries.flatMap((gallery) => gallery.photos)]
     .filter((photo) => photo.is_portfolio_featured)
-    .filter((photo, index, all) => all.findIndex((other) => other.id === photo.id) === index), [galleries]);
+    .filter((photo, index, all) => all.findIndex((other) => other.id === photo.id) === index), [galleries, propias]);
 
   const refreshPosts = async () => setPosts(await apiFetch<BlogPostData[]>('/api/admin/blog-posts', {}, true));
   useEffect(() => { if (on('blog')) void refreshPosts().catch((err) => { setPostStatus(err instanceof Error ? err.message : 'No se pudieron cargar las entradas.'); setPostStatusIsError(true); }); }, []);
@@ -175,6 +177,7 @@ export function WebsiteContentTab({
               <label className={labelClass}>Formulario mientras se envía<input className={fieldClass} maxLength={100} value={draft.booking_sending_label} onChange={(e) => setField('booking_sending_label', e.target.value)} /></label>
             </fieldset>
           </details>
+          {!on('galerias') && <Portafolio onFotos={setPropias} />}
           <details className="cms-accordion" open><summary className="cms-accordion-summary">Portada e identidad</summary>
           <fieldset className="grid gap-4 border-t border-zinc-800 pt-5 sm:grid-cols-2">
             <legend className="sr-only">Portada e identidad</legend>

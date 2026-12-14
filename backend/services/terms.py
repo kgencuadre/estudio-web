@@ -35,6 +35,11 @@ def current(db=None) -> rubros.Rubro | None:
         return None
 
 
+def deposit_percent(db=None) -> int:
+    rubro = current(db)
+    return rubro.deposit_percent if rubro else 0
+
+
 def words(db=None) -> dict[str, rubros.Word]:
     rubro = current(db)
     return rubro.words if rubro else GENERIC

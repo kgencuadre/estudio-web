@@ -12,6 +12,8 @@ from backend.models import SiteSettings
 RUBROS_DIR = Path(__file__).resolve().parent.parent / "rubros"
 REQUIRED_WORDS = ("cliente", "cita", "servicio", "negocio", "entrega")
 MODULES = ("galerias", "blog", "agenda", "pedidos", "portal")
+# Secciones del entrenamiento del asistente que un rubro puede traer propias.
+SECTIONS = ("identity", "personality", "conversation_flow", "studio_info", "faq", "limits", "examples")
 _SLUG = re.compile(r"[a-z0-9-]{1,60}")
 
 
@@ -59,8 +61,16 @@ class Fields(_Strict):
 
 
 class AI(_Strict):
-    instructions: str = Field(min_length=1)
+    instructions: str = ""
     sections: dict[str, str] = Field(default_factory=dict)
+
+    @field_validator("sections")
+    @classmethod
+    def _sections(cls, sections):
+        for name in sections:
+            if name not in SECTIONS:
+                raise _At(name, f"sección desconocida «{name}»")
+        return sections
 
 
 class Rubro(_Strict):
@@ -69,7 +79,9 @@ class Rubro(_Strict):
     words: dict[str, Word]
     services: list[Service]
     fields: Fields
-    stages: list[str] = Field(min_length=1)
+    stages: list[str] = []
+    # Porcentaje de abono para reservar; 0 = este negocio no lo menciona.
+    deposit_percent: int = Field(default=0, ge=0, le=100)
     modules: dict[str, bool]
     texts: dict[str, str]
     ai: AI

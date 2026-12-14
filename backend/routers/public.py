@@ -67,9 +67,12 @@ def get_studio_info(db: Session = Depends(get_db)):
         .order_by(Package.price.asc())
         .all()
     )
-    featured = [] if not modules.enabled(db)["galerias"] else (
-        db.query(Photo)
-        .filter(Photo.is_portfolio_featured.is_(True))
+    featured_query = db.query(Photo).filter(Photo.is_portfolio_featured.is_(True))
+    if not modules.enabled(db)["galerias"]:
+        # Sin galerías solo se muestra lo subido directo a la web.
+        featured_query = featured_query.filter(Photo.gallery.has(Gallery.slug == PORTFOLIO_SLUG))
+    featured = (
+        featured_query
         .order_by(Photo.id.desc())
         .limit(18)
         .all()

@@ -30,9 +30,9 @@ Habla como alguien del equipo. Si preguntan si eres bot, dilo con honestidad y o
 }
 
 
-def default_sections(rubro=None) -> dict[str, str]:
-    rubro = rubro or terms.current()
+def default_sections(rubro=None, db=None) -> dict[str, str]:
+    rubro = rubro or terms.current(db)
     table = rubro.words if rubro else terms.GENERIC
     own = rubro.ai.sections if rubro else {}
-    name = business.profile().name
+    name = business.profile(db).name
     return {key: terms.fill(own.get(key) or text, table).replace("{studio_name}", name) for key, text in GENERIC.items()}

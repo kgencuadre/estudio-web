@@ -68,6 +68,7 @@
     "En edición",
     "Entregado"
   ],
+  "deposit_percent": 30,
   "modules": {
     "galerias": true,
     "blog": true,

@@ -45,7 +45,7 @@ from backend.models import (
     PushSubscription,
     SiteSettings,
 )
-from backend.routers.public import _photo_to_out
+from backend.routers.public import PORTFOLIO_SLUG, _photo_to_out
 from backend.schemas import (
     AiTestMessage,
     EmailTestDraft,
@@ -1048,11 +1048,11 @@ def convert_booking_to_client(
 @router.post("/portfolio/ensure", response_model=GalleryOut)
 def ensure_portfolio_gallery(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     """Devuelve o crea una galería permanente dedicada para fotos del Portafolio Público."""
-    gal = db.query(Gallery).filter(Gallery.slug == "portafolio-publico").first()
+    gal = db.query(Gallery).filter(Gallery.slug == PORTFOLIO_SLUG).first()
     if not gal:
         gal = Gallery(
             client_id=None,
-            slug="portafolio-publico",
+            slug=PORTFOLIO_SLUG,
             title="Portafolio Público (Web)",
             event_date="",
             allow_download=False,
@@ -1062,6 +1062,21 @@ def ensure_portfolio_gallery(db: Session = Depends(get_db), _: str = Depends(ver
         db.commit()
         db.refresh(gal)
     return _gallery_to_out(gal)
+
+
+@router.post("/portfolio/photos")
+def upload_portfolio_photos(
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    admin: str = Depends(verify_admin_token),
+):
+    """Sube fotos directo a la web, también en negocios sin galerías privadas."""
+    gallery = ensure_portfolio_gallery(db, admin)
+    uploaded = upload_photos(gallery.id, files, [], db, admin)["uploaded"]
+    ids = [photo.id for photo in uploaded]
+    db.query(Photo).filter(Photo.id.in_(ids)).update({Photo.is_portfolio_featured: True})
+    db.commit()
+    return {"uploaded": [_photo_to_out(db.get(Photo, photo_id)) for photo_id in ids]}
 
 
 # --- CONVERSATIONS ---

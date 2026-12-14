@@ -9,7 +9,7 @@ from backend.services import rubros, terms
 
 # Las fotos de la web (/api/photos y paquetes) no dependen de ningún módulo.
 _ROUTES = (
-    ("galerias", re.compile(r"/api/(galleries|admin/(galleries|photos|portfolio|drive|drive-config))(/|$)")),
+    ("galerias", re.compile(r"/api/(galleries|admin/(galleries|drive|drive-config))(/|$)")),
     ("blog", re.compile(r"/api/(blog|admin/blog-posts)(/|$)")),
     ("agenda", re.compile(r"/(api/(availability|admin/(appointments|calendar))|calendar\.ics)(/|$)")),
     ("portal", re.compile(r"/api/(client-portal|admin/clients/\d+/portal-account)(/|$)")),

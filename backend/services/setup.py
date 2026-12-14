@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from backend.models import (
     AIConfig, Appointment, AutomationWorkflow, Booking, Client, EmailConfig, MessageContentSettings, Package, SiteSettings,
 )
-from backend.services import automations, business, mailer, message_content, prompt_defaults, rubros
+from backend.services import automations, business, mailer, message_content, prompt_defaults, rubros, terms
 
 
 def pending(db: Session) -> bool:
@@ -33,9 +33,9 @@ def _defaults(db: Session) -> dict:
     """Lo que se guardaría hoy, con el rubro actual, si el dueño no tocara nada."""
     return {
         "name": business.profile(db).name,
-        "ai": prompt_defaults.default_sections(),
-        "templates": message_content.default_email_templates(),
-        "fallbacks": message_content.default_ai_fallbacks(),
+        "ai": prompt_defaults.default_sections(db=db),
+        "templates": message_content.default_email_templates(terms.current(db)),
+        "fallbacks": message_content.default_ai_fallbacks(terms.current(db)),
         "policies": mailer.default_service_policies(db),
         "sale_nodes": json.dumps(automations._sale_nodes(db), ensure_ascii=False),
     }
@@ -103,7 +103,7 @@ def apply(db: Session, rubro_id: str, business_data: dict, service: dict | None)
         db.add(cfg)
     for field, value in {**business_data, "rubro": rubro_id}.items():
         setattr(cfg, field, value)
-    db.commit()
+    db.flush()
 
     changed = old_rubro != rubro_id
     if changed:
