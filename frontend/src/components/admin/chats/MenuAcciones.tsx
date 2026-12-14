@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, ArchiveRestore, Ban, Bell, BellOff, MessageCircleMore, MoreVertical, Pin, PinOff, Star, Trash2, UserRound } from 'lucide-react';
+import { Archive, ArchiveRestore, Ban, Bell, BellOff, MessageCircleMore, MoreVertical, Pin, PinOff, Search, Star, Trash2, UserRound } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { esAtencion } from '../../../api';
 import { t } from '../../../lib/terms';
@@ -14,11 +14,12 @@ type Props = {
   onDelete: () => void;
   onOrganize: (convId: number, changes: ChatChanges) => Promise<void>;
   onBack: () => void;
+  onSearch: () => void;
 };
 
 const ITEM = 'flex min-h-11 w-full items-center gap-2.5 px-3.5 text-left text-sm hover:bg-zinc-800';
 
-export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArchive, onDelete, onOrganize, onBack }: Props) {
+export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArchive, onDelete, onOrganize, onBack, onSearch }: Props) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -58,6 +59,9 @@ export function MenuAcciones({ activeConv, onOpenCard, onToggleStar, onToggleArc
           <div role="menu" className="absolute top-12 right-0 z-30 w-56 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 py-1 text-zinc-200 shadow-2xl">
             <button type="button" role="menuitem" autoFocus onClick={run(onOpenCard)} className={ITEM}>
               <UserRound className="h-4 w-4 text-sky-400" /> {t('Ficha del {cliente}')}
+            </button>
+            <button type="button" role="menuitem" onClick={run(onSearch)} className={ITEM}>
+              <Search className="h-4 w-4" /> Buscar en el chat
             </button>
             {/* Al marcarlo como no leído se vuelve a la lista, para que no se lea solo. */}
             <button type="button" role="menuitem" onClick={run(() => { void onOrganize(activeConv.id, { unread: true }); onBack(); })} className={ITEM}>

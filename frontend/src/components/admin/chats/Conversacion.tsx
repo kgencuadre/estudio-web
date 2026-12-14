@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { compressChatImage } from '../../../utils/chatImage';
 import type { Conversation } from '../../../types';
+import { BuscarEnChat } from './BuscarEnChat';
+import type { Destino } from './buscar';
 import { CabeceraChat } from './CabeceraChat';
 import { Composer } from './Composer';
 import type { ChatsTabProps } from './comun';
@@ -15,9 +17,13 @@ type Props = ChatsTabProps & {
   draft: string;
   setDraft: (value: string) => void;
   onBack: () => void;
+  target?: Destino;
+  onTarget: (target: Destino) => void;
+  onArrived: () => void;
 };
 
-export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }: Props) {
+export function Conversacion({ activeConv, draft, setDraft, onBack, target, onTarget, onArrived, ...actions }: Props) {
+  const [searching, setSearching] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
   const [quote, setQuote] = useState<Mensaje | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -28,7 +34,7 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }
   });
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (!target) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [activeConv.id, activeConv.messages.at(-1)?.id, envios.pending.length]);
 
   return (
@@ -38,9 +44,10 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }
         <CabeceraChat
           activeConv={activeConv} onToggleStar={actions.onToggleStar} onToggleAi={actions.onToggleAi}
           onToggleArchive={actions.onToggleArchive} onDeleteConversation={actions.onDeleteConversation}
-          onOrganize={actions.onOrganize} onBack={onBack} onOpenCard={() => setCardOpen(true)}
+          onOrganize={actions.onOrganize} onBack={onBack} onOpenCard={() => setCardOpen(true)} onSearch={() => setSearching(true)}
         />
-        <Mensajes activeConv={activeConv} conversations={actions.conversations} onReply={setQuote} messagesEndRef={messagesEndRef}>
+        {searching && <BuscarEnChat conversationId={activeConv.id} onPick={onTarget} onClose={() => setSearching(false)} />}
+        <Mensajes target={target} onArrived={onArrived} activeConv={activeConv} conversations={actions.conversations} onReply={setQuote} messagesEndRef={messagesEndRef}>
           <PorEnviar pending={envios.pending} onRetry={envios.retry} onDiscard={envios.discard} />
         </Mensajes>
         {activeConv.blocked ? (

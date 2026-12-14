@@ -34,7 +34,7 @@ export function FiltrosChats({ search, setSearch, labelFilter, setLabelFilter, a
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar chat o teléfono..."
+            placeholder="Buscar chat o mensaje..."
             className="min-h-11 w-full rounded-xl border border-zinc-800 bg-zinc-950 py-1.5 pr-2.5 pl-8 text-xs text-white placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none"
           />
         </div>

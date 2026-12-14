@@ -9,6 +9,7 @@ import { useBorrador } from './chats/useBorrador';
 import { useFiltroChats } from './chats/useFiltroChats';
 import { useHilo } from './chats/useHilo';
 import { useMarcarLeido } from './chats/useMarcarLeido';
+import { useDestino } from './chats/useDestino';
 
 export function ChatsTab(props: ChatsTabProps) {
   const { standalone = false, fullSpace = false, conversations, connected, onLoadMoreChats, onToggleStar, counts, onOrganize } = props;
@@ -31,10 +32,13 @@ export function ChatsTab(props: ChatsTabProps) {
   useMarcarLeido(activeConv, threadOpen, onOrganize);
   // Volver a tocar un chat marcado como no leído también lo da por leído.
   const select = (id: number) => {
+    clearTarget();
     openThread(id);
     const chosen = conversations.find((c) => c.id === id);
     if (chosen && isUnread(chosen)) void onOrganize(id, { unread: false });
   };
+
+  const { target, jump, clearTarget } = useDestino(conversations, select, onLoadMoreChats);
 
   const full = standalone || fullSpace;
   return (
@@ -49,7 +53,7 @@ export function ChatsTab(props: ChatsTabProps) {
           simulatorOpen={showSimulator} onToggleSimulator={() => setShowSimulator((v) => !v)}
         />
         {showSimulator && <Simulador {...props} simChannel={simChannel} setSimChannel={setSimChannel} onClose={() => setShowSimulator(false)} />}
-        <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={select} counts={counts} onLoadMore={onLoadMoreChats} />
+        <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={select} onPick={jump} counts={counts} onLoadMore={onLoadMoreChats} />
       </aside>
 
       {activeConv ? (
@@ -61,6 +65,9 @@ export function ChatsTab(props: ChatsTabProps) {
             draft={draft}
             setDraft={setDraft}
             onBack={closeThread}
+            target={target?.conversationId === activeConv.id ? target : undefined}
+            onTarget={jump}
+            onArrived={clearTarget}
           />
         </div>
       ) : (

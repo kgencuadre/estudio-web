@@ -11,14 +11,17 @@ const SENT = {
 };
 const RECEIVED = { bubble: 'rounded-tl-sm bg-zinc-800 text-zinc-100', foot: 'text-zinc-400' };
 
-interface Props { message: Mensaje; quoted?: Mensaje; channel: Conversation['channel']; onActions: (message: Mensaje) => void }
+interface Props { message: Mensaje; quoted?: Mensaje; marked?: boolean; channel: Conversation['channel']; onActions: (message: Mensaje) => void }
 
-export function Burbuja({ message, quoted, channel, onActions }: Props) {
+export function Burbuja({ message, quoted, marked = false, channel, onActions }: Props) {
   const isUser = message.role === 'user';
   const tone = isUser ? RECEIVED : SENT[channel];
   const reaction = message.meta?.reaction;
   return (
-    <div data-mensaje className={`flex items-center gap-1 ${isUser ? 'justify-start' : 'flex-row-reverse'}`}>
+    <div
+      data-mensaje data-id={message.id} data-marcado={marked || undefined}
+      className={`flex items-center gap-1 rounded-xl transition-colors ${marked ? 'bg-emerald-400/20' : ''} ${isUser ? 'justify-start' : 'flex-row-reverse'}`}
+    >
       <div className={`flex max-w-[82%] min-w-0 flex-col ${isUser ? 'items-start' : 'items-end'}`}>
         <div className={`max-w-full rounded-2xl px-3.5 py-2 text-xs shadow-sm sm:text-sm ${tone.bubble}`}>
           {Boolean(message.meta?.forwarded) && <p className={`mb-1 flex items-center gap-1 text-xs italic ${tone.foot}`}><Forward className="h-3 w-3" />Reenviado</p>}

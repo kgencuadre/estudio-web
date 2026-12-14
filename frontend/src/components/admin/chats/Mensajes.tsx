@@ -5,6 +5,8 @@ import { AccionesMensaje } from './AccionesMensaje';
 import { Burbuja } from './Burbuja';
 import type { Mensaje } from './mensaje';
 import { useAnteriores } from './useAnteriores';
+import { useSalto } from './useSalto';
+import type { Destino } from './buscar';
 
 type Props = {
   activeConv: Conversation;
@@ -12,10 +14,13 @@ type Props = {
   onReply: (message: Mensaje) => void;
   messagesEndRef: RefObject<HTMLDivElement | null>;
   children?: ReactNode;
+  target?: Destino;
+  onArrived: () => void;
 };
 
-export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, children }: Props) {
-  const { messages, hasMore, loading, error, loadMore, patch } = useAnteriores(activeConv);
+export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, children, target, onArrived }: Props) {
+  const { messages, hasMore, loading, error, loadMore, loadFrom, patch } = useAnteriores(activeConv);
+  const marked = useSalto(target, messages.some((m) => m.id === target?.messageId), loadFrom, onArrived);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   return (
@@ -37,7 +42,7 @@ export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, c
           </div>
         )}
         {messages.map((m) => (
-          <Burbuja key={m.id} message={m} quoted={messages.find((other) => other.id === m.reply_to_id)} channel={activeConv.channel} onActions={(picked) => setSelectedId(picked.id)} />
+          <Burbuja key={m.id} message={m} marked={m.id === marked} quoted={messages.find((other) => other.id === m.reply_to_id)} channel={activeConv.channel} onActions={(picked) => setSelectedId(picked.id)} />
         ))}
         {children}
         <div ref={messagesEndRef} />

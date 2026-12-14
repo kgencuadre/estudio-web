@@ -9,9 +9,10 @@ type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchiv
   activeConv: Conversation;
   onBack: () => void;
   onOpenCard: () => void;
+  onSearch: () => void;
 };
 
-export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onOrganize, onBack, onOpenCard }: Props) {
+export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onOrganize, onBack, onOpenCard, onSearch }: Props) {
   const name = getDisplayName(activeConv);
   const paused = Boolean(activeConv.ai_paused);
   return (
@@ -56,7 +57,7 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
 
       <MenuAcciones
         activeConv={activeConv} onOpenCard={onOpenCard} onToggleStar={onToggleStar} onToggleArchive={onToggleArchive}
-        onOrganize={onOrganize} onBack={onBack}
+        onOrganize={onOrganize} onBack={onBack} onSearch={onSearch}
         onDelete={() => { void onDeleteConversation(activeConv.id); onBack(); }}
       />
     </header>

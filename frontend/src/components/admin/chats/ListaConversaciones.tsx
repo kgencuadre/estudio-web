@@ -2,6 +2,8 @@ import type { Conversation } from '../../../types';
 import type { ChannelFilter } from './comun';
 import { FilaChat } from './FilaChat';
 import { FiltrosChats } from './FiltrosChats';
+import { Hallazgos } from './Hallazgos';
+import { type Destino, destino, useBusqueda } from './buscar';
 import type { InboxCounts } from './organizar';
 
 type Props = {
@@ -18,9 +20,11 @@ type Props = {
   onToggleStar: (convId: number) => Promise<void>;
   onLoadMore?: () => void;
   counts: InboxCounts;
+  onPick: (target: Destino) => void;
 };
 
-export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar, onLoadMore, counts }: Props) {
+export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar, onLoadMore, counts, onPick }: Props) {
+  const found = useBusqueda(search);
   return (
     <>
       <FiltrosChats
@@ -30,12 +34,18 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
 
       {/* Conversation List */}
       <div className="flex-1 divide-y divide-zinc-800/60 overflow-y-auto">
-        {filteredConversations.length === 0 ? (
+        {filteredConversations.length === 0 && found.query.length < 2 ? (
           <p className="p-6 text-center text-xs text-zinc-400">No hay chats en esta vista.</p>
         ) : (
           filteredConversations.map((conv) => (
             <FilaChat key={conv.id} conv={conv} isSelected={activeId === conv.id} onSelect={onSelect} onToggleStar={onToggleStar} />
           ))
+        )}
+        {found.query.length >= 2 && (
+          <section>
+            <h3 className="bg-zinc-950 px-3 py-2 text-xs font-bold text-emerald-300">Mensajes</h3>
+            <Hallazgos {...found} showContact onPick={(hit) => onPick(destino(hit))} />
+          </section>
         )}
         {onLoadMore && (
           <button type="button" onClick={onLoadMore} className="min-h-11 w-full text-xs font-semibold text-zinc-300 hover:bg-zinc-800/40">

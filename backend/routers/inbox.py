@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from backend.database import get_db
 from backend.models import Conversation, Message
 from backend.schemas import ChatOrganizeRequest, ConversationOut, ForwardRequest, MessageMarkRequest, MessageOut
-from backend.services import inbox, inbox_live, organize
+from backend.services import inbox, inbox_live, organize, search
 from backend.services.auth import verify_admin_token
 from backend.services.delivery import deliver_text
 
@@ -92,11 +92,27 @@ def list_conversations(
 def older_messages(
     conv_id: int,
     before: int = Query(..., ge=1),
+    since: int | None = Query(None, ge=1),  # para saltar a un mensaje: todo desde él
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
     query = db.query(Message).filter(Message.conversation_id == conv_id, Message.id < before, Message.hidden.is_not(True))
+    if since is not None:
+        return query.filter(Message.id >= since).order_by(Message.id).all()
     return list(reversed(query.order_by(Message.id.desc()).limit(PAGE_MESSAGES).all()))
+
+
+@router.get("/inbox/search")
+def search_inbox(
+    q: str = Query(..., max_length=100),
+    conversation_id: int | None = None,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    text = q.strip()
+    if len(text) < 2:
+        raise HTTPException(status_code=422, detail="Escribe al menos dos letras")
+    return search.search_messages(db, text, conversation_id)
 
 
 def _found(db: Session, model: type, item_id: int, name: str):

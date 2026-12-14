@@ -15,12 +15,12 @@ export function useAnteriores(conversation: Conversation) {
   const messages = [...previous, ...recent];
   const hasMore = messages.length < (conversation.message_count ?? messages.length);
 
-  const loadMore = async () => {
+  const load = async (since?: number) => {
     setLoading(true);
     setError('');
     try {
       const page = await apiFetch<Message[]>(
-        `/api/admin/inbox/conversations/${conversation.id}/messages?before=${messages[0].id}`, {}, true,
+        `/api/admin/inbox/conversations/${conversation.id}/messages?before=${messages[0].id}${since ? `&since=${since}` : ''}`, {}, true,
       );
       setOlder((current) => ({ ...current, [conversation.id]: [...page, ...previous] }));
     } catch (err) {
@@ -38,5 +38,8 @@ export function useAnteriores(conversation: Conversation) {
     }));
   };
 
-  return { messages, hasMore, loading, error, loadMore, patch };
+  const loadMore = () => load();
+  const loadFrom = (messageId: number) => load(messageId);
+
+  return { messages, hasMore, loading, error, loadMore, loadFrom, patch };
 }
