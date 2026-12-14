@@ -1,6 +1,7 @@
 import { pantallaAcceso } from '../admin/Acceso';
 import { AppointmentModal } from '../admin/agenda/AppointmentModal';
 import { ClientModal } from '../admin/clientes/ClientModal';
+import { Asistente } from '../admin/bienvenida/Asistente';
 import { Contenido } from '../admin/Contenido';
 import { Header } from '../admin/Header';
 import { Shell } from '../admin/Shell';
@@ -40,6 +41,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
         <Contenido panel={panel} />
       </Shell>
 
+      {!standaloneChat && <Asistente />}
       <Toast toast={avisos.toast} setToast={avisos.setToast} />
       <ClientModal clientes={clientes} packages={datos.packages} />
       <PackageModal paquetes={paquetes} />

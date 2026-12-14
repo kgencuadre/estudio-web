@@ -7,6 +7,7 @@ import anthropic
 from google import genai
 from google.genai import types
 from openai import OpenAI
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.services import business
@@ -56,7 +57,11 @@ def get_or_create_ai_config(db: Session) -> AIConfig:
     if not cfg:
         cfg = AIConfig(id=1, **default_sections())
         db.add(cfg)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:  # otra petición la creó a la vez
+            db.rollback()
+            return db.query(AIConfig).filter(AIConfig.id == 1).one()
         db.refresh(cfg)
     elif not (cfg.identity or "").strip():
         # Configuración antigua (4 campos): se carga el entrenamiento nuevo.

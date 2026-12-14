@@ -17,13 +17,17 @@ DEFAULT_POLICIES = (
 GALLERY_POLICY = "\n• Entrega: recibirás tu galería privada online en 7 a 15 días hábiles."
 
 
+def default_service_policies(db: Session) -> str:
+    return DEFAULT_POLICIES + (GALLERY_POLICY if modules.enabled(db)["galerias"] else "")
+
+
 def get_or_create_email_config(db: Session) -> EmailConfig:
     cfg = db.query(EmailConfig).filter(EmailConfig.id == 1).first()
     if not cfg:
         cfg = EmailConfig(
             id=1,
             sender_name=business.profile().name,
-            service_policies=DEFAULT_POLICIES + (GALLERY_POLICY if modules.enabled(db)["galerias"] else ""),
+            service_policies=default_service_policies(db),
         )
         db.add(cfg)
         db.commit()

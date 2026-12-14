@@ -4,12 +4,18 @@ import { UpdatePanel } from '../../components/admin/UpdatePanel';
 import { isStandaloneAppDisplayMode, type Tab } from '../comun';
 import { Conexiones } from './Conexiones';
 import type { Sesion } from '../useSesion';
+import { t } from '../../lib/terms';
 
 export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate: (tab: Tab) => void }) {
   const { passkeyConfig, passkeyBusy, configureFaceId } = sesion;
   return (
     <>
       <Conexiones onNavigate={onNavigate} />
+      <section className="mb-5 max-w-3xl rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
+        <h2 className="font-bold text-white">Asistente de inicio</h2>
+        <p className="mt-1 text-sm text-zinc-400">{t('Rubro, datos {del|de la negocio}, horario y contraseña. Se puede repetir sin borrar nada.')}</p>
+        <a href="/admin?asistente=1" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-white hover:bg-zinc-800">Abrir el asistente</a>
+      </section>
           <section className="mb-5 max-w-3xl rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
             <h2 className="font-bold text-white">Huella o Face ID</h2>
             <p className="mt-1 text-sm text-zinc-400">Configura Face ID (o el método biométrico del dispositivo) al abrir la app instalada.</p>
