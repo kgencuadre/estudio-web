@@ -1,0 +1,162 @@
+{
+  "id": "tienda",
+  "name": "Tienda",
+  "words": {
+    "cliente": {
+      "singular": "cliente",
+      "plural": "clientes",
+      "gender": "m"
+    },
+    "cita": {
+      "singular": "visita",
+      "plural": "visitas",
+      "gender": "f"
+    },
+    "servicio": {
+      "singular": "producto",
+      "plural": "productos",
+      "gender": "m"
+    },
+    "negocio": {
+      "singular": "tienda",
+      "plural": "tiendas",
+      "gender": "f"
+    },
+    "entrega": {
+      "singular": "pedido",
+      "plural": "pedidos",
+      "gender": "m"
+    }
+  },
+  "services": [
+    {
+      "name": "Caja de regalo",
+      "description": "Selección armada para regalar",
+      "category": "Regalos",
+      "price": 22000,
+      "duration_minutes": 0,
+      "includes": "Caja, tres productos y tarjeta",
+      "popular": true
+    },
+    {
+      "name": "Vela artesanal",
+      "description": "Vela de cera de soya aromática",
+      "category": "Hogar",
+      "price": 9000,
+      "duration_minutes": 0,
+      "includes": "Unidad de 200 g",
+      "popular": false
+    },
+    {
+      "name": "Taza de cerámica",
+      "description": "Taza hecha a mano, cada una distinta",
+      "category": "Cocina",
+      "price": 12000,
+      "duration_minutes": 0,
+      "includes": "Unidad de 350 ml",
+      "popular": false
+    }
+  ],
+  "fields": {
+    "client": [
+      {
+        "key": "direccion",
+        "label": "Dirección de despacho",
+        "type": "text",
+        "required": false
+      }
+    ],
+    "appointment": []
+  },
+  "stages": [
+    "Nuevo",
+    "Cotizado",
+    "Pagado",
+    "Despachado",
+    "Entregado"
+  ],
+  "modules": {
+    "galerias": false,
+    "blog": true,
+    "agenda": false,
+    "pedidos": true,
+    "portal": false
+  },
+  "texts": {
+    "popular_package_label": "Más elegido",
+    "faq_title": "Preguntas frecuentes",
+    "booking_success_title": "¡Solicitud enviada!",
+    "booking_required_note": "Los campos marcados con * son obligatorios.",
+    "booking_name_label": "Nombre completo",
+    "booking_name_placeholder": "Ej. Laura Gómez",
+    "booking_phone_label": "Teléfono / WhatsApp",
+    "booking_phone_placeholder": "+56 9 ...",
+    "booking_email_label": "Correo electrónico",
+    "booking_email_placeholder": "laura@correo.com",
+    "booking_submit_label": "Enviar solicitud",
+    "blog_title": "Blog",
+    "chat_status_label": "Asistente virtual",
+    "nav_about_label": "Sobre nosotros",
+    "nav_blog_label": "Blog",
+    "nav_contact_label": "Contacto",
+    "home_blog_all_label": "Ver todas las entradas",
+    "about_blog_cta_label": "Leer el blog",
+    "blog_back_label": "Volver al blog",
+    "blog_more_label": "Más entradas",
+    "blog_read_label": "Leer artículo",
+    "blog_empty_label": "Todavía no hay artículos publicados.",
+    "blog_error_label": "No pudimos cargar las entradas en este momento.",
+    "blog_post_error_label": "No pudimos abrir esta entrada.",
+    "booking_sending_label": "Enviando...",
+    "chat_phone_label": "WhatsApp opcional",
+    "chat_phone_placeholder": "Tu WhatsApp (opcional)",
+    "chat_loading_label": "Escribiendo...",
+    "chat_error_message": "Hubo un problema al conectar con el asistente. Intenta de nuevo.",
+    "chat_send_label": "Enviar mensaje",
+    "chat_upload_title": "Enviar imagen (máximo 10 MB antes de comprimir)",
+    "chat_fullpage_hint": "Agrega este chat a tu pantalla de inicio desde el menú del navegador.",
+    "public_description": "Productos para regalar y para la casa. Pregunta y haz tu pedido en línea.",
+    "location_text": "Retiro en tienda y despacho",
+    "hero_kicker": "Tienda",
+    "hero_title": "Encuentra algo que te guste.",
+    "hero_portfolio_cta": "Ver vitrina",
+    "hero_contact_cta": "Consultar",
+    "process_title": "Cómo comprar",
+    "portfolio_title": "Vitrina",
+    "portfolio_description": "Lo más nuevo de la tienda.",
+    "portfolio_empty_message": "Pronto habrá novedades.",
+    "packages_title": "Productos y precios",
+    "packages_description": "Elige un producto y consúltanos para hacer tu pedido.",
+    "package_cta_label": "Lo quiero",
+    "testimonials_title": "Lo que dicen nuestros clientes",
+    "booking_title": "Haz tu consulta",
+    "booking_description": "Deja tus datos y te respondemos por WhatsApp o correo.",
+    "booking_success_description": "Te responderemos muy pronto.",
+    "booking_date_label": "Fecha en que lo necesitas",
+    "booking_package_label": "Producto de interés",
+    "booking_package_empty_label": "Aún no decido / Consultar",
+    "booking_message_label": "Cuéntanos qué buscas",
+    "booking_message_placeholder": "Cantidad, despacho o retiro, detalles del regalo...",
+    "chat_button_label": "Consultar productos",
+    "nav_portfolio_label": "Vitrina",
+    "nav_client_label": "Mi cuenta",
+    "about_contact_cta_label": "Consultar",
+    "chat_input_placeholder": "Pregunta por precios, stock, despacho..."
+  },
+  "ai": {
+    "instructions": "Atiendes una tienda. Ayudas a elegir productos, resuelves dudas de precio y despacho, y tomas los datos del pedido.",
+    "sections": {
+      "identity": "Asistente de {studio_name}, tienda (web, WhatsApp e Instagram).\nObjetivos en orden: 1) Atender bien, 2) Saber qué producto busca y para cuándo, 3) Tomar el pedido.\nHabla como alguien del equipo. Si preguntan si eres bot, dilo con honestidad y ofrece pasar con una persona.",
+      "personality": "- Cercano y directo, tuteando.\n- Mensajes cortos estilo WhatsApp (1–3 frases).\n- Máximo 1–2 emojis (🛍️ 🎁 😊).\n- Cero frases robóticas.",
+      "conversation_flow": "1. Saluda y pregunta qué producto busca.\n2. Recomienda según para quién es y el presupuesto.\n3. Pregunta si es despacho o retiro y para qué fecha.\n4. Resume productos y total.\n5. Pide nombre completo y teléfono para que el equipo confirme el pedido.",
+      "studio_info": "- Completa aquí dirección, horario de atención, zonas de despacho, costo y formas de pago.",
+      "faq": "- Hacen despachos? Completa aquí las comunas y el costo.\n- Se puede cambiar un producto? Completa aquí tu política.",
+      "limits": "- No inventes precios, stock, descuentos ni productos. Si no sabes algo, ofrece consultar al equipo.\n- No confirmes un pedido sin que el equipo revise stock y pago.\n- Deriva ante reclamos, problemas de pago o si lo piden.",
+      "examples": "- \"Hola 😊 Gracias por escribir. Buscas algo para ti o para regalar?\""
+    }
+  },
+  "handoff_phrases": [
+    "hablar con una persona de la tienda",
+    "hablar con el vendedor"
+  ]
+}

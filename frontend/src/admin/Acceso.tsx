@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Camera } from 'lucide-react';
+import { IconoMarca } from '../components/IconoMarca';
 import type { Sesion } from './useSesion';
 import { t } from '../lib/terms';
 import { esAtencion } from '../api';
@@ -27,7 +27,7 @@ export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
           className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-zinc-900 p-8 shadow-2xl"
         >
           <div className="mb-6 text-center">
-            <Camera className="mx-auto mb-3 h-8 w-8 text-amber-400" />
+            <IconoMarca className="mx-auto mb-3 h-8 w-8 text-amber-400" />
             <h1 className="text-xl font-bold text-white">{t('Panel {del|de la negocio}')}</h1>
             <p className="mt-1 text-xs text-zinc-400">El dueño entra solo con la contraseña; el equipo, con su usuario.</p>
           </div>
@@ -71,7 +71,7 @@ export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-5 text-zinc-100">
         <section className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-zinc-900 p-8 text-center shadow-2xl">
-          <Camera className="mx-auto mb-4 h-9 w-9 text-amber-400" />
+          <IconoMarca className="mx-auto mb-4 h-9 w-9 text-amber-400" />
           <h1 className="text-xl font-bold">Desbloquear bandeja</h1>
           <p className="mt-2 text-sm text-zinc-400">Confirma tu identidad con Face ID o la llave de acceso para abrir la app.</p>
           {loginError && <p role="alert" className="mt-4 text-sm text-red-400">{loginError}</p>}

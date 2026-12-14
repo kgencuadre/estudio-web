@@ -8,6 +8,7 @@ import { useChatFocus } from './chat/useChatFocus';
 import { useOverForm } from './chat/useOverForm';
 import { useViewportVars } from './chat/useViewport';
 import { t } from '../lib/terms';
+import { on } from '../lib/modules';
 
 const HEADER_BUTTON = `inline-flex h-11 w-11 items-center justify-center rounded-ui-sm text-ui-muted hover:bg-ui-surface-2 hover:text-ui-text ${FOCUS_RING}`;
 // En el celular ocupa lo que se ve; en pantallas anchas es una ventana.
@@ -24,7 +25,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
   const overForm = useOverForm();
   const focus = useChatFocus(open, fullPage, overForm);
   const viewport = useViewportVars();
-  const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ${t('¿Qué {servicio} te interesa? Puedo recomendarte {servicios}, precios y ayudarte a reservar.')}`, errorMessage);
+  const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ${t('¿Qué {servicio} te interesa? Puedo recomendarte {servicios} y precios')}${on('agenda') ? ', y ayudarte a reservar.' : '.'}`, errorMessage);
 
   useEffect(() => {
     if (!open || fullPage) return;

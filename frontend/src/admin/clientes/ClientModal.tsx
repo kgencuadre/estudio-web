@@ -52,7 +52,7 @@ export function ClientModal(props: Props) {
               />
               <input
                 type="date"
-                aria-label="Fecha de la sesión"
+                aria-label={t('Fecha de {cita}')}
                 value={clientForm.session_date}
                 onChange={(e) => setClientForm({ ...clientForm, session_date: e.target.value })}
                 className="min-h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-white"

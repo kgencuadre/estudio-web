@@ -2,7 +2,7 @@ from email.message import EmailMessage
 import smtplib
 from sqlalchemy.orm import Session
 
-from backend.services import business
+from backend.services import business, modules
 from backend.models import EmailConfig, EmailLog
 from backend.services.drive import get_or_create_drive_config
 from backend.services.gmail_api import send_gmail_api
@@ -12,9 +12,9 @@ DEFAULT_POLICIES = (
     "Políticas de Servicio:\n"
     "• Reserva de fecha: se confirma con el abono/seña del 30%.\n"
     "• Puntualidad: agradecemos llegar 10 minutos antes de tu horario.\n"
-    "• Reprogramación: puedes cambiar tu fecha avisando con al menos 48 horas de anticipación.\n"
-    "• Entrega: recibirás tu galería privada online en 7 a 15 días hábiles."
+    "• Reprogramación: puedes cambiar tu fecha avisando con al menos 48 horas de anticipación."
 )
+GALLERY_POLICY = "\n• Entrega: recibirás tu galería privada online en 7 a 15 días hábiles."
 
 
 def get_or_create_email_config(db: Session) -> EmailConfig:
@@ -23,7 +23,7 @@ def get_or_create_email_config(db: Session) -> EmailConfig:
         cfg = EmailConfig(
             id=1,
             sender_name=business.profile().name,
-            service_policies=DEFAULT_POLICIES,
+            service_policies=DEFAULT_POLICIES + (GALLERY_POLICY if modules.enabled(db)["galerias"] else ""),
         )
         db.add(cfg)
         db.commit()

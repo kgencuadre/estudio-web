@@ -110,8 +110,8 @@ export function AppointmentModal(props: Props) {
               type="text"
               value={apptForm.assigned_to}
               onChange={(e) => setApptForm({ ...apptForm, assigned_to: e.target.value })}
-              placeholder="Empleado / fotógrafo asignado (opcional)"
-              aria-label="Empleado / fotógrafo asignado"
+              placeholder="Persona asignada (opcional)"
+              aria-label="Persona asignada"
               className="w-full rounded-xl border border-zinc-700 bg-zinc-950 min-h-11 px-3 py-2 text-sm text-white"
             />
             <textarea

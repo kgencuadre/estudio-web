@@ -51,7 +51,7 @@ def site_content_out(db: Session) -> dict:
         "logo_url": business.profile(db).logo_url,
         "location_text": text("location_text", ""),
         "hero_kicker": text("hero_kicker", ""),
-        "hero_title": text("hero_title", "Historias reales capturadas con luz, emoción y detalle."),
+        "hero_title": text("hero_title", "Reserva tu {cita} en línea."),
         "hero_portfolio_cta": text("hero_portfolio_cta", "Explorar portafolio"),
         "hero_contact_cta": text("hero_contact_cta", "Reservar {un|una cita}"),
         "hero_caption": cfg.hero_caption if cfg else "",

@@ -44,20 +44,20 @@ export const DEFAULT_SITE_CONTENT: SiteContentData = {
   studio_name: '',
   public_description: t('Elige {el|la servicio} ideal para ti y reserva tu {cita} en línea.'),
   currency: '$', timezone: 'America/Santiago', brand_color: '#fbbf24', site_theme: 'dark', location_text: '', hero_kicker: '',
-  hero_title: '', hero_portfolio_cta: 'Explorar portfolio', hero_contact_cta: t('Reservar {un|una cita}'), hero_caption: '',
+  hero_title: '', hero_portfolio_cta: 'Ver más', hero_contact_cta: t('Reservar {un|una cita}'), hero_caption: '',
   hero_photo_id: null, hero_photo_url: '', process_title: 'Proceso de trabajo', process_items: [],
-  portfolio_title: 'Portafolio seleccionado', portfolio_description: t('Una muestra reciente de nuestro trabajo.'), instagram_url: '', instagram_label: '', portfolio_empty_message: t('Aún no hay fotos destacadas.'),
+  portfolio_title: 'Destacados', portfolio_description: t('Una muestra reciente de nuestro trabajo.'), instagram_url: '', instagram_label: '', portfolio_empty_message: t('Aún no hay fotos destacadas.'),
   packages_title: t('{Servicios} y precios'), packages_description: t('Elige la opción que mejor te acomode.'), packages_note: '', popular_package_label: 'Más elegido', package_cta_label: t('Elegir {este|esta servicio}'),
   faq_title: 'Preguntas frecuentes', faq_items: [],
   testimonials_title: t('Lo que dicen {nuestros|nuestras:cliente} {clientes}'), testimonials: [],
-  booking_title: 'Solicita tu Sesión o Cotización', booking_description: 'Completa el formulario y me pondré en contacto contigo por WhatsApp o correo para confirmar disponibilidad.',
-  booking_success_title: '¡Solicitud enviada con éxito!', booking_success_description: 'Te responderemos muy pronto para confirmar tu fecha.',
+  booking_title: 'Envía tu consulta', booking_description: 'Completa el formulario y te responderemos por WhatsApp o correo.',
+  booking_success_title: '¡Solicitud enviada con éxito!', booking_success_description: 'Te responderemos muy pronto.',
   booking_required_note: 'Los campos marcados con * son obligatorios.', booking_name_label: 'Nombre completo', booking_name_placeholder: 'Ej. Sofía Martínez', booking_phone_label: 'Teléfono / WhatsApp', booking_phone_placeholder: '+56 9 ...',
   booking_email_label: 'Correo electrónico', booking_email_placeholder: 'laura@correo.com', booking_date_label: 'Fecha deseada', booking_package_label: t('{Servicio} de interés'), booking_package_empty_label: 'Aún no decido / Consultar',
-  booking_message_label: 'Cuéntame sobre tu sesión o evento', booking_message_placeholder: 'Lugar, cantidad de personas, estilo que buscas...', booking_submit_label: 'Enviar solicitud',
+  booking_message_label: 'Cuéntanos qué buscas', booking_message_placeholder: '', booking_submit_label: 'Enviar solicitud',
   contact_phone: '', contact_email: '', about_title: '', about_subtitle: '', about_body: '',
   about_photo_id: null, about_photo_url: '', blog_intro: '', blog_title: 'Blog', chat_button_label: t('Asistente de {Servicios}'), chat_greeting: '', chat_status_label: 'Asistente virtual',
-  nav_about_label: 'Sobre nosotros', nav_blog_label: 'Blog', nav_portfolio_label: 'Portafolio', nav_client_label: 'Mis galerías', nav_contact_label: 'Contacto',
+  nav_about_label: 'Sobre nosotros', nav_blog_label: 'Blog', nav_portfolio_label: 'Destacados', nav_client_label: 'Mi cuenta', nav_contact_label: 'Contacto',
   home_blog_all_label: 'Ver todas las entradas', about_contact_cta_label: t('Consultar {un|una cita}'), about_blog_cta_label: 'Leer el blog',
   blog_back_label: 'Volver al blog', blog_more_label: 'Más entradas', blog_read_label: 'Leer artículo', blog_empty_label: 'Todavía no hay artículos publicados.',
   blog_error_label: 'No pudimos cargar las entradas en este momento.', blog_post_error_label: 'No pudimos abrir esta entrada.', booking_sending_label: 'Enviando...',
@@ -151,7 +151,7 @@ export function WebsiteContentTab({
       <div className={`min-w-0 space-y-8 ${!ancha && viendo ? 'hidden' : ''}`}>
       <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-          <div><h2 className="text-lg font-bold text-white">Contenido de la web principal</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400">Edita aquí los textos y enlaces públicos. {t('{Los|Las servicios} se administran en “{Servicios}”')} y las fotos del portfolio en “Galerías”.</p></div>
+          <div><h2 className="text-lg font-bold text-white">Contenido de la web principal</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-400">Edita aquí los textos y enlaces públicos. {t('{Los|Las servicios} se administran en “{Servicios}”')} {on('galerias') && ' Las fotos del portfolio se administran en “Galerías”.'}</p></div>
           <a href="/" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm text-zinc-200 hover:bg-zinc-800"><ExternalLink className="h-4 w-4"/>Ver web</a>
         </div>
         <form onSubmit={(event) => { event.preventDefault(); void onSave(); }} className="space-y-8">
@@ -186,10 +186,10 @@ export function WebsiteContentTab({
             <label className={labelClass}>Texto breve sobre tu trabajo<input className={fieldClass} maxLength={180} value={draft.hero_kicker} onChange={(e) => setField('hero_kicker', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Título de portada<input className={fieldClass} maxLength={180} value={draft.hero_title} onChange={(e) => setField('hero_title', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Descripción de portada<textarea className={fieldClass} rows={3} maxLength={500} value={draft.public_description} onChange={(e) => setField('public_description', e.target.value)} /></label>
-            <label className={labelClass}>Texto del botón Portfolio<input className={fieldClass} maxLength={80} value={draft.hero_portfolio_cta} onChange={(e) => setField('hero_portfolio_cta', e.target.value)} /></label>
+            <label className={labelClass}>{on('galerias') ? 'Texto del botón Portfolio' : 'Texto del botón secundario'}<input className={fieldClass} maxLength={80} value={draft.hero_portfolio_cta} onChange={(e) => setField('hero_portfolio_cta', e.target.value)} /></label>
             <label className={labelClass}>Texto del botón Contacto<input className={fieldClass} maxLength={80} value={draft.hero_contact_cta} onChange={(e) => setField('hero_contact_cta', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Pie de foto de portada<input className={fieldClass} maxLength={180} value={draft.hero_caption} onChange={(e) => setField('hero_caption', e.target.value)} /></label>
-            <label className={`${labelClass} sm:col-span-2`}>Foto de portada<select className={fieldClass} value={draft.hero_photo_id ?? ''} onChange={(e) => setField('hero_photo_id', e.target.value ? Number(e.target.value) : null)}><option value="">Usar primera foto destacada del portfolio</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select><span className="mt-1 block text-xs text-zinc-500">Solo aparecen fotos que ya están publicadas en el portfolio.</span></label>
+            <label className={`${labelClass} sm:col-span-2`}>Foto de portada<select className={fieldClass} value={draft.hero_photo_id ?? ''} onChange={(e) => setField('hero_photo_id', e.target.value ? Number(e.target.value) : null)}><option value="">{on('galerias') ? 'Usar primera foto destacada del portfolio' : 'Sin foto elegida'}</option>{photos.map((photo) => <option key={photo.id} value={photo.id}>{photo.original_name}</option>)}</select>{on('galerias') && <span className="mt-1 block text-xs text-zinc-500">Solo aparecen fotos que ya están publicadas en el portfolio.</span>}</label>
           </fieldset>
           </details>
 
@@ -207,11 +207,11 @@ export function WebsiteContentTab({
           </fieldset>
           </details>
 
-          <details className="cms-accordion"><summary className="cms-accordion-summary">Portfolio y redes</summary>
+          <details className="cms-accordion"><summary className="cms-accordion-summary">{on('galerias') ? 'Portfolio y redes' : 'Destacados y redes'}</summary>
           <fieldset className="grid gap-4 border-t border-zinc-800 pt-5 sm:grid-cols-2">
-            <legend className="sr-only">Portfolio y redes</legend>
+            <legend className="sr-only">{on('galerias') ? 'Portfolio y redes' : 'Destacados y redes'}</legend>
             
-            <label className={labelClass}>Título del portfolio<input className={fieldClass} maxLength={180} value={draft.portfolio_title} onChange={(e) => setField('portfolio_title', e.target.value)} /></label>
+            <label className={labelClass}>{on('galerias') ? 'Título del portfolio' : 'Título de la sección destacada'}<input className={fieldClass} maxLength={180} value={draft.portfolio_title} onChange={(e) => setField('portfolio_title', e.target.value)} /></label>
             <label className={labelClass}>Enlace de Instagram<input type="url" className={fieldClass} maxLength={500} value={draft.instagram_url} onChange={(e) => setField('instagram_url', e.target.value)} /></label>
             <label className={`${labelClass} sm:col-span-2`}>Texto bajo el título<input className={fieldClass} maxLength={500} value={draft.portfolio_description} onChange={(e) => setField('portfolio_description', e.target.value)} /></label>
             <label className={labelClass}>Texto del enlace de Instagram<input className={fieldClass} maxLength={100} value={draft.instagram_label} onChange={(e) => setField('instagram_label', e.target.value)} /></label>

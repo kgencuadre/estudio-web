@@ -1,6 +1,7 @@
 import { on } from '../lib/modules';
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import { IconoMarca } from './IconoMarca';
 import { Link, useLocation } from 'react-router-dom';
 import { FOCUS_RING } from '../ui/styles';
 import { navLabels, type PublicNavLabels } from './siteNav';
@@ -29,7 +30,7 @@ export function SiteHeader({ studioName, activePage, labels = navLabels(), hideP
     <header onKeyDown={onKeyDown} className="sticky top-0 z-40 border-b border-ui-border bg-ui-bg font-ui">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-3 px-4 py-2 sm:px-6">
         <Link to="/" aria-label={`${studioName}, inicio`} className={`flex min-h-(--ui-tap) min-w-0 flex-1 items-center gap-2 rounded-ui-sm ${FOCUS_RING}`}>
-          <Camera className="h-6 w-6 shrink-0 text-ui-brand-text" aria-hidden="true" />
+          <IconoMarca className="h-6 w-6 shrink-0 text-ui-brand-text" aria-hidden="true" />
           <span className="truncate text-lg font-semibold tracking-tight text-ui-text">{studioName}</span>
         </Link>
         <button ref={toggle} type="button" aria-expanded={open} aria-controls="menu-del-sitio" onClick={() => setOpen(!open)} className={`flex min-h-(--ui-tap) cursor-pointer items-center gap-2 rounded-ui-sm border border-ui-border-strong px-3 text-sm font-semibold text-ui-text md:hidden ${FOCUS_RING}`}>

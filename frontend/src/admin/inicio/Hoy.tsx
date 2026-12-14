@@ -1,4 +1,5 @@
 import { t } from '../../lib/terms';
+import { on } from '../../lib/modules';
 import { Calendar, DollarSign, Inbox, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Appointment, Booking, Client, Conversation } from '../../types';
@@ -21,13 +22,13 @@ export function Hoy({ onNavigate, onEditClient, onConvertBooking, ...datos }: Ho
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      <Bloque titulo={t('{Citas} de hoy')} icon={Calendar} vacio={t('No tienes {citas} para hoy.')} verTodo={{ texto: 'Ver agenda', onClick: () => onNavigate('agenda') }}
+      {on('agenda') && <Bloque titulo={t('{Citas} de hoy')} icon={Calendar} vacio={t('No tienes {citas} para hoy.')} verTodo={{ texto: 'Ver agenda', onClick: () => onNavigate('agenda') }}
         filas={citas.map((cita) => ({
           id: cita.id,
           titulo: cita.client_name || cita.title,
           detalle: `${cita.time} · ${cita.title}`,
           accion: cita.phone ? { texto: 'Llamar', etiqueta: `Llamar a ${cita.client_name || cita.title}`, href: `tel:${cita.phone}` } : undefined,
-        }))} />
+        }))} />}
       <Bloque titulo="Mensajes sin responder" icon={MessageSquare} vacio="Estás al día con los mensajes." verTodo={{ texto: 'Abrir bandeja', onClick: () => onNavigate('chats') }}
         filas={sinResponder.map((chat) => ({
           id: chat.id,

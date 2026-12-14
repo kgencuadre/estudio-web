@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 from sqlalchemy.orm import Session, object_session
 
-from backend.services import terms
+from backend.services import modules, terms
 from backend.services import business
 from backend.config import BASE_DIR, settings
 from backend.models import (
@@ -62,6 +62,12 @@ DEFAULT_SALE_NODES = [
         "config": {},
     },
 ]
+
+
+def _sale_nodes(db: Session) -> list[dict]:
+    """Sin galerías en el rubro, la venta no ofrece crear una."""
+    galleries = modules.enabled(db)["galerias"]
+    return [node for node in DEFAULT_SALE_NODES if galleries or node["action"] != "create_gallery"]
 
 
 DEFAULT_BOOKING_NODES = [
@@ -156,7 +162,7 @@ def ensure_default_workflows(db: Session) -> None:
     if incoming_message_label not in existing_names:
         created.append(AutomationWorkflow(
             name=incoming_message_label,
-            description="Envía una notificación push a los dispositivos suscritos desde una sesión de administración por cada mensaje entrante.",
+            description="Envía una notificación push a los dispositivos suscritos desde el panel de administración por cada mensaje entrante.",
             trigger_type="incoming_message",
             is_active=True,
             nodes_json=json.dumps(DEFAULT_INCOMING_MESSAGE_NODES, ensure_ascii=False),
@@ -208,7 +214,7 @@ def ensure_default_workflows(db: Session) -> None:
             description="Cuando el chatbot cierra una venta en la web o WhatsApp, ejecuta los nodos activos en cadena.",
             trigger_type="sale_closed",
             is_active=True,
-            nodes_json=json.dumps(DEFAULT_SALE_NODES, ensure_ascii=False),
+            nodes_json=json.dumps(_sale_nodes(db), ensure_ascii=False),
         ))
     if "Estrella en Chat ★ → Exportar a Entrenamiento IA" not in existing_names:
         created.append(AutomationWorkflow(

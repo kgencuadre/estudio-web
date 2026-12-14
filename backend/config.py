@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     STUDIO_NAME: str = "Mi negocio"
     CURRENCY: str = "$"
+    # Rubro de una instalación nueva (archivo de backend/rubros). Lo guardado en el panel manda.
+    RUBRO: str = ""
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"
     ADMIN_PASSWORD: str = ""

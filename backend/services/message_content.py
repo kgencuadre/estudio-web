@@ -52,11 +52,17 @@ _EMAILS = {
     ),
 }
 
+def _has_galleries(rubro) -> bool:
+    return rubro.modules.get("galerias", True) if rubro else True
+
+
 def default_email_templates(rubro=None) -> dict:
-    table = rubro.words if rubro else terms.words()
+    rubro = rubro or terms.current()
+    table = rubro.words if rubro else terms.GENERIC
+    emails = {key: value for key, value in _EMAILS.items() if key != "gallery_link" or _has_galleries(rubro)}
     return {
         key: {"label": label, "subject": terms.fill(subject, table), "body": terms.fill(body, table)}
-        for key, (label, subject, body) in _EMAILS.items()
+        for key, (label, subject, body) in emails.items()
     }
 
 
@@ -67,9 +73,15 @@ _FALLBACKS = {
 }
 
 
+# Sin galerías, quien pregunta por lo suyo pasa al equipo.
+_DELIVERY_FALLBACK = "Dime tu nombre o teléfono y el equipo revisará {el|la entrega} contigo."
+
+
 def default_ai_fallbacks(rubro=None) -> dict:
-    table = rubro.words if rubro else terms.words()
-    return {key: terms.fill(text, table) for key, text in _FALLBACKS.items()}
+    rubro = rubro or terms.current()
+    table = rubro.words if rubro else terms.GENERIC
+    texts = _FALLBACKS if _has_galleries(rubro) else {**_FALLBACKS, "gallery": _DELIVERY_FALLBACK}
+    return {key: terms.fill(text, table) for key, text in texts.items()}
 
 
 def get_or_create_message_content_settings(db: Session) -> MessageContentSettings:

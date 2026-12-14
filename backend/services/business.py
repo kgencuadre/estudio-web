@@ -53,7 +53,7 @@ def _read(db: Session) -> Profile:
 def _from(cfg: SiteSettings) -> Profile:
     return Profile(
         name=cfg.studio_name or settings.STUDIO_NAME,
-        rubro=cfg.rubro or DEFAULT_RUBRO,
+        rubro=cfg.rubro or settings.RUBRO or DEFAULT_RUBRO,
         logo_url=f"/api/business/logo?v={cfg.logo_file}" if cfg.logo_file else "",
         brand_color=cfg.brand_color or DEFAULT_BRAND_COLOR,
         address=cfg.address or "",

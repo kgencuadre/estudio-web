@@ -1,4 +1,5 @@
 import { t } from '../../../lib/terms';
+import { on } from '../../../lib/modules';
 import type { AutomationNode, AutomationRun, AutomationWorkflow } from '../../../types';
 
 export interface AutomationsTabProps {
@@ -30,16 +31,16 @@ export const TRIGGER_OPTIONS = [
 export const ACTION_CATALOG: { action: string; label: string; defaultConfig: Record<string, string> }[] = [
   { action: 'create_client', label: t('Crear / Actualizar {Cliente} (CRM)'), defaultConfig: { color_tag: '#10b981', tag_label: 'Venta Bot' } },
   { action: 'create_appointment', label: t('Agendar {Cita} en Agenda'), defaultConfig: { status: 'confirmada' } },
-  { action: 'create_gallery', label: 'Crear galería protegida por PIN', defaultConfig: { expires_days: '30' } },
+  ...(on('galerias') ? [{ action: 'create_gallery', label: 'Crear galería protegida por PIN', defaultConfig: { expires_days: '30' } }] : []),
   {
     action: 'send_whatsapp',
     label: 'Enviar WhatsApp Automático',
-    defaultConfig: { message: 'Hola {name}, confirmamos tu sesión ({package_name}) para el {date} a las {time}.' },
+    defaultConfig: { message: t('Hola {name}, confirmamos tu {cita} ({package_name}) para el {date} a las {time}.') },
   },
   {
     action: 'send_instagram',
     label: 'Enviar Instagram DM Automático',
-    defaultConfig: { message: 'Hola {name}, confirmamos tu sesión ({package_name}) para el {date} a las {time}.' },
+    defaultConfig: { message: t('Hola {name}, confirmamos tu {cita} ({package_name}) para el {date} a las {time}.') },
   },
   {
     action: 'send_email',

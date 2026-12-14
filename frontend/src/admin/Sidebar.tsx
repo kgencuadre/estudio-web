@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Camera, LogOut, X } from 'lucide-react';
+import { ArrowLeft, LogOut, X } from 'lucide-react';
+import { IconoMarca } from '../components/IconoMarca';
+import { on } from '../lib/modules';
 import type { DriveConfigData } from '../components/admin/GalleriesTab';
 import type { DashboardStats, Tab } from './comun';
 import { grupos } from './menu';
@@ -24,7 +26,7 @@ export function Sidebar({ studioName, stats, citas, driveCfg, tab, setTab, setMo
         <div className="flex items-center justify-between px-2 pt-1">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400 text-zinc-950 shadow-lg shadow-amber-400/20">
-              <Camera className="h-5 w-5" />
+              <IconoMarca className="h-5 w-5" />
             </div>
             <div>
               <p className="max-w-36 truncate text-sm font-bold tracking-tight text-white">{studioName || 'Studio Admin'}</p>
@@ -99,12 +101,14 @@ export function Sidebar({ studioName, stats, citas, driveCfg, tab, setTab, setMo
               {stats?.gemini_configured ? '● Activo' : '● Modo local'}
             </span>
           </div>
+          {on('galerias') && (
           <div className="flex items-center justify-between">
             <span className="text-zinc-400">Google Drive</span>
             <span className={driveCfg.connected ? 'font-medium text-emerald-400' : 'text-zinc-400'}>
               {driveCfg.connected ? '● Conectado' : '● Local'}
             </span>
           </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-zinc-400">WhatsApp</span>
             <span className={stats?.whatsapp_configured ? 'font-medium text-emerald-400' : 'text-zinc-400'}>

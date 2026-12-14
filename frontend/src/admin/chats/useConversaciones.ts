@@ -17,7 +17,7 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
 
   // Instagram Simulator
   const [igSim, setIgSim] = useState({
-    username: '@sofia.fotos',
+    username: '@sofia.ejemplo',
     message: '',
   });
   const [igLoading, setIgLoading] = useState(false);
