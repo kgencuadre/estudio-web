@@ -46,7 +46,7 @@ export function Shell({ standaloneChat, tab, setTab, menuOpen, setMenuOpen, side
   }, [setMenuOpen]);
 
   return (
-    <div className={`flex bg-zinc-950 text-zinc-100 ${chats ? 'h-screen h-[100dvh] overflow-hidden' : 'min-h-screen'}`}>
+    <div className={`flex bg-zinc-950 text-zinc-100 ${chats ? 'h-dvh overflow-hidden' : 'min-h-screen'}`}>
       {!standaloneChat && <aside className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-zinc-800/80 bg-zinc-900/60 lg:block">
         {sidebar}
       </aside>}
