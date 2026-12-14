@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MessageCircle } from 'lucide-react';
+import { Automaticos } from './chats/auto/Automaticos';
 import { BarraLista } from './chats/BarraLista';
 import { type ChatsTabProps, isUnread } from './chats/comun';
 import { Conversacion } from './chats/Conversacion';
@@ -16,6 +17,7 @@ export function ChatsTab(props: ChatsTabProps) {
   const { selectedId, threadOpen, open: openThread, close: closeThread, keep: keepThread } = useHilo(conversations[0]?.id ?? null);
   const filter = useFiltroChats(conversations);
   const [showSimulator, setShowSimulator] = useState(false);
+  const [showAuto, setShowAuto] = useState(false);
   const [simChannel, setSimChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
 
   const activeConv = useMemo(
@@ -51,9 +53,12 @@ export function ChatsTab(props: ChatsTabProps) {
         <BarraLista
           standalone={standalone} connected={connected} total={filter.filteredConversations.length}
           simulatorOpen={showSimulator} onToggleSimulator={() => setShowSimulator((v) => !v)}
+          autoOpen={showAuto} onToggleAuto={() => setShowAuto((v) => !v)}
         />
         {showSimulator && <Simulador {...props} simChannel={simChannel} setSimChannel={setSimChannel} onClose={() => setShowSimulator(false)} />}
-        <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={select} onPick={jump} counts={counts} onLoadMore={onLoadMoreChats} />
+        {showAuto ? <Automaticos onClose={() => setShowAuto(false)} /> : (
+          <ListaConversaciones {...filter} activeId={activeConv?.id} onToggleStar={onToggleStar} onSelect={select} onPick={jump} counts={counts} onLoadMore={onLoadMoreChats} />
+        )}
       </aside>
 
       {activeConv ? (

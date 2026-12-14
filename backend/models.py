@@ -11,7 +11,7 @@ def utcnow() -> datetime:
 
 MESSAGE_KINDS = ("texto", "imagen", "video", "audio", "documento", "ubicacion", "contacto")
 MESSAGE_STATUSES = ("enviando", "enviado", "entregado", "leido", "fallido")
-MESSAGE_SENDERS = ("cliente", "persona", "ia", "celular")
+MESSAGE_SENDERS = ("cliente", "persona", "ia", "celular", "auto")
 
 
 def _default_kind(context) -> str:
@@ -120,6 +120,21 @@ class QuickReply(Base):
     shortcut: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     photo_url: Mapped[str] = mapped_column(String, default="")
+
+
+class AutoReplyConfig(Base):
+    """Saludo y aviso de ausencia de la bandeja (una sola fila)."""
+    __tablename__ = "auto_reply_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
+    greeting_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    greeting_text: Mapped[str] = mapped_column(Text, default="")
+    away_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    away_text: Mapped[str] = mapped_column(Text, default="")
+    open_time: Mapped[str] = mapped_column(String(5), default="09:00")
+    close_time: Mapped[str] = mapped_column(String(5), default="18:00")
+    weekdays: Mapped[str] = mapped_column(String(20), default="1,2,3,4,5")
+    person_first: Mapped[bool] = mapped_column(Boolean, default=False)  # la IA no contesta chats nuevos
 
 
 class Gallery(Base):

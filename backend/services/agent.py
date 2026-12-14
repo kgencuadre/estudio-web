@@ -10,7 +10,7 @@ from openai import OpenAI
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.services import business
+from backend.services import autoreply, business
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
 from backend.services import organize, push_notifications
@@ -476,6 +476,7 @@ def process_chat_message(
             phone=phone,
             contact_name=(client_name or "").strip(),
             client_id=matched_client.id if matched_client else None,
+            ai_paused=session_key != f"web:{AI_TEST_SESSION}" and autoreply.config(db).person_first,
         )
         db.add(conv)
         db.commit()
@@ -514,7 +515,7 @@ def process_chat_message(
     })
 
     if conv.ai_paused:
-        return "", False
+        return autoreply.reply(db, conv), False
 
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True

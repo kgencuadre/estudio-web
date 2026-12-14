@@ -1,4 +1,4 @@
-import { Bell, ExternalLink, FlaskConical, MessageCircle } from 'lucide-react';
+import { Bell, Clock, ExternalLink, FlaskConical, MessageCircle } from 'lucide-react';
 import { esAtencion } from '../../../api';
 import { useAvisosPush } from './useAvisosPush';
 
@@ -8,9 +8,11 @@ type Props = {
   total: number;
   simulatorOpen: boolean;
   onToggleSimulator: () => void;
+  autoOpen: boolean;
+  onToggleAuto: () => void;
 };
 
-export function BarraLista({ standalone, connected, total, simulatorOpen, onToggleSimulator }: Props) {
+export function BarraLista({ standalone, connected, total, simulatorOpen, onToggleSimulator, autoOpen, onToggleAuto }: Props) {
   const { pushEnabled, pushBusy, enablePush, disablePush } = useAvisosPush();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 px-3.5 py-2.5">
@@ -31,6 +33,11 @@ export function BarraLista({ standalone, connected, total, simulatorOpen, onTogg
         <button type="button" disabled={pushBusy} onClick={() => (pushEnabled ? void disablePush() : void enablePush())} title="Avisarme de mensajes nuevos" className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${pushEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}>
           <Bell className="h-3 w-3" /> {pushBusy ? '...' : pushEnabled ? 'Avisos activos' : 'Activar avisos'}
         </button>
+        {!esAtencion() && (
+          <button type="button" onClick={onToggleAuto} aria-expanded={autoOpen} title="Saludo, ausencia y horario" className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${autoOpen ? 'bg-emerald-500 text-zinc-950' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}>
+            <Clock className="h-3 w-3" /> Automáticos
+          </button>
+        )}
         {!esAtencion() && (
           <button type="button" onClick={onToggleSimulator} className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${simulatorOpen ? 'bg-emerald-500 text-zinc-950' : 'border border-zinc-700 bg-zinc-950 text-zinc-300 hover:bg-zinc-800'}`}>
             <FlaskConical className="h-3 w-3" /> Simulador
