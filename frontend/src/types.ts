@@ -77,6 +77,9 @@ export interface Conversation {
   labels?: string[];
   stage?: string;
   intent?: string;
+  assigned_to?: string;
+  sales_stage?: string;
+  follow_up?: string;
   created_at: string;
   updated_at: string;
   messages: ChatMessage[];

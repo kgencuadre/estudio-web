@@ -304,6 +304,9 @@ class ConversationOut(BaseModel):
     unread: int = 0
     stage: str = "SALUDO"
     intent: str = "NUEVO"
+    assigned_to: str = ""
+    sales_stage: str = ""
+    follow_up: str = ""
     created_at: datetime
     updated_at: datetime
     messages: list[MessageOut] = []

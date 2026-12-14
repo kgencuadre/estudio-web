@@ -1,5 +1,6 @@
 import { Ban, BellOff, Pin, Star } from 'lucide-react';
 import type { Conversation } from '../../../types';
+import { today } from './sell/useVenta';
 import { formatTime, getDisplayName, getInitials, getLabelStyle, isUnread } from './comun';
 
 type Props = {
@@ -33,6 +34,7 @@ export function FilaChat({ conv, isSelected, onSelect, onToggleStar }: Props) {
   const displayName = getDisplayName(conv);
   const lastMsg = conv.messages[conv.messages.length - 1];
   const unread = isUnread(conv);
+  const due = Boolean(conv.follow_up) && conv.follow_up! <= today();
   return (
     <div
       data-conversacion={conv.id}
@@ -107,8 +109,13 @@ export function FilaChat({ conv, isSelected, onSelect, onToggleStar }: Props) {
           </p>
           <Marcas conv={conv} />
         </div>
-        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused) && (
+        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused || due) && (
           <div className="mt-1 flex flex-wrap items-center gap-1">
+            {due && (
+              <span data-seguir className="rounded bg-sky-500/20 px-1 text-xs font-semibold text-sky-300">
+                Seguimiento
+              </span>
+            )}
             {conv.client_id && (
               <span className="rounded bg-emerald-500/15 px-1 py-0.2 text-xs font-semibold text-emerald-300">
                 BD

@@ -7,6 +7,7 @@ import { type ChatsTabProps, getDisplayName, getInitials } from './comun';
 import { CHANNEL_NAME, avatarStyle } from './comunCanal';
 import { EtiquetasFicha } from './EtiquetasFicha';
 import { NombreContacto } from './NombreContacto';
+import { Seguimiento } from './Seguimiento';
 
 type Props = Pick<ChatsTabProps, 'onRenameConversation' | 'onSaveConversationClient' | 'onUpdateLabels'> & {
   activeConv: Conversation;
@@ -29,7 +30,6 @@ export function Ficha({ activeConv, onRenameConversation, onSaveConversationClie
   const rows = [
     ['Canal', CHANNEL_NAME[activeConv.channel] ?? 'Web'],
     ['Teléfono', activeConv.phone],
-    ['Etapa', activeConv.stage],
   ].filter(([, value]) => value);
 
   return (
@@ -68,6 +68,8 @@ export function Ficha({ activeConv, onRenameConversation, onSaveConversationClie
         )}
 
         <EtiquetasFicha labels={activeConv.labels || []} onChange={(labels) => onUpdateLabels(activeConv.id, labels)} />
+
+        <Seguimiento key={activeConv.id} convId={activeConv.id} />
       </div>
     </aside>
   );

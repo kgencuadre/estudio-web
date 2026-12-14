@@ -231,6 +231,45 @@ class Conversation(Base):
     messages: Mapped[list["Message"]] = relationship(
         "Message", back_populates="conversation", cascade="all, delete-orphan", order_by="Message.id"
     )
+    # Solo para el equipo: va aparte de los mensajes, así nunca puede salir por un canal.
+    care: Mapped["ConversationCare | None"] = relationship(cascade="all, delete-orphan", lazy="selectin")
+    notes: Mapped[list["ConversationNote"]] = relationship(cascade="all, delete-orphan", order_by="ConversationNote.id")
+
+    @property
+    def assigned_to(self) -> str:
+        return self.care.assigned_to if self.care else ""
+
+    @property
+    def sales_stage(self) -> str:
+        return self.care.sales_stage if self.care else ""
+
+    @property
+    def follow_up(self) -> str:
+        return self.care.follow_up if self.care else ""
+
+
+SALES_STAGES = ("", "nuevo", "interesado", "cotizado", "ganado", "perdido")
+
+
+class ConversationCare(Base):
+    """A cargo de quién está el chat, en qué va la venta y cuándo volver a escribir."""
+    __tablename__ = "conversation_care"
+
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True)
+    assigned_to: Mapped[str] = mapped_column(String, default="")
+    sales_stage: Mapped[str] = mapped_column(String, default="")
+    follow_up: Mapped[str] = mapped_column(String, default="")  # AAAA-MM-DD
+    follow_up_note: Mapped[str] = mapped_column(String, default="")
+
+
+class ConversationNote(Base):
+    __tablename__ = "conversation_notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    author: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Message(Base):

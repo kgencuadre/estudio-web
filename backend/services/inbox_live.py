@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from backend.models import Conversation, Message, utcnow
+from backend.models import Conversation, ConversationCare, Message, utcnow
 
 _BOOT = uuid.uuid4().hex[:8]  # tras reiniciar, todo cursor antiguo queda vencido
 _version = 0
@@ -28,7 +28,7 @@ def _move_chat_up(session: Session, _context, _instances) -> None:
 @event.listens_for(Session, "after_flush")
 def _mark(session: Session, _context) -> None:
     changed = (*session.new, *session.dirty, *session.deleted)
-    if any(isinstance(item, (Message, Conversation)) for item in changed):
+    if any(isinstance(item, (Message, Conversation, ConversationCare)) for item in changed):
         session.info[_TOUCHED] = True
 
 
