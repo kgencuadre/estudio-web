@@ -103,3 +103,24 @@ test('registrar un abono baja el saldo, deja comprobante y avisa si se pasa', as
   await pagos.getByText('$115.000').waitFor();
   await page.context().close();
 });
+
+test('guardar una ficha abierta desde antes no pisa lo que se abonó mientras tanto', async () => {
+  const page = await open('clients');
+  await expand(page, 'Ana Ejemplo');
+  await card(page, 'Ana Ejemplo').getByRole('button', { name: 'Editar cliente' }).click();
+  const paid = () => page.evaluate(async (token) => {
+    const res = await fetch('/api/admin/clients', { headers: { Authorization: `Bearer ${token}` } });
+    return (await res.json()).find((c) => c.name === 'Ana Ejemplo');
+  }, server.token);
+  const before = await paid();
+  const added = await page.evaluate(async ([token, id]) => (await fetch(`/api/admin/clients/${id}/payments`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ amount: 100, paid_on: '2026-10-01', method: 'efectivo', allow_credit: true }),
+  })).status, [server.token, before.id]);
+  assert.equal(added, 200);
+  await page.getByRole('button', { name: 'Actualizar Cliente' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.equal((await paid()).amount_paid, before.amount_paid + 100);
+  await page.context().close();
+});

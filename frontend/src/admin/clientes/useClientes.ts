@@ -26,6 +26,8 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
     extra: {} as Extra,
   });
 
+  const ordersTotal = clients.find((c) => c.id === editingClientId)?.orders_total ?? 0;
+
   const openNewClient = () => {
     setEditingClientId(null);
     setClientForm({
@@ -99,7 +101,14 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
     };
     await runAction(async () => {
       if (editingClientId) {
-        await apiFetch(`/api/admin/clients/${editingClientId}`, { method: 'PATCH', body: JSON.stringify(payload) }, true);
+        // Los montos solo viajan si se cambiaron aquí: un pedido o un abono pudo moverlos mientras tanto.
+        const before = clients.find((c) => c.id === editingClientId);
+        const changes = {
+          ...payload,
+          total_amount: payload.total_amount === before?.total_amount ? undefined : payload.total_amount,
+          amount_paid: payload.amount_paid === before?.amount_paid ? undefined : payload.amount_paid,
+        };
+        await apiFetch(`/api/admin/clients/${editingClientId}`, { method: 'PATCH', body: JSON.stringify(changes) }, true);
       } else {
         const existing = await createClient(payload);
         if (existing) {
@@ -133,7 +142,7 @@ export function useClientes(datos: Datos, avisos: Avisos, setTab: (tab: Tab) => 
 
   return {
     showClientModal, setShowClientModal, editingClientId, clientForm, setClientForm, openNewClient, openEditClient,
-    handleSaveClient, handleDeleteClient, handleConvertBooking,
+    handleSaveClient, ordersTotal, handleDeleteClient, handleConvertBooking,
   };
 }
 

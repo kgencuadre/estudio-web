@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.services import business
+from backend.services import business, modules
 from backend.models import Appointment, Client, Conversation, Package
 from backend.services import push_notifications
 from backend.services.agenda import find_appointment_conflict
@@ -264,6 +264,9 @@ def build_tools(db: Session, conv: Conversation) -> list:
             "pendiente de que el equipo la confirme junto con el pago."
         )
 
+    # Las tres leen o anotan en la agenda: sin ese módulo el chat no tiene herramientas.
+    if not modules.enabled(db)["agenda"]:
+        return []
     return [consultar_agenda, agendar_o_editar_cita, registrar_venta_cerrada]
 
 

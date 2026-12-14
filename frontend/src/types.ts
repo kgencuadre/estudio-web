@@ -93,6 +93,7 @@ export interface Client {
   package_id: number | null;
   package_name: string;
   total_amount?: number;
+  orders_total?: number;
   amount_paid: number;
   session_date: string;
   notes: string;

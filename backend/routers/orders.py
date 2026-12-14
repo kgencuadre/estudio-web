@@ -4,6 +4,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import Numeric, case, cast, func
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -68,6 +69,13 @@ def _item(db: Session, item: ItemIn) -> dict:
     return {"package_id": package.id, "name": package.name, "price": package.price, "quantity": item.quantity}
 
 
+def _charge(db: Session, client_id: int, amount: float) -> None:
+    """El total del cliente sube al confirmar el pedido y baja si se cancela. Suma en la base, sin pisar otra suma."""
+    total = func.round(cast(func.coalesce(Client.total_amount, 0) + amount, Numeric(18, 4)), 2)
+    db.query(Client).filter(Client.id == client_id).update(
+        {Client.total_amount: case((total < 0, 0), else_=total)}, synchronize_session=False)
+
+
 @router.get("", response_model=list[OrderOut])
 def list_orders(db: Session = Depends(get_db)):
     return [_out(order) for order in db.query(Order).order_by(Order.id.desc()).all()]
@@ -78,7 +86,7 @@ def create_order(payload: OrderCreate, db: Session = Depends(get_db)):
     if db.get(Client, payload.client_id) is None:
         raise HTTPException(status_code=404, detail="Cliente no encontrado")
     items = [_item(db, item) for item in payload.items]
-    total = sum(item["price"] * item["quantity"] for item in items)
+    total = round(sum(item["price"] * item["quantity"] for item in items), 2)
     order = Order(client_id=payload.client_id, items=items, total=total, notes=payload.notes.strip())
     db.add(order)
     db.commit()
@@ -92,10 +100,13 @@ def change_status(order_id: int, payload: StatusChange, db: Session = Depends(ge
         raise HTTPException(status_code=404, detail="Pedido no encontrado")
     if payload.status not in NEXT[order.status]:
         raise HTTPException(status_code=409, detail="Ese cambio de estado no se puede hacer.")
-    # El total del cliente sube al confirmar el pedido y baja si se cancela.
     change = (payload.status in BILLED) - (order.status in BILLED)
+    # Solo cambia si sigue en el estado que se leyó: otra pantalla pudo adelantarse.
+    moved = db.query(Order).filter(Order.id == order_id, Order.status == order.status).update({"status": payload.status})
+    if not moved:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ese pedido ya cambió. Actualiza la lista.")
     if change:
-        order.client.total_amount = max((order.client.total_amount or 0) + change * order.total, 0)
-    order.status = payload.status
+        _charge(db, order.client_id, change * order.total)
     db.commit()
     return _out(order)

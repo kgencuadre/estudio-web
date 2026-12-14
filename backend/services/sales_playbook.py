@@ -1,6 +1,6 @@
 import re
 
-from backend.services import terms
+from backend.services import modules, terms
 
 
 def classify_stage_and_intent(message: str, current_stage: str = "SALUDO") -> tuple[str, str]:
@@ -133,6 +133,16 @@ _STAGE_HINTS = {
 }
 
 
+# Sin agenda el chat no puede mirar fechas ni anotar reservas.
+_NO_AGENDA_HINTS = {
+    "SALUDO": "Saluda, pide el nombre y pregunta qué busca antes de dar precios.",
+    "CALIFICACION": "Averigua qué necesita antes de recomendar. Este negocio no anota {citas} desde el chat.",
+    "PRESENTACION": "Resume las opciones y recomienda la ideal según lo que busca; termina con 1 sola pregunta.",
+    "CIERRE": "Pide nombre y teléfono y avisa que el equipo le confirmará. No digas que quedó anotado.",
+}
+
+
 def build_sellbird_guidance(stage: str) -> str:
-    hint = terms.fill(_STAGE_HINTS.get(stage, _STAGE_HINTS["CALIFICACION"]))
+    hints = _STAGE_HINTS if modules.enabled()["agenda"] else {**_STAGE_HINTS, **_NO_AGENDA_HINTS}
+    hint = terms.fill(hints.get(stage, hints["CALIFICACION"]))
     return f"ETAPA ACTUAL: {stage} — {hint}"

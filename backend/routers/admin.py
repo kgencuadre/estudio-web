@@ -19,9 +19,12 @@ from sqlalchemy.orm import Session
 
 from backend.services import business
 from backend.services import catalog
+from backend.services import rubros
+from backend.routers import orders
 from backend.services import custom_fields
 from backend.config import settings
 from backend.database import get_db
+from backend.errors import field_error
 from backend.models import (
     Appointment,
     AutomationRun,
@@ -243,6 +246,8 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
     if not cfg:
         cfg = SiteSettings(id=1)
         db.add(cfg)
+    if payload.rubro is not None and payload.rubro not in rubros.available():
+        raise field_error("rubro", "ese rubro no existe")
     limits = {
         "studio_name": 120, "country": 2, "address": 200, "rubro": 60, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 5,
         "booking_times": 400, "booking_weekdays": 20, "booking_blocked_dates": 4000,
@@ -413,6 +418,7 @@ def _client_to_out(c: Client) -> ClientOut:
         package_id=c.package_id,
         package_name=c.package_name,
         total_amount=c.total_amount or 0.0,
+        orders_total=round(sum(o.total for o in c.orders if o.status in orders.BILLED), 2),
         amount_paid=c.amount_paid,
         session_date=c.session_date,
         notes=c.notes,
@@ -675,6 +681,7 @@ def delete_client(client_id: int, db: Session = Depends(get_db), _: str = Depend
     db.query(Appointment).filter(Appointment.client_id == client_id).update({"client_id": None})
     db.query(Booking).filter(Booking.client_id == client_id).update({"client_id": None})
     db.query(Gallery).filter(Gallery.client_id == client_id).update({"client_id": None})
+    db.query(EmailLog).filter(EmailLog.client_id == client_id).update({"client_id": None})
     db.delete(client)
     db.commit()
     return {"deleted": True}

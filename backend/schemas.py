@@ -297,6 +297,8 @@ class ConversationOut(BaseModel):
 
 class ClientOut(ClientBase):
     id: int
+    # Cuánto del total viene de pedidos confirmados.
+    orders_total: float = 0.0
     created_at: datetime
     galleries: list[GalleryOut] = []
     conversations: list[ConversationOut] = []

@@ -52,7 +52,7 @@ def list_payments(client_id: int, db: Session = Depends(get_db)):
 @router.post("/clients/{client_id}/payments", response_model=PaymentOut)
 def add_payment(client_id: int, payload: PaymentCreate, db: Session = Depends(get_db)):
     client = _find_client(db, client_id)
-    total, paid = client.total_amount or 0, (client.amount_paid or 0) + payload.amount
+    total, paid = round(client.total_amount or 0, 2), round((client.amount_paid or 0) + payload.amount, 2)
     # Un total 0 significa «sin total definido»: no hay tope.
     if total > 0 and paid > total and not payload.allow_credit:
         return JSONResponse(status_code=409, content={

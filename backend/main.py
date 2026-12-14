@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 
-from backend.services import business, modules, rubros
+from backend.services import business, calendar_sync, modules, rubros
 from backend.errors import validation_error_handler
 from backend.file_headers import add_file_safety_headers
 from backend.config import BASE_DIR, settings
@@ -50,15 +50,22 @@ def _seed_initial_data() -> None:
         db.close()
 
 
+async def _background_tasks(db) -> None:
+    """Un módulo apagado no avisa, no borra ni importa nada."""
+    on = modules.enabled(db)
+    if on["galerias"]:
+        await notify_expiring_galleries(db)
+        cleanup_expired_galleries(db)
+    if on["agenda"]:
+        calendar_sync.sync_all_ics_feeds(db)
+
+
 async def _gallery_expiration_worker():
     while True:
         try:
             db = SessionLocal()
             try:
-                await notify_expiring_galleries(db)
-                cleanup_expired_galleries(db)
-                from backend.services.calendar_sync import sync_all_ics_feeds
-                sync_all_ics_feeds(db)
+                await _background_tasks(db)
             finally:
                 db.close()
         except Exception:

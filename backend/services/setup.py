@@ -4,7 +4,7 @@ import json
 from sqlalchemy.orm import Session
 
 from backend.models import (
-    AIConfig, Appointment, AutomationWorkflow, Client, EmailConfig, MessageContentSettings, Package, SiteSettings,
+    AIConfig, Appointment, AutomationWorkflow, Booking, Client, EmailConfig, MessageContentSettings, Package, SiteSettings,
 )
 from backend.services import automations, business, mailer, message_content, prompt_defaults, rubros
 
@@ -13,7 +13,7 @@ def pending(db: Session) -> bool:
     """Instalación nueva: sin rubro elegido y sin nadie atendido todavía."""
     cfg = db.get(SiteSettings, 1)
     chosen = bool(cfg and cfg.rubro)
-    return not chosen and db.query(Client).first() is None and db.query(Appointment).first() is None
+    return not chosen and all(db.query(model).first() is None for model in (Client, Appointment, Booking))
 
 
 def options() -> list[dict]:

@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function ClientModal(props: Props) {
-  const { showClientModal, setShowClientModal, editingClientId, clientForm, setClientForm, handleSaveClient } = props.clientes;
+  const { showClientModal, setShowClientModal, editingClientId, clientForm, setClientForm, handleSaveClient, ordersTotal } = props.clientes;
   const { packages } = props;
   return (
     <>
@@ -65,7 +65,8 @@ export function ClientModal(props: Props) {
                   setClientForm({
                     ...clientForm,
                     package_id: e.target.value,
-                    total_amount: pkg ? String(pkg.price) : clientForm.total_amount,
+                    // Los pedidos ya confirmados se siguen cobrando además del servicio.
+                    total_amount: pkg ? String(pkg.price + ordersTotal) : clientForm.total_amount,
                     amount_paid: pkg ? String(pkg.price) : clientForm.amount_paid,
                   });
                 }}
