@@ -22,6 +22,7 @@ class AutoMessages(BaseModel):
     close_time: str = Field(pattern=HOUR)
     weekdays: str = Field(pattern=r"^[1-7](,[1-7]){0,6}$")
     person_first: bool
+    pause_minutes: int = Field(default=60, ge=0, le=1440)
 
     @field_validator("greeting_text", "away_text")
     @classmethod

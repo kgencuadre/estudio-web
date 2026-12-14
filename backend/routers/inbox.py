@@ -9,6 +9,7 @@ from backend.database import get_db
 from backend.models import Conversation, Message
 from backend.schemas import ChatOrganizeRequest, ConversationOut, ForwardRequest, MessageMarkRequest, MessageOut
 from backend.services import inbox, inbox_live, organize, search
+from backend.services import handoff
 from backend.services.auth import verify_admin_token
 from backend.services.delivery import deliver_text
 
@@ -42,7 +43,9 @@ def conversation_out(
         contact_name=c.contact_name or "",
         client_id=c.client_id,
         client_name=c.client.name if c.client else None,
-        ai_paused=bool(c.ai_paused),
+        ai_paused=c.ai_silent,
+        ai_resume_at=c.resumes_at,
+        needs_help=bool(c.needs_help),
         is_archived=bool(getattr(c, "is_archived", False)),
         is_starred=bool(getattr(c, "is_starred", False)),
         labels=parse_labels(getattr(c, "labels_json", "[]")),
@@ -180,6 +183,7 @@ async def forward_message(
         attachment_url=source.attachment_url or "", attachment_type=source.attachment_type or "",
         meta={"forwarded": True, **({"name": name} if name else {})},
     )
+    handoff.person_wrote(db, target)
     db.commit()
     return {"ok": True}
 

@@ -135,6 +135,7 @@ class AutoReplyConfig(Base):
     close_time: Mapped[str] = mapped_column(String(5), default="18:00")
     weekdays: Mapped[str] = mapped_column(String(20), default="1,2,3,4,5")
     person_first: Mapped[bool] = mapped_column(Boolean, default=False)  # la IA no contesta chats nuevos
+    pause_minutes: Mapped[int] = mapped_column(Integer, default=60)  # cuánto calla la IA tras una persona
 
 
 class Gallery(Base):
@@ -214,6 +215,8 @@ class Conversation(Base):
     contact_name: Mapped[str] = mapped_column(String, default="")
     client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
     ai_paused: Mapped[bool] = mapped_column(Boolean, default=False)
+    ai_resume_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    needs_help: Mapped[bool] = mapped_column(Boolean, default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     is_starred: Mapped[bool] = mapped_column(Boolean, default=False)
     pinned: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -234,6 +237,19 @@ class Conversation(Base):
     # Solo para el equipo: va aparte de los mensajes, así nunca puede salir por un canal.
     care: Mapped["ConversationCare | None"] = relationship(cascade="all, delete-orphan", lazy="selectin")
     notes: Mapped[list["ConversationNote"]] = relationship(cascade="all, delete-orphan", order_by="ConversationNote.id")
+
+    @property
+    def resumes_at(self) -> datetime | None:
+        """Hasta cuándo calla la IA porque contestó una persona; vacío si no hay espera."""
+        if self.ai_paused or self.ai_resume_at is None:
+            return None
+        until = self.ai_resume_at
+        until = until if until.tzinfo else until.replace(tzinfo=timezone.utc)
+        return until if until > utcnow() else None
+
+    @property
+    def ai_silent(self) -> bool:
+        return bool(self.ai_paused) or self.resumes_at is not None
 
     @property
     def assigned_to(self) -> str:

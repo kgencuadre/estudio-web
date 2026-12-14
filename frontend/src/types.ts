@@ -77,6 +77,8 @@ export interface Conversation {
   labels?: string[];
   stage?: string;
   intent?: string;
+  ai_resume_at?: string | null;
+  needs_help?: boolean;
   assigned_to?: string;
   sales_stage?: string;
   follow_up?: string;

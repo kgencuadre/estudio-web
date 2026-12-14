@@ -304,6 +304,8 @@ class ConversationOut(BaseModel):
     unread: int = 0
     stage: str = "SALUDO"
     intent: str = "NUEVO"
+    ai_resume_at: datetime | None = None
+    needs_help: bool = False
     assigned_to: str = ""
     sales_stage: str = ""
     follow_up: str = ""

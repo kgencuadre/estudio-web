@@ -109,8 +109,13 @@ export function FilaChat({ conv, isSelected, onSelect, onToggleStar }: Props) {
           </p>
           <Marcas conv={conv} />
         </div>
-        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused || due) && (
+        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused || conv.needs_help || due) && (
           <div className="mt-1 flex flex-wrap items-center gap-1">
+            {conv.needs_help && (
+              <span data-ayuda className="rounded bg-rose-500/20 px-1 text-xs font-semibold text-rose-300">
+                Pide ayuda
+              </span>
+            )}
             {due && (
               <span data-seguir className="rounded bg-sky-500/20 px-1 text-xs font-semibold text-sky-300">
                 Seguimiento

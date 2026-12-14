@@ -1,7 +1,7 @@
 import { ArrowLeft, Bot, Pause, ShoppingBag, Star } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { t } from '../../../lib/terms';
-import { type ChatsTabProps, getDisplayName, getInitials } from './comun';
+import { type ChatsTabProps, formatTime, getDisplayName, getInitials } from './comun';
 import { CHANNEL_NAME, avatarStyle } from './comunCanal';
 import { MenuAcciones } from './MenuAcciones';
 
@@ -56,7 +56,9 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
       <button
         type="button"
         onClick={() => void onToggleAi(activeConv.id)}
-        title={paused ? 'Respondes tú. Tocar para que responda la IA' : 'Responde la IA. Tocar para responder tú'}
+        title={activeConv.ai_resume_at
+          ? `La IA vuelve a las ${formatTime(activeConv.ai_resume_at)}. Tocar para que responda ya`
+          : paused ? 'Respondes tú. Tocar para que responda la IA' : 'Responde la IA. Tocar para responder tú'}
         className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
           paused ? 'border-amber-400/40 bg-amber-400/15 text-amber-300' : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
         }`}

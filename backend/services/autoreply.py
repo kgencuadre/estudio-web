@@ -27,7 +27,7 @@ def config(db: Session) -> AutoReplyConfig:
     return db.get(AutoReplyConfig, 1) or AutoReplyConfig(
         id=1, greeting_enabled=False, greeting_text="Hola {nombre}, gracias por escribir a {negocio}.",
         away_enabled=False, away_text="Gracias por escribir. Ahora no estamos: atendemos {horario}.",
-        open_time="09:00", close_time="18:00", weekdays="1,2,3,4,5", person_first=False,
+        open_time="09:00", close_time="18:00", weekdays="1,2,3,4,5", person_first=False, pause_minutes=60,
     )
 
 

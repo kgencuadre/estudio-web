@@ -6,7 +6,7 @@ import { t } from '../../../../lib/terms';
 
 type Ajustes = {
   greeting_enabled: boolean; greeting_text: string; away_enabled: boolean; away_text: string;
-  open_time: string; close_time: string; weekdays: string; person_first: boolean;
+  open_time: string; close_time: string; weekdays: string; person_first: boolean; pause_minutes: number;
 };
 
 const URL = '/api/admin/inbox/auto-messages';
@@ -69,6 +69,9 @@ export function Automaticos({ onClose }: { onClose: () => void }) {
         <form onSubmit={(e) => void submit(e)} className="space-y-3">
           <p className="text-zinc-400">Se envían solo en los chats que atiende una persona. Donde la IA está activa, contesta ella.</p>
           <Casilla label="Los chats nuevos los atiende una persona" checked={form.person_first} onChange={(person_first) => set({ person_first })} />
+          <label className="block">Minutos que la IA espera después de que contesta una persona (0: no espera)
+            <input type="number" inputMode="numeric" required min={0} max={1440} value={form.pause_minutes} onChange={(e) => set({ pause_minutes: Number(e.target.value) })} className={`${FIELD} mt-1`} />
+          </label>
 
           <fieldset className="space-y-2 rounded-xl border border-zinc-800 p-2">
             <legend className="px-1 font-bold text-zinc-100">Horario de atención</legend>

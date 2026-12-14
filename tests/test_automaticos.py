@@ -12,7 +12,7 @@ URL = "/api/admin/inbox/auto-messages"
 BASE = {
     "greeting_enabled": False, "greeting_text": "Hola {nombre}, soy {negocio}.",
     "away_enabled": True, "away_text": "Ahora no estamos. Atendemos {horario}.",
-    "open_time": "09:00", "close_time": "18:00", "weekdays": "1,2,3,4,5", "person_first": True,
+    "open_time": "09:00", "close_time": "18:00", "weekdays": "1,2,3,4,5", "person_first": True, "pause_minutes": 60,
 }
 
 

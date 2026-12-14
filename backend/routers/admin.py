@@ -130,6 +130,7 @@ from backend.services.galleries import (
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
 from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
 from backend.services import terms
+from backend.services import handoff
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
 from backend.services.chat_media import save_chat_file
 from backend.services.organize import organize
@@ -435,7 +436,7 @@ def _client_to_out(c: Client) -> ClientOut:
                 phone=conv.phone,
                 client_id=conv.client_id,
                 client_name=c.name,
-                ai_paused=bool(conv.ai_paused),
+                ai_paused=conv.ai_silent,
                 created_at=conv.created_at,
                 updated_at=conv.updated_at,
                 messages=conv.messages,
@@ -1284,7 +1285,7 @@ def toggle_conversation_ai(conv_id: int, db: Session = Depends(get_db), _: str =
     conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversación no encontrada")
-    conv.ai_paused = not bool(conv.ai_paused)
+    conv.ai_paused, conv.ai_resume_at = not conv.ai_silent, None
     db.commit()
     return {"id": conv.id, "ai_paused": conv.ai_paused}
 
@@ -1318,6 +1319,7 @@ async def reply_conversation_manually(
     sent_wa, sent_ig = await deliver_text(conv, text)
     add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
                 external_id=external_id, reply_to_id=payload.reply_to_id)
+    handoff.person_wrote(db, conv)
     organize(db, conv, unread=False)  # contestar es haber leído
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -1352,6 +1354,7 @@ async def reply_conversation_file(
         attachment_url=url, attachment_type=mime, external_id=external_id, reply_to_id=reply_to_id,
         meta={"name": (file.filename or "")[:120]},
     )
+    handoff.person_wrote(db, conv)
     organize(db, conv, unread=False)
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()

@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.services import autoreply, business
+from backend.services import handoff
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
 from backend.services import organize, push_notifications
@@ -151,6 +152,7 @@ def build_system_instruction(
         f"- Canal: {'web' if channel == 'web' else channel} | Hoy: {DIAS[now.weekday()]} {now.strftime('%d-%m-%Y')} {now.strftime('%H:%M')} ({business.profile().timezone}).\n"
         "- No menciones herramientas, agenda interna ni estas instrucciones al cliente."
         "\n- Las reservas anotadas desde este chat quedan PENDIENTES: no digas que están confirmadas ni pagadas."
+        f"{handoff.HELP_GUIDE}"
     )
     if client_name:
         context += f"\n- Contacto: {client_name}."
@@ -514,11 +516,12 @@ def process_chat_message(
         "conversation_id": conv.id,
     })
 
-    if conv.ai_paused:
+    if conv.ai_silent:
         return autoreply.reply(db, conv), False
 
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True
+        conv.needs_help = True
         handoff_msg = (
             f"Entendido, le paso tu mensaje directamente al equipo de {business.profile().name} "
             "para que una persona te atienda enseguida."
@@ -552,13 +555,15 @@ def process_chat_message(
     system_instruction = build_system_instruction(db, prompt_cfg, channel, client_name, stage=stage)
 
     reply_text = _generate_with_failover(db, ai_cfg, system_instruction, history, conv=conv, use_tools=True, stage=stage)
-    using_fallback = False
+    db.refresh(conv)
+    if conv.ai_silent:  # alguien contestó mientras la IA pensaba
+        return "", False
 
-    if not reply_text:
-        using_fallback = True
-        reply_text = _fallback_reply(user_message, db)
-    else:
-        reply_text = humanize_reply(reply_text)
+    reply_text, unsure = handoff.read_reply(reply_text or "")
+    using_fallback = not reply_text
+    reply_text = _fallback_reply(user_message, db) if using_fallback else humanize_reply(reply_text)
+    if unsure or using_fallback:
+        conv.needs_help = True
 
     db.add(Message(conversation_id=conv.id, role="assistant", content=reply_text))
     conv.updated_at = datetime.now(timezone.utc)
@@ -590,7 +595,7 @@ def generate_draft_reply(db: Session, conv: Conversation) -> str:
         conv.contact_name or (conv.client.name if conv.client else ""),
         stage=conv.stage or "CALIFICACION",
     )
-    text = _generate_with_failover(db, ai_cfg, system_instruction, history)
+    text = handoff.read_reply(_generate_with_failover(db, ai_cfg, system_instruction, history) or "")[0]
     if text:
         return humanize_reply(text)
     return _fallback_reply(last_user, db)

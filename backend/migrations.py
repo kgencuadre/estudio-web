@@ -199,6 +199,18 @@ def _chat_organize_columns(conn: Connection) -> None:
             ))
 
 
+def _handoff_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    stamp = "TIMESTAMP WITH TIME ZONE" if conn.dialect.name == "postgresql" else "DATETIME"
+    for table, name, definition in (
+        ("conversations", "ai_resume_at", stamp),
+        ("conversations", "needs_help", "BOOLEAN DEFAULT FALSE"),
+        ("auto_reply_config", "pause_minutes", "INTEGER DEFAULT 60"),
+    ):
+        if inspector.has_table(table) and name not in {c["name"] for c in inspector.get_columns(table)}:
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -215,6 +227,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (12, "tipo, estado y autor de cada mensaje", _message_model_columns),
     (13, "mensajes quitados de la bandeja", _message_hidden_column),
     (14, "no leídos, fijar, silenciar y bloquear chats", _chat_organize_columns),
+    (15, "traspaso entre la IA y la persona", _handoff_columns),
 )
 
 

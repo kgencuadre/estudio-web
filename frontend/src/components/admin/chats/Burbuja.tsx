@@ -32,7 +32,7 @@ export function Burbuja({ message, quoted, marked = false, channel, onActions }:
           <p className="whitespace-pre-wrap break-words leading-relaxed">{message.content}</p>
           <div className={`mt-1 flex items-center justify-end gap-1 text-xs ${tone.foot}`}>
             {Boolean(message.meta?.starred) && <Star role="img" aria-label="Destacado" className="h-3 w-3 fill-current" />}
-            {!isUser && message.author && <span className="font-semibold">{message.author} ·</span>}
+            {!isUser && (message.author || message.sender === 'ia') && <span className="font-semibold">{message.author || 'IA'} ·</span>}
             <span>{formatTime(message.created_at)}</span>
             {!isUser && <CheckCheck className="h-3 w-3" />}
           </div>
