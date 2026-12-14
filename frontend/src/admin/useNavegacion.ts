@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { isStandaloneAppDisplayMode, type Tab } from './comun';
+import { tabOn } from './menu';
 
 const TABS: readonly Tab[] = ['dashboard', 'clients', 'agenda', 'galleries', 'bookings', 'packages', 'chats', 'emails', 'messages', 'automations', 'ai', 'settings', 'website'];
 
@@ -16,7 +17,7 @@ export function useNavegacion(standaloneChat: boolean) {
   const appRecienAbierta = key === 'default' && (!requested || requested === 'dashboard') && isStandaloneAppDisplayMode();
   const tab: Tab = standaloneChat || appRecienAbierta || params.has('conversation')
     ? 'chats'
-    : requested && TABS.includes(requested) ? requested : 'dashboard';
+    : requested && TABS.includes(requested) && tabOn(requested) ? requested : 'dashboard';
 
   useEffect(() => {
     if (navigationType === 'PUSH') window.scrollTo(0, 0);

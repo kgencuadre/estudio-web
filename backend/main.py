@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 
-from backend.services import business, rubros
+from backend.services import business, modules, rubros
 from backend.errors import validation_error_handler
 from backend.file_headers import add_file_safety_headers
 from backend.config import BASE_DIR, settings
@@ -89,6 +89,7 @@ app.add_middleware(
 
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.middleware("http")(add_file_safety_headers)
+app.middleware("http")(modules.block_disabled)
 
 
 @app.exception_handler(IntegrityError)

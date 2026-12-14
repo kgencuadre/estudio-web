@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Calendar, LayoutDashboard, Menu, MessageSquare, Users } from 'lucide-react';
 import type { Tab } from './comun';
+import { tabOn } from './menu';
 
 const ACCESOS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
@@ -12,6 +13,7 @@ const ACCESOS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'agenda', label: 'Agenda', icon: Calendar },
   { id: 'clients', label: t('{Clientes}'), icon: Users },
 ];
+const visibles = () => ACCESOS.filter((item) => tabOn(item.id));
 
 interface ShellProps {
   standaloneChat: boolean;
@@ -63,12 +65,12 @@ export function Shell({ standaloneChat, tab, setTab, menuOpen, setMenuOpen, side
       </div>
 
       {!standaloneChat && (
-        <nav aria-label="Navegación principal" className={`fixed inset-x-0 bottom-0 z-40 grid h-[calc(3.75rem+env(safe-area-inset-bottom))] grid-cols-5 border-t border-zinc-800 bg-zinc-950 pb-[env(safe-area-inset-bottom)] lg:hidden ${threadOpen ? 'max-md:hidden' : ''}`}>
-          {ACCESOS.map((item) => (
+        <nav aria-label="Navegación principal" className={`fixed inset-x-0 bottom-0 z-40 grid h-[calc(3.75rem+env(safe-area-inset-bottom))] auto-cols-fr grid-flow-col border-t border-zinc-800 bg-zinc-950 pb-[env(safe-area-inset-bottom)] lg:hidden ${threadOpen ? 'max-md:hidden' : ''}`}>
+          {visibles().map((item) => (
             <Acceso key={item.id} label={item.label} icon={item.icon} active={tab === item.id} onClick={() => setTab(item.id)} />
           ))}
           <Acceso
-            label="Más" icon={Menu} active={!ACCESOS.some((item) => item.id === tab)} onClick={() => setMenuOpen(true)}
+            label="Más" icon={Menu} active={!visibles().some((item) => item.id === tab)} onClick={() => setMenuOpen(true)}
             menu={{ 'aria-controls': 'admin-mobile-nav', 'aria-expanded': menuOpen }}
           />
         </nav>

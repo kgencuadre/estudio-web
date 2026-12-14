@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../../api';
+import { on } from '../../lib/modules';
 import { DEFAULT_SITE_CONTENT, type BlogPostData } from '../admin/WebsiteContentTab';
 import type { StudioData } from './types';
 import { useBorradorPrevio } from '../useVistaPrevia';
@@ -37,7 +38,7 @@ export function useStudio() {
         setStatus('error');
       });
     // Sin entradas de blog la portada sigue completa: la sección solo se oculta.
-    apiFetch<BlogPostData[]>('/api/blog').then(setPosts).catch((error) => console.error('No se pudo cargar el blog', error));
+    if (on('blog')) apiFetch<BlogPostData[]>('/api/blog').then(setPosts).catch((error) => console.error('No se pudo cargar el blog', error));
   }, []);
 
   useEffect(load, [load]);

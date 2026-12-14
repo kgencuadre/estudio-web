@@ -1,3 +1,4 @@
+import { on } from '../lib/modules';
 import { useEffect, useRef, useState } from 'react';
 import { Camera, Menu, X } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
@@ -37,10 +38,10 @@ export function SiteHeader({ studioName, activePage, labels = navLabels(), hideP
         </button>
         <nav id="menu-del-sitio" aria-label="Navegación principal" onClick={() => setOpen(false)} className={`${open ? 'flex' : 'hidden'} w-full flex-col gap-1 py-2 md:flex md:w-auto md:flex-row md:items-center md:py-0`}>
           <Link className={LINK} to="/about" aria-current={activePage === 'about' ? 'page' : undefined}>{labels.about}</Link>
-          <Link className={LINK} to="/blog" aria-current={activePage === 'blog' ? 'page' : undefined}>{labels.blog}</Link>
+          {on('blog') && <Link className={LINK} to="/blog" aria-current={activePage === 'blog' ? 'page' : undefined}>{labels.blog}</Link>}
           {!hidePortfolio && <a className={LINK} href={`${home}#portafolio`}>{labels.portfolio}</a>}
           <a className={LINK} href={`${home}#reservar`}>{labels.contact}</a>
-          <Link className={CLIENT_LINK} to="/cliente" aria-current={activePage === 'client' ? 'page' : undefined}>{labels.client}</Link>
+          {on('portal') && <Link className={CLIENT_LINK} to="/cliente" aria-current={activePage === 'client' ? 'page' : undefined}>{labels.client}</Link>}
         </nav>
       </div>
     </header>

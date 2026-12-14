@@ -1,3 +1,4 @@
+import { on } from '../../lib/modules';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ExternalLink, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
@@ -102,7 +103,7 @@ export function WebsiteContentTab({
     .filter((photo, index, all) => all.findIndex((other) => other.id === photo.id) === index), [galleries]);
 
   const refreshPosts = async () => setPosts(await apiFetch<BlogPostData[]>('/api/admin/blog-posts', {}, true));
-  useEffect(() => { void refreshPosts().catch((err) => { setPostStatus(err instanceof Error ? err.message : 'No se pudieron cargar las entradas.'); setPostStatusIsError(true); }); }, []);
+  useEffect(() => { if (on('blog')) void refreshPosts().catch((err) => { setPostStatus(err instanceof Error ? err.message : 'No se pudieron cargar las entradas.'); setPostStatusIsError(true); }); }, []);
 
   const setField = <K extends keyof SiteContentData>(key: K, value: SiteContentData[K]) => setDraft((current) => ({ ...current, [key]: value }));
   const setProcess = (index: number, key: 'title' | 'description', value: string) => setDraft((current) => ({
@@ -301,7 +302,7 @@ export function WebsiteContentTab({
           <div className="flex flex-wrap items-center gap-3 border-t border-zinc-800 pt-5">
             <button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950 hover:bg-amber-300"><Save className="h-4 w-4"/>Guardar contenido web</button>
             <a href="/about" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver Sobre nosotros</a>
-            <a href="/blog" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver Blog</a>
+            {on('blog') && <a href="/blog" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm text-zinc-200"><ExternalLink className="h-4 w-4"/>Ver Blog</a>}
           </div>
         </form>
       </section>
@@ -319,7 +320,7 @@ export function WebsiteContentTab({
         </details>
       </section>
 
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
+      {on('blog') && <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
         <details className="cms-accordion"><summary className="cms-accordion-summary">Blog · Entradas<span>Edita la página y administra borradores y publicaciones.</span></summary>
         <div className="mb-5 flex justify-end"><button type="button" onClick={resetPost} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-800 px-3 text-sm text-white hover:bg-zinc-700"><Plus className="h-4 w-4"/>Nueva entrada</button></div>
         <label className={`${labelClass} mb-4 block`}>Título de la página Blog<input className={fieldClass} maxLength={180} value={draft.blog_title} onChange={(e) => setField('blog_title', e.target.value)} /></label>
@@ -348,7 +349,7 @@ export function WebsiteContentTab({
         <div className="mt-5 flex flex-wrap items-center gap-3"><button type="button" onClick={() => void onSave()} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-amber-400 px-5 text-sm font-semibold text-zinc-950"><Save className="h-4 w-4"/>Guardar contenido web</button><p className="text-xs text-zinc-500">Incluye el título y la introducción del Blog.</p></div>
         <p className="mt-5 text-xs text-zinc-500">El contenido se muestra como texto y respeta los saltos de párrafo. Solo las fotos ya destacadas en el portfolio se pueden elegir para mantener una selección pública.</p>
         </details>
-      </section>
+      </section>}
       </div>
       {(ancha || viendo) && <aside aria-label="Vista previa" className="xl:sticky xl:top-24"><VistaPrevia borrador={draft} /></aside>}
       </div>

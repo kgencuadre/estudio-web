@@ -1,3 +1,4 @@
+import { on } from '../../lib/modules';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { ArrowLeft, CheckCircle2, MessageSquare } from 'lucide-react';
 import { apiFetch } from '../../api';
@@ -62,8 +63,9 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
   const [error, setError] = useState('');
   const { content } = studio;
   const hasServices = studio.packages.length > 0;
-  const step: BookingStep = form.step === 'service' && !hasServices ? 'when' : form.step;
-  const steps: BookingStep[] = hasServices ? ['service', 'when', 'data'] : ['when', 'data'];
+  // Sin agenda no se elige fecha.
+  const steps = (['service', 'when', 'data'] as BookingStep[]).filter((name) => (name !== 'service' || hasServices) && (name !== 'when' || on('agenda')));
+  const step = steps.includes(form.step) ? form.step : steps.find((name) => name === 'data' || form.step === 'service') ?? 'data';
   const position = steps.indexOf(step);
 
   // El botón que se pulsa desaparece: el foco pasa al título nuevo o a la confirmación.
@@ -105,7 +107,7 @@ export function Booking({ studio, form, onChange }: { studio: StudioData; form: 
                 {step === 'data' ? summaryText(form, studio) : chosenPackage(form, studio)?.name ?? content.booking_package_empty_label}
               </p>
             )}
-            {step === 'service' && <ServiceStep studio={studio} initial={form.package_id} onPick={(package_id) => go({ package_id, step: 'when' })} />}
+            {step === 'service' && <ServiceStep studio={studio} initial={form.package_id} onPick={(package_id) => go({ package_id, step: on('agenda') ? 'when' : 'data' })} />}
             {step === 'when' && <BookingWhen label={content.booking_date_label} initialDate={form.preferred_date} onPick={(preferred_date, preferred_time) => go({ preferred_date, preferred_time, step: 'data' })} />}
             {step === 'data' && <BookingData studio={studio} form={form} sending={sending} error={error} onChange={onChange} onSubmit={submit} onPickAgain={() => go({ step: 'when' })} />}
           </div>

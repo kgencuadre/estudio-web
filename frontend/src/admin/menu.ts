@@ -4,6 +4,10 @@ import {
 } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
 import { t } from '../lib/terms';
+import { on, type Module } from '../lib/modules';
+
+const MODULE_OF: Partial<Record<Tab, Module>> = { agenda: 'agenda', galleries: 'galerias' };
+export const tabOn = (tab: Tab) => !MODULE_OF[tab] || on(MODULE_OF[tab]);
 
 export function grupos(stats: DashboardStats | null, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
@@ -42,7 +46,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
     },
   ];
 
-  return navGroups;
+  return navGroups.map((group) => ({ ...group, items: group.items.filter((item) => tabOn(item.id)) }));
 }
 
 export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {

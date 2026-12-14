@@ -1,7 +1,7 @@
 import json
 from sqlalchemy.orm import Session
 
-from backend.services import business, terms
+from backend.services import business, modules, terms
 from backend.services.availability import DEFAULT_TIMES, DEFAULT_WEEKDAYS
 from backend.models import Photo, SiteSettings
 from backend.services.auth import make_photo_token
@@ -38,6 +38,7 @@ def site_content_out(db: Session) -> dict:
 
     return {
         "words": terms.words_out(table),
+        "modules": modules.enabled(db),
         "studio_name": business.profile(db).name,
         "public_description": text("public_description", "Elige {el|la servicio} ideal para ti y reserva tu {cita} en línea."),
         "currency": business.profile(db).currency,

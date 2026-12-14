@@ -1,5 +1,6 @@
 import { DatosPropios } from '../CamposPropios';
 import { t } from '../../lib/terms';
+import { on } from '../../lib/modules';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react';
@@ -106,11 +107,11 @@ export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSl
       {client.notes && <Parte titulo="Notas"><p className="whitespace-pre-wrap text-zinc-300">{client.notes}</p></Parte>}
       <div className="grid gap-3 md:grid-cols-2">
         <Pagos client={client} onPaid={onPaid} />
-        <Citas appointments={citas} />
+        {on('agenda') && <Citas appointments={citas} />}
         <Chats client={client} />
-        <Galerias client={client} copiedSlug={copiedSlug} onCopyGalleryLink={onCopyGalleryLink} />
+        {on('galerias') && <Galerias client={client} copiedSlug={copiedSlug} onCopyGalleryLink={onCopyGalleryLink} />}
       </div>
-      <AccesoCliente clientId={client.id} />
+      {on('portal') && <AccesoCliente clientId={client.id} />}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { on } from '../lib/modules';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
@@ -26,7 +27,7 @@ export function AboutPage() {
           {content?.about_body && <p className="mt-7 max-w-2xl whitespace-pre-line leading-relaxed">{content.about_body}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/#reservar" className={buttonClass('primary')}>{content?.about_contact_cta_label || t('Consultar {un|una cita}')} <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link>
-            <Link to="/blog" className={buttonClass('secondary')}>{content?.about_blog_cta_label || 'Leer el blog'}</Link>
+            {on('blog') && <Link to="/blog" className={buttonClass('secondary')}>{content?.about_blog_cta_label || 'Leer el blog'}</Link>}
           </div>
         </div>
         {content?.about_photo_url && <img src={content.about_photo_url} alt="" fetchPriority="high" className="max-h-[680px] w-full rounded-ui object-cover" />}

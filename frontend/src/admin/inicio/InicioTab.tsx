@@ -1,6 +1,7 @@
 import { t } from '../../lib/terms';
 import { ArrowRight, DollarSign, Image, MessageSquare, Users, Workflow } from 'lucide-react';
 import type { AutomationRun, Gallery } from '../../types';
+import { tabOn } from '../menu';
 import { Hoy, type HoyProps } from './Hoy';
 import { chatName, money } from './pendientes';
 
@@ -21,7 +22,7 @@ export function InicioTab({ galleries, automationRuns, stats, studioName, ...hoy
     { label: t('{Clientes}'), value: stats?.clients_count ?? clients.length, icon: Users, section: 'clients' as const, tone: 'text-emerald-300 bg-emerald-400/10' },
     { label: 'Galerías', value: stats?.galleries_count ?? galleries.length, icon: Image, section: 'galleries' as const, tone: 'text-violet-300 bg-violet-400/10' },
     { label: 'Ingresos registrados', value: money(stats?.total_revenue ?? 0), icon: DollarSign, section: 'clients' as const, tone: 'text-emerald-300 bg-emerald-400/10' },
-  ];
+  ].filter((card) => tabOn(card.section));
 
   return (
     <div className="space-y-5 sm:space-y-6">

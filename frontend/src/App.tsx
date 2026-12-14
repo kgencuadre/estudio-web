@@ -9,6 +9,7 @@ import { AboutPage } from './pages/AboutPage';
 import { BlogPage } from './pages/BlogPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SiteTheme } from './ui/SiteTheme';
+import { on } from './lib/modules';
 
 const SamplePage = lazy(() => import('./ui/SamplePage').then((module) => ({ default: module.SamplePage })));
 
@@ -25,11 +26,11 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
-        <Route path="/blog" element={<BlogPage />} />
-        <Route path="/blog/:slug" element={<BlogPage />} />
+        <Route path="/blog" element={on('blog') ? <BlogPage /> : <NotFoundPage />} />
+        <Route path="/blog/:slug" element={on('blog') ? <BlogPage /> : <NotFoundPage />} />
         <Route path="/chat" element={<ChatPage />} />
-        <Route path="/cliente" element={<ClientPortalPage />} />
-        <Route path="/cliente/galeria/:slug" element={<GalleryPage />} />
+        <Route path="/cliente" element={on('portal') ? <ClientPortalPage /> : <NotFoundPage />} />
+        <Route path="/cliente/galeria/:slug" element={on('galerias') ? <GalleryPage /> : <NotFoundPage />} />
         <Route path="/galeria/:slug" element={<LegacyGalleryRedirect />} />
         <Route path="/muestra" element={<Suspense fallback={null}><SamplePage /></Suspense>} />
         <Route path="/admin" element={<AdminPage />} />

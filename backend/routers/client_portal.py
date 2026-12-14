@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, 
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from backend.services import terms
+from backend.services import modules, terms
 from backend.services import business
 from backend.config import settings
 from backend.database import SessionLocal, get_db
@@ -173,10 +173,11 @@ def _galleries(db: Session, client_id: int) -> list[dict]:
 def overview(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     account = _account(authorization, db)
     site = db.get(SiteSettings, 1)
+    on = modules.enabled(db)
     return {
         "name": account.client.name,
         "currency": business.profile(db).currency,
         "payment": _payment(account.client),
-        "appointments": _appointments(db, account.client_id),
-        "galleries": _galleries(db, account.client_id),
+        "appointments": _appointments(db, account.client_id) if on["agenda"] else [],
+        "galleries": _galleries(db, account.client_id) if on["galerias"] else [],
     }

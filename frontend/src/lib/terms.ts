@@ -4,6 +4,8 @@
 export type Word = { singular: string; plural: string; gender: 'm' | 'f' };
 export type Words = Record<string, Word>;
 
+import { setModules } from './modules.ts';
+
 const CACHE_KEY = 'rubro-words';
 const WAIT_MS = 1500;
 const GENERIC: Words = {
@@ -49,7 +51,9 @@ function cached(): Words | null {
 async function fetchWords(): Promise<void> {
   const response = await fetch('/api/studio', { signal: AbortSignal.timeout(WAIT_MS * 4) });
   if (!response.ok) throw new Error(`/api/studio respondió ${response.status}`);
-  const words = (await response.json())?.content?.words as Words | undefined;
+  const content = (await response.json())?.content;
+  if (content?.modules) setModules(content.modules);
+  const words = content?.words as Words | undefined;
   if (!words) return;
   setWords(words);
   try {

@@ -1,3 +1,4 @@
+import { on } from '../lib/modules';
 import { Link } from 'react-router-dom';
 import { FOCUS_RING } from '../ui/styles';
 import { navLabels, type PublicNavLabels } from './siteNav';
@@ -29,8 +30,8 @@ export function SiteFooter({
         </div>
         <nav aria-label="Enlaces del pie de página" className="flex flex-wrap items-center gap-x-5">
           <Link className={LINK} to="/about">{labels.about}</Link>
-          <Link className={LINK} to="/blog">{labels.blog}</Link>
-          <Link className={LINK} to="/cliente">{labels.client}</Link>
+          {on('blog') && <Link className={LINK} to="/blog">{labels.blog}</Link>}
+          {on('portal') && <Link className={LINK} to="/cliente">{labels.client}</Link>}
           {phoneDigits && <a className={LINK} href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noreferrer">WhatsApp: {contactPhone}</a>}
           {contactEmail && <a className={LINK} href={`mailto:${contactEmail}`}>{contactEmail}</a>}
           {instagramUrl && <a className={LINK} href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>}

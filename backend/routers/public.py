@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
-from backend.services import business, catalog
+from backend.services import business, catalog, modules
 from backend.config import settings
 from backend.database import get_db
 from backend.models import BlogPost, Booking, Gallery, Package, Photo
@@ -67,7 +67,7 @@ def get_studio_info(db: Session = Depends(get_db)):
         .order_by(Package.price.asc())
         .all()
     )
-    featured = (
+    featured = [] if not modules.enabled(db)["galerias"] else (
         db.query(Photo)
         .filter(Photo.is_portfolio_featured.is_(True))
         .order_by(Photo.id.desc())

@@ -1,4 +1,5 @@
 import { t } from '../lib/terms';
+import { on } from '../lib/modules';
 import { useEffect, useState } from 'react';
 import { ApiError, apiFetch, clearAdminToken } from '../api';
 import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
@@ -118,15 +119,15 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
       const [st, cl, ga, bk, pk, cv, ac, ap, wf, ar, dc, ec, el, mc, ss] = await Promise.all([
         apiFetch<DashboardStats>('/api/admin/dashboard', {}, true),
         apiFetch<Client[]>('/api/admin/clients', {}, true),
-        apiFetch<Gallery[]>('/api/admin/galleries', {}, true),
+        on('galerias') ? apiFetch<Gallery[]>('/api/admin/galleries', {}, true) : [],
         apiFetch<Booking[]>('/api/admin/bookings', {}, true),
         apiFetch<Package[]>('/api/admin/packages', {}, true),
         apiFetch<Conversation[]>('/api/admin/conversations', {}, true),
         apiFetch<AIConfigData>('/api/admin/ai-config', {}, true),
-        apiFetch<Appointment[]>('/api/admin/appointments', {}, true),
+        on('agenda') ? apiFetch<Appointment[]>('/api/admin/appointments', {}, true) : [],
         apiFetch<AutomationWorkflow[]>('/api/admin/automations', {}, true),
         apiFetch<AutomationRun[]>('/api/admin/automations/runs', {}, true),
-        apiFetch<DriveConfigData>('/api/admin/drive-config', {}, true),
+        on('galerias') ? apiFetch<DriveConfigData>('/api/admin/drive-config', {}, true) : null,
         apiFetch<EmailConfigData>('/api/admin/email-config', {}, true),
         apiFetch<EmailLog[]>('/api/admin/emails/logs', {}, true),
         apiFetch<MessageContentSettingsData>('/api/admin/message-content-settings', {}, true),
@@ -145,7 +146,7 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
       setAppointments(ap);
       setWorkflows(wf);
       setAutomationRuns(ar);
-      setDriveCfg(dc);
+      if (dc) setDriveCfg(dc);
       setEmailCfg(ec);
       setEmailLogs(el);
       setMessageContent(mc);
@@ -178,11 +179,11 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   };
 
   const refreshGalleries = async () => {
-    setGalleries(await apiFetch<Gallery[]>('/api/admin/galleries', {}, true));
+    if (on('galerias')) setGalleries(await apiFetch<Gallery[]>('/api/admin/galleries', {}, true));
   };
 
   const refreshAppointments = async () => {
-    setAppointments(await apiFetch<Appointment[]>('/api/admin/appointments', {}, true));
+    if (on('agenda')) setAppointments(await apiFetch<Appointment[]>('/api/admin/appointments', {}, true));
   };
 
   const refreshPackages = async () => {
