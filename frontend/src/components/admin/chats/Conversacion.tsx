@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import type React from 'react';
-import { apiFetch } from '../../../api';
 import { compressChatImage } from '../../../utils/chatImage';
 import type { Conversation } from '../../../types';
 import { CabeceraChat } from './CabeceraChat';
+import { Composer } from './Composer';
 import type { ChatsTabProps } from './comun';
 import { Ficha } from './Ficha';
 import { Mensajes } from './Mensajes';
-import { Redactor } from './Redactor';
+import { PorEnviar } from './PorEnviar';
+import { useEnvios } from './useEnvios';
 
 type Props = ChatsTabProps & {
   activeConv: Conversation;
@@ -17,44 +17,17 @@ type Props = ChatsTabProps & {
 };
 
 export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }: Props) {
-  const [sending, setSending] = useState(false);
-  const [drafting, setDrafting] = useState(false);
-  const [imageBusy, setImageBusy] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
-  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const envios = useEnvios(activeConv.id, async ({ convId, text, file, clientId }) => {
+    // Las fotos se achican antes de subir.
+    const attachment = file?.type.startsWith('image/') ? await compressChatImage(file) : file;
+    await actions.onManualReply(convId, text, clientId, attachment);
+  });
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [activeConv.id, activeConv.messages.at(-1)?.id]);
-
-  const handleSend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text || sending) return;
-    setSending(true);
-    try {
-      await actions.onManualReply(activeConv.id, text);
-      setDraft('');
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const sendImage = async (file?: File) => {
-    if (!file || activeConv.channel !== 'web') return;
-    setImageBusy(true);
-    try {
-      const form = new FormData();
-      form.append('image', await compressChatImage(file));
-      await apiFetch(`/api/admin/conversations/${activeConv.id}/reply-image`, { method: 'POST', body: form }, true);
-    } catch (err) {
-      window.alert(err instanceof Error ? err.message : 'No se pudo enviar la imagen.');
-    } finally {
-      setImageBusy(false);
-      if (imageInputRef.current) imageInputRef.current.value = '';
-    }
-  };
+  }, [activeConv.id, activeConv.messages.at(-1)?.id, envios.pending.length]);
 
   return (
     <>
@@ -65,13 +38,10 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, ...actions }
           onToggleArchive={actions.onToggleArchive} onDeleteConversation={actions.onDeleteConversation}
           onBack={onBack} onOpenCard={() => setCardOpen(true)}
         />
-        <Mensajes activeConv={activeConv} messagesEndRef={messagesEndRef} />
-        <Redactor
-          activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft}
-          sending={sending} drafting={drafting} setDrafting={setDrafting} imageBusy={imageBusy}
-          imageInputRef={imageInputRef} sendImage={sendImage} handleSend={handleSend}
-        />
-        {imageBusy && <p className="bg-zinc-900 px-3 py-1 text-center text-xs text-zinc-400">Comprimiendo y enviando imagen…</p>}
+        <Mensajes activeConv={activeConv} messagesEndRef={messagesEndRef}>
+          <PorEnviar pending={envios.pending} onRetry={envios.retry} onDiscard={envios.discard} />
+        </Mensajes>
+        <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft} onSend={envios.send} />
       </div>
       {cardOpen && (
         <Ficha

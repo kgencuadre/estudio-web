@@ -318,6 +318,7 @@ class ClientOut(ClientBase):
 
 class AdminReplyRequest(BaseModel):
     message: str
+    client_id: str = Field(default="", max_length=64)
 
 
 class ConversationRenameRequest(BaseModel):

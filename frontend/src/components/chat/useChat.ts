@@ -3,7 +3,7 @@ import { ApiError, apiFetch } from '../../api';
 import { compressChatImage } from '../../utils/chatImage';
 import { forgetChatSession, getChatSession } from '../../utils/chatSession';
 
-export interface ChatMessage { id?: number; role: 'user' | 'assistant'; content: string; attachment_url?: string }
+export interface ChatMessage { id?: number; role: 'user' | 'assistant'; content: string; attachment_url?: string; attachment_type?: string; meta?: { name?: string } }
 /** Lo que la persona envió y el servidor todavía no confirmó. */
 export interface Pending { text?: string; file?: File; preview?: string; error?: string }
 

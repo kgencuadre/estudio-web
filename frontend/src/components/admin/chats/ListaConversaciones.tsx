@@ -154,7 +154,7 @@ export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFi
                     </div>
                   </div>
                   <p className="mt-0.5 truncate text-xs text-zinc-400">
-                    {lastMsg ? `${lastMsg.role === 'assistant' ? 'Tú: ' : ''}${lastMsg.content}` : 'Sin mensajes'}
+                    {lastMsg ? `${lastMsg.role === 'assistant' ? 'Tú: ' : ''}${lastMsg.content || (lastMsg.attachment_url ? '📎 Archivo' : '')}` : 'Sin mensajes'}
                   </p>
                   {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused) && (
                     <div className="mt-1 flex flex-wrap items-center gap-1">

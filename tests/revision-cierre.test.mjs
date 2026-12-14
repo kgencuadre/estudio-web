@@ -42,7 +42,7 @@ async function open(tab, width = 1280) {
 test('la respuesta va al chat que se estaba viendo aunque llegue otro mensaje', async () => {
   const page = await open('chats');
   const [first] = await api('/api/admin/conversations');
-  const box = page.getByPlaceholder('Escribe una respuesta manual en el chat...');
+  const box = page.getByRole('textbox', { name: 'Mensaje', exact: true });
   await box.fill('Para Ana');
   await webChat('Luis');
   await page.locator('[data-conversacion]').filter({ hasText: 'Luis' }).waitFor();
@@ -54,7 +54,7 @@ test('la respuesta va al chat que se estaba viendo aunque llegue otro mensaje', 
 
 test('el borrador no pasa a otra conversación', async () => {
   const page = await open('chats');
-  const box = page.getByPlaceholder('Escribe una respuesta manual en el chat...');
+  const box = page.getByRole('textbox', { name: 'Mensaje', exact: true });
   await box.fill('Solo para este chat');
   await page.locator('[data-conversacion]').nth(1).click();
   assert.equal(await box.inputValue(), '');

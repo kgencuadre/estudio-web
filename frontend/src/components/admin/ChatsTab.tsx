@@ -5,6 +5,7 @@ import type { ChatsTabProps } from './chats/comun';
 import { Conversacion } from './chats/Conversacion';
 import { ListaConversaciones } from './chats/ListaConversaciones';
 import { Simulador } from './chats/Simulador';
+import { useBorrador } from './chats/useBorrador';
 import { useFiltroChats } from './chats/useFiltroChats';
 import { useHilo } from './chats/useHilo';
 
@@ -14,14 +15,13 @@ export function ChatsTab(props: ChatsTabProps) {
   const filter = useFiltroChats(conversations);
   const [showSimulator, setShowSimulator] = useState(false);
   const [simChannel, setSimChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
-  // Un borrador por conversación: nunca se envía a otra.
-  const [drafts, setDrafts] = useState<Record<number, string>>({});
 
   const activeConv = useMemo(
     () => conversations.find((c) => c.id === selectedId) || filter.filteredConversations[0] || null,
     [conversations, selectedId, filter.filteredConversations],
   );
-  const draftId = activeConv?.id ?? 0;
+  // Un borrador por conversación: nunca se envía a otra.
+  const [draft, setDraft] = useBorrador(activeConv?.id ?? 0);
 
   useEffect(() => {
     if (activeConv) keepThread(activeConv.id);
@@ -49,8 +49,8 @@ export function ChatsTab(props: ChatsTabProps) {
             key={activeConv.id}
             {...props}
             activeConv={activeConv}
-            draft={drafts[draftId] ?? ''}
-            setDraft={(value) => setDrafts((current) => ({ ...current, [draftId]: value }))}
+            draft={draft}
+            setDraft={setDraft}
             onBack={closeThread}
           />
         </div>

@@ -1,13 +1,17 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { CheckCheck } from 'lucide-react';
 import type { Conversation } from '../../../types';
+import { Adjunto } from '../../chat/Adjunto';
 import { formatTime } from './comun';
 import { useAnteriores } from './useAnteriores';
 
-export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversation; messagesEndRef: RefObject<HTMLDivElement | null> }) {
+type Props = { activeConv: Conversation; messagesEndRef: RefObject<HTMLDivElement | null>; children?: ReactNode };
+
+export function Mensajes({ activeConv, messagesEndRef, children }: Props) {
   const { messages, hasMore, loading, error, loadMore } = useAnteriores(activeConv);
   return (
     <div
+      data-hilo
       className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
       style={{
         backgroundImage: 'radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0)',
@@ -37,8 +41,8 @@ export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversat
                   : 'rounded-tr-sm bg-amber-500/90 text-zinc-950'
               }`}
             >
-              {m.attachment_url && <a href={m.attachment_url} target="_blank" rel="noreferrer"><img src={m.attachment_url} alt="Imagen compartida" loading="lazy" className="mb-1 max-h-64 rounded-xl object-contain" /></a>}
-              <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+              {m.attachment_url && <Adjunto url={m.attachment_url} type={m.attachment_type} name={m.meta?.name} imageClass="mb-1 max-h-64 rounded-xl object-contain" />}
+              <p className="whitespace-pre-wrap break-words leading-relaxed">{m.content}</p>
               <div
                 className={`mt-1 flex items-center justify-end gap-1 text-xs ${
                   isUser
@@ -58,6 +62,7 @@ export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversat
           </div>
         );
       })}
+      {children}
       <div ref={messagesEndRef} />
     </div>
   );

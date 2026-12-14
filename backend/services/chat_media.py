@@ -11,6 +11,16 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_IMAGE_BYTES = 1_500_000
 MAX_IMAGE_SIDE = 1600
 
+# Tipo declarado → extensión y comienzo real del archivo: no basta con lo que diga el navegador.
+FILE_TYPES = {
+    "audio/webm": ("webm", lambda data: data.startswith(b"\x1aE\xdf\xa3")),
+    "audio/ogg": ("ogg", lambda data: data.startswith(b"OggS")),
+    "audio/mp4": ("m4a", lambda data: data[4:8] == b"ftyp"),
+    "audio/x-m4a": ("m4a", lambda data: data[4:8] == b"ftyp"),
+    "audio/mpeg": ("mp3", lambda data: data.startswith((b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"))),
+    "application/pdf": ("pdf", lambda data: data.startswith(b"%PDF-")),
+}
+
 
 async def save_chat_image(upload: UploadFile) -> str:
     raw = await upload.read(MAX_UPLOAD_BYTES + 1)
@@ -38,8 +48,28 @@ async def save_chat_image(upload: UploadFile) -> str:
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise HTTPException(status_code=415, detail="El archivo no es una imagen válida") from exc
 
+    return _store(output.getvalue(), "webp")
+
+
+def _store(data: bytes, extension: str) -> str:
     folder = Path(settings.UPLOAD_DIR) / "chat"
     folder.mkdir(parents=True, exist_ok=True)
-    filename = f"{uuid.uuid4().hex}.webp"
-    (folder / filename).write_bytes(output.getvalue())
+    filename = f"{uuid.uuid4().hex}.{extension}"
+    (folder / filename).write_bytes(data)
     return f"/uploads/chat/{filename}"
+
+
+async def save_chat_file(upload: UploadFile) -> tuple[str, str]:
+    """Guarda una foto, un audio o un PDF y devuelve (dirección, tipo)."""
+    mime = (upload.content_type or "").split(";")[0].strip().lower()
+    if mime.startswith("image/"):
+        return await save_chat_image(upload), "image/webp"
+    if mime not in FILE_TYPES:
+        raise HTTPException(status_code=415, detail="Solo se envían fotos, audios y PDF")
+    data = await upload.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="El archivo supera 10 MB")
+    extension, looks_right = FILE_TYPES[mime]
+    if not looks_right(data):
+        raise HTTPException(status_code=415, detail="El archivo no coincide con su tipo")
+    return _store(data, extension), mime

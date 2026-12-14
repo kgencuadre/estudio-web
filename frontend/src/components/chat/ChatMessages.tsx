@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Button } from '../../ui/Button';
+import { Adjunto } from './Adjunto';
 import type { ChatMessage, Pending } from './useChat';
 
 const BUBBLE = 'max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2.5 leading-relaxed';
@@ -20,7 +21,7 @@ export function ChatMessages({ messages, pending, loadingLabel, onRetry }: Props
       {messages.map((message, index) => (
         <div key={message.id ?? index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
           <div className={`${BUBBLE} ${message.role === 'user' ? MINE : THEIRS}`}>
-            {message.attachment_url && <a href={message.attachment_url} target="_blank" rel="noreferrer"><img src={message.attachment_url} alt="Imagen compartida" loading="lazy" className={PHOTO} /></a>}
+            {message.attachment_url && <Adjunto url={message.attachment_url} type={message.attachment_type} name={message.meta?.name} imageClass={PHOTO} />}
             {message.content}
           </div>
         </div>

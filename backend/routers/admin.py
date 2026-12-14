@@ -132,7 +132,8 @@ from backend.services.instagram import send_instagram_text
 from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
 from backend.services import terms
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
-from backend.services.chat_media import save_chat_image
+from backend.services.chat_media import save_chat_file
+from backend.services.inbox import add_message, already_sent, own_send_id, reaches_meta
 from backend.services.upload_safety import check_upload
 from backend.services.whatsapp import send_whatsapp_text
 from backend.services.site_content import photo_url, site_content_out
@@ -1302,44 +1303,55 @@ async def reply_conversation_manually(
     text = payload.message.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Mensaje vacío")
+    external_id = own_send_id(conv.id, payload.client_id)
+    if already_sent(db, external_id):
+        return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
     sent_wa = False
     sent_ig = False
-    if conv.channel == "whatsapp" and conv.phone and not conv.session_key.startswith("wa:sim:"):
-        res = await send_whatsapp_text(conv.phone, text)
-        sent_wa = bool(res.get("sent"))
-        if not sent_wa:
-            raise HTTPException(status_code=502, detail=res.get("reason") or f"WhatsApp rechazó el mensaje ({res.get('status_code', 'sin respuesta')})")
-    elif conv.channel == "instagram" and conv.session_key.startswith("ig:"):
-        ig_id = conv.session_key.removeprefix("ig:")
-        # Local simulator chats have no Instagram-scoped recipient ID.
-        if ig_id.isdecimal():
-            res = await send_instagram_text(ig_id, text)
+    if reaches_meta(conv.channel, conv.session_key, conv.phone):
+        if conv.channel == "whatsapp":
+            res = await send_whatsapp_text(conv.phone, text)
+            sent_wa = bool(res.get("sent"))
+        else:
+            res = await send_instagram_text(conv.session_key.removeprefix("ig:"), text)
             sent_ig = bool(res.get("sent"))
-            if not sent_ig:
-                raise HTTPException(status_code=502, detail=res.get("reason") or f"Instagram rechazó el mensaje ({res.get('status_code', 'sin respuesta')})")
-    db.add(Message(conversation_id=conv.id, role="assistant", content=text, author=request.state.author))
+        if not (sent_wa or sent_ig):
+            app = "WhatsApp" if conv.channel == "whatsapp" else "Instagram"
+            raise HTTPException(status_code=502, detail=res.get("reason") or f"{app} rechazó el mensaje ({res.get('status_code', 'sin respuesta')})")
+    add_message(db, conv.id, role="assistant", content=text, author=request.state.author, external_id=external_id)
+    conv.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True, "sent_whatsapp": sent_wa, "sent_instagram": sent_ig}
 
 
-@router.post("/conversations/{conv_id}/reply-image")
-async def reply_conversation_image(
+@router.post("/conversations/{conv_id}/reply-file")
+async def reply_conversation_file(
     conv_id: int,
     request: Request,
-    image: UploadFile = File(...),
+    file: UploadFile = File(...),
+    caption: str = Form(default="", max_length=4000),
+    client_id: str = Form(default="", max_length=64),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
     conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversación no encontrada")
-    if conv.channel != "web":
-        raise HTTPException(status_code=400, detail="El envío de imágenes está disponible en el chat web")
-    image_url = await save_chat_image(image)
-    db.add(Message(conversation_id=conv.id, role="assistant", content="", attachment_url=image_url, attachment_type="image/webp", author=request.state.author))
+    if reaches_meta(conv.channel, conv.session_key, conv.phone):
+        raise HTTPException(status_code=501, detail="Los archivos por WhatsApp e Instagram todavía no están conectados")
+    external_id = own_send_id(conv.id, client_id)
+    sent = already_sent(db, external_id)
+    if sent:
+        return {"ok": True, "attachment_url": sent.attachment_url}
+    url, mime = await save_chat_file(file)
+    add_message(
+        db, conv.id, role="assistant", content=caption.strip(), author=request.state.author,
+        attachment_url=url, attachment_type=mime, external_id=external_id,
+        meta={"name": (file.filename or "")[:120]},
+    )
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
-    return {"ok": True, "attachment_url": image_url}
+    return {"ok": True, "attachment_url": url}
 
 
 @router.post("/conversations/{conv_id}/draft-reply")

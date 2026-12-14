@@ -28,3 +28,19 @@ def add_message(db: Session, conversation_id: int, *, role: str, content: str, *
     db.add(message)
     db.flush()
     return message
+
+
+def own_send_id(conversation_id: int, client_id: str) -> str:
+    """Identificador de un envío del panel, para que reintentarlo no lo duplique."""
+    return f"app:{conversation_id}:{client_id}" if client_id else ""
+
+
+def already_sent(db: Session, external_id: str) -> Message | None:
+    return db.query(Message).filter(Message.external_id == external_id).first() if external_id else None
+
+
+def reaches_meta(channel: str, session_key: str, phone: str) -> bool:
+    """Chats que salen de verdad por WhatsApp o Instagram (no los del simulador ni la web)."""
+    if channel == "whatsapp":
+        return bool(phone) and not session_key.startswith("wa:sim:")
+    return channel == "instagram" and session_key.startswith("ig:") and session_key.removeprefix("ig:").isdecimal()
