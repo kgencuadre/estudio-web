@@ -112,6 +112,16 @@ class Order(Base):
     client: Mapped["Client"] = relationship("Client", back_populates="orders")
 
 
+class QuickReply(Base):
+    """Texto guardado que se inserta en un chat escribiendo «/atajo»."""
+    __tablename__ = "quick_replies"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    shortcut: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    photo_url: Mapped[str] = mapped_column(String, default="")
+
+
 class Gallery(Base):
     __tablename__ = "galleries"
 

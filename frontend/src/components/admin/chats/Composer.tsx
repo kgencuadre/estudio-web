@@ -5,6 +5,8 @@ import type { Conversation } from '../../../types';
 import type { ChatsTabProps } from './comun';
 import { Emojis } from './Emojis';
 import { useGrabadora } from './useGrabadora';
+import { matches, Rapidas } from './quick/Rapidas';
+import { photoFile, type Rapida, useRapidas } from './quick/useRapidas';
 
 type Props = Pick<ChatsTabProps, 'onDraftReply'> & {
   activeConv: Conversation;
@@ -27,6 +29,11 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const mic = useGrabadora();
+  const [editing, setEditing] = useState(false);
+  const [photoError, setPhotoError] = useState('');
+  // Un «/» solo, sin espacios, es un atajo; el editor se queda abierto aunque cambie la caja.
+  const shortcut = /^\/\S*$/.test(draft) && !file;
+  const quick = useRapidas(activeConv.id, shortcut);
   const sendColor = `${ROUND} text-zinc-950 ${SEND_COLOR[activeConv.channel]}`;
 
   // La caja crece con lo escrito hasta unas cinco líneas.
@@ -41,6 +48,18 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
     if (quote) textRef.current?.focus();
   }, [quote]);
 
+  const pick = async (reply: Rapida) => {
+    setPhotoError('');
+    setDraft(reply.filled);
+    textRef.current?.focus();
+    if (!reply.photo_url) return;
+    try {
+      setFile(await photoFile(reply));
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'No se pudo traer la foto.');
+    }
+  };
+
   const submit = () => {
     if (!draft.trim() && !file) return;
     onSend(draft.trim(), file ?? undefined);
@@ -50,6 +69,12 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
+    const first = shortcut ? matches(quick.replies, draft)[0] : undefined;
+    if (first && (event.key === 'Tab' || event.key === 'Enter') && !event.shiftKey) {
+      event.preventDefault();
+      void pick(first);
+      return;
+    }
     // En el celular Enter baja de línea, como en WhatsApp.
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || !window.matchMedia('(pointer: fine)').matches) return;
     event.preventDefault();
@@ -86,6 +111,8 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
   return (
     <div data-redactor className="shrink-0 border-t border-zinc-800 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)]">
       {emojisOpen && <Emojis onPick={insert} />}
+      {(shortcut || editing) && <Rapidas {...quick} typed={draft} onPick={(reply) => void pick(reply)} onEditing={setEditing} />}
+      {photoError && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{photoError}</p>}
       {mic.error && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{mic.error}</p>}
       {quote && (
         <div className="flex items-center gap-2 px-3 pt-2 text-xs text-zinc-200">
