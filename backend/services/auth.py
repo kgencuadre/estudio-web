@@ -2,14 +2,40 @@ import hashlib
 import hmac
 import time
 
-from fastapi import Header, HTTPException, status
+from fastapi import Depends, Header, HTTPException, Request, status
+from sqlalchemy.orm import Session
 
 from backend.config import settings
+from backend.database import get_db
+from backend.models import StaffUser
+from backend.services.password import hash_password
 
 
 SESSION_SECONDS = 7 * 24 * 60 * 60
 OAUTH_STATE_SECONDS = 10 * 60
 PHOTO_LINK_WINDOW = 24 * 60 * 60
+
+OWNER = "Dueño"
+# Lo único que abre un usuario de atención: lo que no esté aquí queda cerrado (ajustes, cobros, fichas).
+STAFF_ROUTES = frozenset(
+    (method, f"/api/admin{path}")
+    for methods, path in (
+        ("GET", "/conversations"),
+        ("POST", "/conversations/{conv_id}/reply"),
+        ("POST", "/conversations/{conv_id}/reply-image"),
+        ("POST", "/conversations/{conv_id}/draft-reply"),
+        ("PATCH", "/conversations/{conv_id}/toggle-ai"),
+        ("PATCH", "/conversations/{conv_id}/rename"),
+        ("PATCH", "/conversations/{conv_id}/archive"),
+        ("PATCH", "/conversations/{conv_id}/star"),
+        ("PATCH", "/conversations/{conv_id}/labels"),
+        ("GET POST", "/appointments"),
+        ("PATCH DELETE", "/appointments/{appt_id}"),
+        ("GET", "/push/config"),
+        ("POST DELETE", "/push/subscriptions"),
+    )
+    for method in methods.split()
+)
 
 
 def _sign_session(expires: int) -> str:
@@ -29,19 +55,66 @@ def _is_valid_session(token: str) -> bool:
     return hmac.compare_digest(signature.encode("utf-8"), _sign_session(int(expires)).encode("utf-8"))
 
 
-def verify_admin_token(authorization: str | None = Header(default=None)) -> str:
+def _sign_staff(user: StaffUser, expires: int) -> str:
+    # La firma depende de la clave guardada: al quitar al usuario, su sesión deja de servir.
+    msg = f"staff:{user.id}:{user.password_hash}:{expires}".encode("utf-8")
+    return hmac.new(settings.ADMIN_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+def make_staff_token(user: StaffUser) -> str:
+    expires = int(time.time()) + SESSION_SECONDS
+    return f"{expires}.{user.id}.{_sign_staff(user, expires)}"
+
+
+def _staff_of(token: str, db: Session) -> StaffUser | None:
+    parts = token.split(".")
+    if len(parts) != 3 or not all(part.isascii() and part.isdigit() for part in parts[:2]):
+        return None
+    expires, user_id = int(parts[0]), int(parts[1])
+    user = db.get(StaffUser, user_id) if expires >= time.time() else None
+    if user is None or not hmac.compare_digest(parts[2].encode("utf-8"), _sign_staff(user, expires).encode("utf-8")):
+        return None
+    return user
+
+
+def find_staff(db: Session, name: str, password: str) -> StaffUser | None:
+    wanted = " ".join(name.split()).casefold()
+    user = next((u for u in db.query(StaffUser) if u.name.casefold() == wanted), None)
+    if user is None:
+        return None
+    salt = user.password_hash.partition("$")[0]
+    ok = hmac.compare_digest(hash_password(password, salt).encode(), user.password_hash.encode())
+    return user if ok else None
+
+
+def verify_admin_token(
+    request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)
+) -> str:
+    """Exige una sesión del panel. Deja en request.state.author quién es."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Se requiere iniciar sesión como administrador",
         )
     token = authorization.removeprefix("Bearer ").strip()
-    if not settings.admin_password_is_safe or not _is_valid_session(token):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido o expirado",
-        )
-    return token
+    if settings.admin_password_is_safe:
+        if _is_valid_session(token):
+            request.state.author = OWNER
+            return token
+        staff = _staff_of(token, db)
+        if staff is not None:
+            route = getattr(request.scope.get("route"), "path", "")
+            if (request.method, route) not in STAFF_ROUTES:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Tu usuario es de atención: esto solo lo puede ver el dueño.",
+                )
+            request.state.author = staff.name
+            return token
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Token inválido o expirado",
+    )
 
 
 def make_gallery_token(slug: str, pin: str) -> str:

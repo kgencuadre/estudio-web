@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, ExternalLink, FlaskConical, MessageCircle } from 'lucide-react';
-import { apiFetch } from '../../api';
+import { apiFetch, esAtencion } from '../../api';
 import { compressChatImage } from '../../utils/chatImage';
 import { CabeceraChat } from './chats/CabeceraChat';
 import { type ChannelFilter, type ChatsTabProps, PRESET_LABELS, getDisplayName } from './chats/comun';
@@ -192,7 +192,7 @@ export function ChatsTab({
           <button type="button" disabled={pushBusy} onClick={() => pushEnabled ? void disablePush() : void enablePush()} title="Avisarme de mensajes nuevos" className={`inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold ${pushEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'}`}>
             <Bell className="h-3 w-3" /> {pushBusy ? '...' : pushEnabled ? 'Avisos activos' : 'Activar avisos'}
           </button>
-          <button
+          {!esAtencion() && <button
             type="button"
             onClick={() => setShowSimulator((v) => !v)}
             className={`inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition ${
@@ -202,7 +202,7 @@ export function ChatsTab({
             }`}
           >
             <FlaskConical className="h-3 w-3" /> Simulador
-          </button>
+          </button>}
           </div>
         </div>
 

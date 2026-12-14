@@ -3,6 +3,7 @@ import { ArrowLeft, Camera, LogOut, X } from 'lucide-react';
 import type { DriveConfigData } from '../components/admin/GalleriesTab';
 import type { DashboardStats, Tab } from './comun';
 import { grupos } from './menu';
+import { esAtencion } from '../api';
 
 interface SidebarProps {
   studioName: string;
@@ -91,7 +92,7 @@ export function Sidebar({ studioName, stats, citas, driveCfg, tab, setTab, setMo
       </div>
 
       <div className="space-y-3 border-t border-zinc-800/80 pt-4">
-        <div className="space-y-1.5 rounded-xl bg-zinc-950/80 p-3 text-xs">
+        {!esAtencion() && <div className="space-y-1.5 rounded-xl bg-zinc-950/80 p-3 text-xs">
           <div className="flex items-center justify-between">
             <span className="text-zinc-400">Gemini IA</span>
             <span className={stats?.gemini_configured ? 'font-medium text-emerald-400' : 'text-amber-400'}>
@@ -116,7 +117,7 @@ export function Sidebar({ studioName, stats, citas, driveCfg, tab, setTab, setMo
               {stats?.instagram_configured ? '● Conectado' : '● Simulador'}
             </span>
           </div>
-        </div>
+        </div>}
 
         <div className="flex items-center gap-2">
           <Link

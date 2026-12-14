@@ -268,6 +268,7 @@ class MessageOut(BaseModel):
     id: int
     role: str
     content: str
+    author: str = ""
     created_at: datetime
     attachment_url: str = ""
     attachment_type: str = ""
@@ -376,6 +377,7 @@ class WhatsAppSimRequest(BaseModel):
 
 class AdminLoginRequest(BaseModel):
     password: str
+    name: str = ""  # vacío: entra el dueño
 
 
 class PasswordChangeRequest(BaseModel):

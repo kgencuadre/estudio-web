@@ -8,6 +8,7 @@ import { HorarioAtencion } from './agenda/HorarioAtencion';
 import { SincronizarCalendarios } from './agenda/SincronizarCalendarios';
 import { TarjetaCita } from './agenda/TarjetaCita';
 import { t } from '../../lib/terms';
+import { esAtencion } from '../../api';
 
 export function AgendaTab({
   appointments,
@@ -247,8 +248,10 @@ export function AgendaTab({
         />
       )}
 
-      <HorarioAtencion />
-      <SincronizarCalendarios onImportComplete={onImportComplete} />
+      {!esAtencion() && <>
+        <HorarioAtencion />
+        <SincronizarCalendarios onImportComplete={onImportComplete} />
+      </>}
     </div>
   );
 }

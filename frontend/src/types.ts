@@ -47,6 +47,7 @@ export interface ChatMessage {
   id: number;
   role: 'user' | 'assistant';
   content: string;
+  author?: string;
   created_at: string;
   attachment_url?: string;
   attachment_type?: string;

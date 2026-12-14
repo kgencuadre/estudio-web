@@ -2,7 +2,6 @@
 import hashlib
 import hmac
 import logging
-import secrets
 import time
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
@@ -15,6 +14,7 @@ from backend.config import settings
 from backend.database import SessionLocal, get_db
 from backend.models import Appointment, Client, ClientPortalAccount, Gallery, SiteSettings
 from backend.routers.public import _photo_to_out
+from backend.services.password import hash_password as _hash
 from backend.services.galleries import is_gallery_expired
 from backend.services.mailer import get_or_create_email_config, send_email_smtp
 from backend.services.rate_limit import check_rate_limit
@@ -41,12 +41,6 @@ class RecoverIn(BaseModel):
 class ResetIn(BaseModel):
     token: str = Field(max_length=200)
     password: str = Field(min_length=8, max_length=128)
-
-
-def _hash(password: str, salt: str | None = None) -> str:
-    salt = salt or secrets.token_hex(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 310_000).hex()
-    return f"{salt}${digest}"
 
 
 def _sign(purpose: str, account: ClientPortalAccount, expires: int) -> str:

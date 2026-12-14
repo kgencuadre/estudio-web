@@ -4,10 +4,12 @@ import {
 } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
 import { t } from '../lib/terms';
+import { esAtencion } from '../api';
 import { on, type Module } from '../lib/modules';
 
 const MODULE_OF: Partial<Record<Tab, Module>> = { agenda: 'agenda', galleries: 'galerias', pedidos: 'pedidos' };
-export const tabOn = (tab: Tab) => !MODULE_OF[tab] || on(MODULE_OF[tab]);
+const STAFF_TABS: readonly Tab[] = ['chats', 'agenda'];
+export const tabOn = (tab: Tab) => (!esAtencion() || STAFF_TABS.includes(tab)) && (!MODULE_OF[tab] || on(MODULE_OF[tab]));
 
 export function grupos(stats: DashboardStats | null, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
@@ -47,7 +49,7 @@ export function grupos(stats: DashboardStats | null, citas: number) {
     },
   ];
 
-  return navGroups.map((group) => ({ ...group, items: group.items.filter((item) => tabOn(item.id)) }));
+  return navGroups.map((group) => ({ ...group, items: group.items.filter((item) => tabOn(item.id)) })).filter((group) => group.items.length);
 }
 
 export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {

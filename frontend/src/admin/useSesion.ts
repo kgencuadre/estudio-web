@@ -4,6 +4,7 @@ import { apiFetch, clearAdminToken, getAdminToken, setAdminToken } from '../api'
 export function useSesion(standaloneChat: boolean, showToast: (type: 'error' | 'success', message: string) => void) {
   const [token, setToken] = useState<string | null>(() => getAdminToken());
   const [password, setPassword] = useState('');
+  const [usuario, setUsuario] = useState('');
   const [loginError, setLoginError] = useState('');
   const [passkeyConfig, setPasskeyConfig] = useState<{registered:boolean;require_on_app_open:boolean}>({registered:false,require_on_app_open:false});
   const [passkeyConfigLoaded, setPasskeyConfigLoaded] = useState(false);
@@ -63,11 +64,11 @@ export function useSesion(standaloneChat: boolean, showToast: (type: 'error' | '
     e.preventDefault();
     setLoginError('');
     try {
-      const res = await apiFetch<{ token: string }>('/api/admin/login', {
+      const res = await apiFetch<{ token: string; role?: string }>('/api/admin/login', {
         method: 'POST',
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, name: usuario }),
       });
-      setAdminToken(res.token);
+      setAdminToken(res.token, res.role === 'atencion');
       setToken(res.token);
       setPassword('');
     } catch (err) {
@@ -81,7 +82,7 @@ export function useSesion(standaloneChat: boolean, showToast: (type: 'error' | '
   };
 
   return {
-    token, setToken, password, setPassword, loginError, passkeyConfig, passkeyConfigLoaded,
+    token, setToken, password, setPassword, usuario, setUsuario, loginError, passkeyConfig, passkeyConfigLoaded,
     appPasskeyUnlocked, passkeyBusy, configureFaceId, loginWithPasskey, handleLogin, handleLogout,
   };
 }

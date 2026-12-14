@@ -3,6 +3,7 @@ import type React from 'react';
 import { Archive, ArchiveRestore, ArrowLeft, Bot, Check, Pause, Pencil, Phone, Star, Tag, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { PRESET_LABELS, type ChatsTabProps, getDisplayName, getInitials, getLabelStyle } from './comun';
+import { esAtencion } from '../../../api';
 
 type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchive' | 'onDeleteConversation'> & {
   activeConv: Conversation;
@@ -147,7 +148,7 @@ export function CabeceraChat({
             <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
               <UserCheck className="h-3 w-3" /> En BD
             </span>
-          ) : (
+          ) : !esAtencion() && (
             <button
               type="button"
               onClick={handleSaveToDb}
@@ -181,7 +182,7 @@ export function CabeceraChat({
             {activeConv.is_archived ? 'Restaurar' : 'Archivar'}
           </button>
 
-          <button
+          {!esAtencion() && <button
             type="button"
             onClick={() => {
               if (confirm(`¿Eliminar permanentemente el chat con "${getDisplayName(activeConv)}"?`)) {
@@ -193,7 +194,7 @@ export function CabeceraChat({
             title="Eliminar chat permanentemente"
           >
             <Trash2 className="h-3 w-3" />
-          </button>
+          </button>}
         </div>
       </div>
 

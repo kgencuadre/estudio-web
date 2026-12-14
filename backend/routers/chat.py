@@ -57,4 +57,8 @@ def get_web_chat_history(session_id: str, request: Request, db: Session = Depend
     check_rate_limit(request, "web_chat_history", max_requests=120, window_seconds=60)
     session_key = session_key_for(session_id)
     conv = db.query(Conversation).filter(Conversation.session_key == session_key).first()
-    return conv
+    if conv is None:
+        return None
+    # Los nombres del equipo no salen al chat público.
+    history = ConversationOut.model_validate(conv, from_attributes=True)
+    return history.model_copy(update={"messages": [m.model_copy(update={"author": ""}) for m in history.messages]})

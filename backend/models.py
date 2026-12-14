@@ -189,6 +189,7 @@ class Message(Base):
     external_id: Mapped[str] = mapped_column(String, default="", index=True)
     attachment_url: Mapped[str] = mapped_column(String, default="")
     attachment_type: Mapped[str] = mapped_column(String, default="")
+    author: Mapped[str] = mapped_column(String, default="")  # quién del equipo respondió; vacío = cliente o asistente
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
@@ -503,3 +504,13 @@ class AIUsageLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, default=utcnow)
 
 
+
+
+class StaffUser(Base):
+    """Persona del equipo con acceso de atención. El dueño no está aquí: entra con ADMIN_PASSWORD."""
+    __tablename__ = "staff_users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

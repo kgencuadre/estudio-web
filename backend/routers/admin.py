@@ -100,7 +100,9 @@ from backend.validators import BookingStatus, CountryCode, Currency, Slug, HexCo
 from backend.services.agent import AI_SECTIONS, generate_draft_reply, get_or_create_ai_config, list_conversation_files, process_chat_message
 from backend.services.ai_inspector import get_cached_status_with_live_usage, inspect_all_providers
 from backend.services.agenda import find_appointment_conflict
-from backend.services.auth import make_admin_token, make_oauth_state, verify_admin_token, verify_oauth_state
+from backend.services.auth import (
+    find_staff, make_admin_token, make_oauth_state, make_staff_token, verify_admin_token, verify_oauth_state,
+)
 from backend.services.password import PasswordError, change_password
 from backend.services.rate_limit import check_rate_limit
 from backend.routers.client_portal import _hash as _hash_portal_password
@@ -436,13 +438,18 @@ def _client_to_out(c: Client) -> ClientOut:
 
 
 @router.post("/login")
-def admin_login(payload: AdminLoginRequest, request: Request):
+def admin_login(payload: AdminLoginRequest, request: Request, db: Session = Depends(get_db)):
     check_rate_limit(request, "login", max_requests=5, window_seconds=300)
     if not settings.admin_password_is_safe:
         raise HTTPException(
             status_code=503,
             detail="Panel bloqueado: define una ADMIN_PASSWORD propia en .env y reinicia el servidor.",
         )
+    if payload.name.strip():
+        user = find_staff(db, payload.name, payload.password)
+        if user is None:
+            raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
+        return {"token": make_staff_token(user), "studio_name": business.profile().name, "role": "atencion"}
     if not hmac.compare_digest(payload.password.encode("utf-8"), settings.ADMIN_PASSWORD.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Contraseña incorrecta")
     return {"token": make_admin_token(), "studio_name": business.profile().name}
@@ -1295,6 +1302,7 @@ def toggle_conversation_ai(conv_id: int, db: Session = Depends(get_db), _: str =
 async def reply_conversation_manually(
     conv_id: int,
     payload: AdminReplyRequest,
+    request: Request,
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
@@ -1319,7 +1327,7 @@ async def reply_conversation_manually(
             sent_ig = bool(res.get("sent"))
             if not sent_ig:
                 raise HTTPException(status_code=502, detail=res.get("reason") or f"Instagram rechazó el mensaje ({res.get('status_code', 'sin respuesta')})")
-    db.add(Message(conversation_id=conv.id, role="assistant", content=text))
+    db.add(Message(conversation_id=conv.id, role="assistant", content=text, author=request.state.author))
     db.commit()
     return {"ok": True, "sent_whatsapp": sent_wa, "sent_instagram": sent_ig}
 
@@ -1327,6 +1335,7 @@ async def reply_conversation_manually(
 @router.post("/conversations/{conv_id}/reply-image")
 async def reply_conversation_image(
     conv_id: int,
+    request: Request,
     image: UploadFile = File(...),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
@@ -1337,7 +1346,7 @@ async def reply_conversation_image(
     if conv.channel != "web":
         raise HTTPException(status_code=400, detail="El envío de imágenes está disponible en el chat web")
     image_url = await save_chat_image(image)
-    db.add(Message(conversation_id=conv.id, role="assistant", content="", attachment_url=image_url, attachment_type="image/webp"))
+    db.add(Message(conversation_id=conv.id, role="assistant", content="", attachment_url=image_url, attachment_type="image/webp", author=request.state.author))
     conv.updated_at = datetime.now(timezone.utc)
     db.commit()
     return {"ok": True, "attachment_url": image_url}

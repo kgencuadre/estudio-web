@@ -40,6 +40,7 @@ export function Mensajes({ activeConv, messagesEndRef }: { activeConv: Conversat
                     : 'text-zinc-900/75'
                 }`}
               >
+                {!isUser && m.author && <span className="font-semibold">{m.author} ·</span>}
                 <span>{formatTime(m.created_at)}</span>
                 {!isUser && <CheckCheck className="h-3 w-3" />}
               </div>

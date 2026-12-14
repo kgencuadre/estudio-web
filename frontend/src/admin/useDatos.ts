@@ -1,7 +1,7 @@
 import { t } from '../lib/terms';
 import { on } from '../lib/modules';
 import { useEffect, useState } from 'react';
-import { ApiError, apiFetch, clearAdminToken } from '../api';
+import { ApiError, apiFetch, clearAdminToken, esAtencion } from '../api';
 import type { AIConfigData, ProviderStatusInfo } from '../components/admin/AiTrainingTab';
 import type { DriveConfigData } from '../components/admin/GalleriesTab';
 import { DEFAULT_SITE_CONTENT, type SiteContentData } from '../components/admin/WebsiteContentTab';
@@ -114,8 +114,25 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   });
   const [providerStatus, setProviderStatus] = useState<Record<string, ProviderStatusInfo>>({});
 
+  // Atención solo pide lo que puede ver: cualquier otra lectura devolvería 403.
+  const loadStaff = async () => {
+    const [cv, ap, pk, studio] = await Promise.all([
+      apiFetch<Conversation[]>('/api/admin/conversations', {}, true),
+      on('agenda') ? apiFetch<Appointment[]>('/api/admin/appointments', {}, true) : [],
+      apiFetch<Package[]>('/api/packages'),
+      apiFetch<{ studio_name: string }>('/api/studio'),
+    ]);
+    setStats(null);
+    setClients([]);
+    setConversations(cv);
+    setAppointments(ap);
+    setPackages(pk);
+    setSiteSettings((prev) => ({ ...prev, studio_name: studio.studio_name }));
+  };
+
   const loadAll = async () => {
     try {
+      if (esAtencion()) return await loadStaff();
       const [st, cl, ga, bk, pk, cv, ac, ap, wf, ar, dc, ec, el, mc, ss] = await Promise.all([
         apiFetch<DashboardStats>('/api/admin/dashboard', {}, true),
         apiFetch<Client[]>('/api/admin/clients', {}, true),
@@ -167,10 +184,12 @@ export function useDatos({ token, setToken, tab, standaloneChat, showToast }: Op
   };
 
   const refreshDashboard = async () => {
+    if (esAtencion()) return;
     setStats(await apiFetch<DashboardStats>('/api/admin/dashboard', {}, true));
   };
 
   const refreshClients = async () => {
+    if (esAtencion()) return;
     const cl = await apiFetch<Client[]>('/api/admin/clients', {}, true);
     setClients(cl);
     if (selectedClient) {

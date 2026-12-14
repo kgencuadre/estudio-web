@@ -1,6 +1,8 @@
 """Cambio de la contraseña del panel: se guarda en .env y vale sin reiniciar."""
+import hashlib
 import os
 import re
+import secrets
 import tempfile
 
 from backend.config import ENV_FILE, settings
@@ -39,3 +41,9 @@ def _write_env(new: str) -> None:
     with os.fdopen(handle, "w", encoding="utf-8") as out:
         out.write("\n".join(lines) + "\n")
     os.replace(temporary, ENV_FILE)
+
+
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 310_000).hex()
+    return f"{salt}${digest}"

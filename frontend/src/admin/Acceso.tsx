@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import { Camera } from 'lucide-react';
 import type { Sesion } from './useSesion';
 import { t } from '../lib/terms';
+import { esAtencion } from '../api';
 
 /** Pantallas previas al panel: preparación, contraseña y desbloqueo. Devuelve null si ya se puede entrar. */
 export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
   const {
-    token, password, setPassword, loginError, passkeyConfig, passkeyConfigLoaded, appPasskeyUnlocked,
+    token, password, setPassword, usuario, setUsuario, loginError, passkeyConfig, passkeyConfigLoaded, appPasskeyUnlocked,
     passkeyBusy, loginWithPasskey, handleLogin,
   } = sesion;
 
@@ -28,8 +29,17 @@ export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
           <div className="mb-6 text-center">
             <Camera className="mx-auto mb-3 h-8 w-8 text-amber-400" />
             <h1 className="text-xl font-bold text-white">{t('Panel {del|de la negocio}')}</h1>
-            <p className="mt-1 text-xs text-zinc-400">Ingresa tu contraseña de administrador.</p>
+            <p className="mt-1 text-xs text-zinc-400">El dueño entra solo con la contraseña; el equipo, con su usuario.</p>
           </div>
+          <input
+            type="text"
+            autoComplete="username"
+            aria-label="Usuario del equipo"
+            value={usuario}
+            onChange={(e) => setUsuario(e.target.value)}
+            placeholder="Usuario (solo equipo)"
+            className="mb-3 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+          />
           <input
             type="password"
             autoComplete="current-password"
@@ -57,7 +67,7 @@ export function pantallaAcceso(standaloneChat: boolean, sesion: Sesion) {
     );
   }
 
-  if (standaloneChat && passkeyConfigLoaded && passkeyConfig.registered && passkeyConfig.require_on_app_open && !appPasskeyUnlocked) {
+  if (standaloneChat && !esAtencion() && passkeyConfigLoaded && passkeyConfig.registered && passkeyConfig.require_on_app_open && !appPasskeyUnlocked) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-5 text-zinc-100">
         <section className="w-full max-w-sm rounded-3xl border border-zinc-800 bg-zinc-900 p-8 text-center shadow-2xl">

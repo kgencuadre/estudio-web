@@ -2,6 +2,7 @@ import { on } from '../lib/modules';
 import { t } from '../lib/terms';
 import type { DashboardStats, Tab } from './comun';
 import { activeMeta } from './menu';
+import { esAtencion } from '../api';
 import type { Sesion } from './useSesion';
 
 interface HeaderProps {
@@ -23,8 +24,8 @@ export function Header({ standaloneChat, tab, stats, sesion }: HeaderProps) {
                   <p className="hidden truncate text-xs text-zinc-400 sm:block">Agrega esta bandeja a inicio desde el menú del navegador.</p>
                 </div>
                 <a href="/admin?tab=chats" className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800">Panel completo</a>
-                {token && !(passkeyConfig.registered && passkeyConfig.require_on_app_open) && <button type="button" onClick={configureFaceId} disabled={passkeyBusy} className="min-h-11 shrink-0 rounded-lg border border-amber-500/50 bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 disabled:opacity-60">{passkeyBusy ? 'Configurando…' : passkeyConfig.registered ? 'Activar Face ID' : 'Configurar Face ID'}</button>}
-                {token && passkeyConfig.registered && passkeyConfig.require_on_app_open && <span className="shrink-0 text-xs text-emerald-300">Face ID activo</span>}
+                {token && !esAtencion() && !(passkeyConfig.registered && passkeyConfig.require_on_app_open) && <button type="button" onClick={configureFaceId} disabled={passkeyBusy} className="min-h-11 shrink-0 rounded-lg border border-amber-500/50 bg-amber-400 px-2.5 py-1.5 text-xs font-semibold text-zinc-950 disabled:opacity-60">{passkeyBusy ? 'Configurando…' : passkeyConfig.registered ? 'Activar Face ID' : 'Configurar Face ID'}</button>}
+                {token && !esAtencion() && passkeyConfig.registered && passkeyConfig.require_on_app_open && <span className="shrink-0 text-xs text-emerald-300">Face ID activo</span>}
               </div>
             ) : <div className="flex items-center gap-3">
               <div>
