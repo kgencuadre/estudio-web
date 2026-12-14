@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.database import Base
@@ -7,6 +7,30 @@ from backend.database import Base
 
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
+
+
+MESSAGE_KINDS = ("texto", "imagen", "video", "audio", "documento", "ubicacion", "contacto")
+MESSAGE_STATUSES = ("enviando", "enviado", "entregado", "leido", "fallido")
+MESSAGE_SENDERS = ("cliente", "persona", "ia", "celular")
+
+
+def _default_kind(context) -> str:
+    mime = context.get_current_parameters().get("attachment_type") or ""
+    if not mime:
+        return "texto"
+    family = mime.split("/")[0]
+    return {"image": "imagen", "video": "video", "audio": "audio"}.get(family, "documento")
+
+
+def _default_status(context) -> str:
+    return "entregado" if context.get_current_parameters().get("role") == "user" else "enviado"
+
+
+def _default_sender(context) -> str:
+    values = context.get_current_parameters()
+    if values.get("role") == "user":
+        return "cliente"
+    return "persona" if values.get("author") else "ia"
 
 
 class Package(Base):
@@ -181,6 +205,12 @@ class Conversation(Base):
 
 class Message(Base):
     __tablename__ = "messages"
+    __table_args__ = (
+        Index(
+            "uq_messages_external_id", "external_id", unique=True,
+            sqlite_where=text("external_id <> ''"), postgresql_where=text("external_id <> ''"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id"), nullable=False, index=True)
@@ -191,6 +221,12 @@ class Message(Base):
     attachment_type: Mapped[str] = mapped_column(String, default="")
     author: Mapped[str] = mapped_column(String, default="")  # quién del equipo respondió; vacío = cliente o asistente
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    kind: Mapped[str] = mapped_column(String, default=_default_kind)
+    status: Mapped[str] = mapped_column(String, default=_default_status)
+    sender: Mapped[str] = mapped_column(String, default=_default_sender)
+    reply_to_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)  # ubicación y contacto
 
     conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
 

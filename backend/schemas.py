@@ -272,7 +272,17 @@ class MessageOut(BaseModel):
     created_at: datetime
     attachment_url: str = ""
     attachment_type: str = ""
+    kind: str = "texto"
+    status: str = "enviado"
+    sender: str = "ia"
+    reply_to_id: int | None = None
+    meta: dict = {}
     model_config = ConfigDict(from_attributes=True)
+
+    @field_validator("meta", mode="before")
+    @classmethod
+    def _empty_meta(cls, value):
+        return value or {}
 
 
 class ConversationOut(BaseModel):

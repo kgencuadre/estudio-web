@@ -146,6 +146,35 @@ def _message_author_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE messages ADD COLUMN author VARCHAR DEFAULT ''"))
 
 
+def _message_model_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("messages"):
+        return
+    present = {column["name"] for column in inspector.get_columns("messages")}
+    for name, definition in (
+        ("kind", "VARCHAR DEFAULT 'texto'"), ("status", "VARCHAR DEFAULT 'enviado'"),
+        ("sender", "VARCHAR DEFAULT 'ia'"), ("reply_to_id", "INTEGER"), ("meta", "JSON DEFAULT '{}'"),
+    ):
+        if name not in present:
+            conn.execute(text(f"ALTER TABLE messages ADD COLUMN {name} {definition}"))
+    conn.execute(text(
+        "UPDATE messages SET"
+        " kind = CASE WHEN COALESCE(attachment_type, '') = '' THEN 'texto'"
+        " WHEN attachment_type LIKE 'image/%' THEN 'imagen' WHEN attachment_type LIKE 'video/%' THEN 'video'"
+        " WHEN attachment_type LIKE 'audio/%' THEN 'audio' ELSE 'documento' END,"
+        " status = CASE WHEN role = 'user' THEN 'entregado' ELSE 'enviado' END,"
+        " sender = CASE WHEN role = 'user' THEN 'cliente' WHEN COALESCE(author, '') <> '' THEN 'persona' ELSE 'ia' END"
+    ))
+    # Los ids repetidos de antes se vacían (el mensaje se conserva) para poder exigir que no se repitan.
+    conn.execute(text(
+        "UPDATE messages SET external_id = '' WHERE external_id <> '' AND id NOT IN"
+        " (SELECT MIN(id) FROM messages WHERE external_id <> '' GROUP BY external_id)"
+    ))
+    conn.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_messages_external_id ON messages (external_id) WHERE external_id <> ''"
+    ))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -159,6 +188,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (9, "catálogo de productos y servicios", _catalog_columns),
     (10, "campos propios del rubro", _custom_field_columns),
     (11, "autor de cada respuesta", _message_author_column),
+    (12, "tipo, estado y autor de cada mensaje", _message_model_columns),
 )
 
 

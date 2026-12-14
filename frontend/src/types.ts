@@ -51,6 +51,11 @@ export interface ChatMessage {
   created_at: string;
   attachment_url?: string;
   attachment_type?: string;
+  kind?: 'texto' | 'imagen' | 'video' | 'audio' | 'documento' | 'ubicacion' | 'contacto';
+  status?: 'enviando' | 'enviado' | 'entregado' | 'leido' | 'fallido';
+  sender?: 'cliente' | 'persona' | 'ia' | 'celular';
+  reply_to_id?: number | null;
+  meta?: Record<string, unknown>;
 }
 
 export interface Conversation {
