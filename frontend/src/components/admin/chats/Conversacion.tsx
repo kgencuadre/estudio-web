@@ -5,7 +5,7 @@ import { BuscarEnChat } from './BuscarEnChat';
 import type { Destino } from './buscar';
 import { CabeceraChat } from './CabeceraChat';
 import { Composer } from './Composer';
-import type { ChatsTabProps } from './comun';
+import { type ChatsTabProps, getDisplayName } from './comun';
 import { Ficha } from './Ficha';
 import { excerpt, type Mensaje } from './mensaje';
 import { Mensajes } from './Mensajes';
@@ -25,6 +25,7 @@ type Props = ChatsTabProps & {
 export function Conversacion({ activeConv, draft, setDraft, onBack, target, onTarget, onArrived, ...actions }: Props) {
   const [searching, setSearching] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  const [selling, setSelling] = useState(false);
   const [quote, setQuote] = useState<Mensaje | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const envios = useEnvios(activeConv.id, async ({ convId, text, file, clientId, replyTo }) => {
@@ -45,6 +46,7 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, target, onTa
           activeConv={activeConv} onToggleStar={actions.onToggleStar} onToggleAi={actions.onToggleAi}
           onToggleArchive={actions.onToggleArchive} onDeleteConversation={actions.onDeleteConversation}
           onOrganize={actions.onOrganize} onBack={onBack} onOpenCard={() => setCardOpen(true)} onSearch={() => setSearching(true)}
+          selling={selling} onSell={() => setSelling((open) => !open)}
         />
         {searching && <BuscarEnChat conversationId={activeConv.id} onPick={onTarget} onClose={() => setSearching(false)} />}
         <Mensajes target={target} onArrived={onArrived} activeConv={activeConv} conversations={actions.conversations} onReply={setQuote} messagesEndRef={messagesEndRef}>
@@ -63,6 +65,11 @@ export function Conversacion({ activeConv, draft, setDraft, onBack, target, onTa
           </div>
         ) : (
           <Composer activeConv={activeConv} onDraftReply={actions.onDraftReply} draft={draft} setDraft={setDraft}
+            sale={selling ? {
+              clientId: activeConv.client_id ?? null,
+              onSaveClient: () => actions.onSaveConversationClient(activeConv.id, getDisplayName(activeConv), activeConv.phone || ''),
+              onClose: () => setSelling(false),
+            } : undefined}
             quote={quote ? excerpt(quote) : ''} onCancelQuote={() => setQuote(null)}
             onSend={(text, file) => { envios.send(text, file, quote?.id); setQuote(null); }}
           />

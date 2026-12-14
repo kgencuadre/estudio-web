@@ -5,6 +5,7 @@ import type { Conversation } from '../../../types';
 import type { ChatsTabProps } from './comun';
 import { Emojis } from './Emojis';
 import { useGrabadora } from './useGrabadora';
+import { Vender, type Venta } from './sell/Vender';
 import { matches, Rapidas } from './quick/Rapidas';
 import { photoFile, type Rapida, useRapidas } from './quick/useRapidas';
 
@@ -15,6 +16,7 @@ type Props = Pick<ChatsTabProps, 'onDraftReply'> & {
   onSend: (text: string, file?: File) => void;
   quote: string;
   onCancelQuote: () => void;
+  sale?: Omit<Venta, 'onInsert'>;
 };
 
 const ACCEPTED = 'image/jpeg,image/png,image/webp,audio/*,application/pdf';
@@ -22,7 +24,7 @@ const MAX_HEIGHT = 128;
 const ROUND = 'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50';
 const SEND_COLOR = { whatsapp: 'bg-emerald-500 hover:bg-emerald-400', instagram: 'bg-pink-500 hover:bg-pink-400', web: 'bg-amber-400 hover:bg-amber-300' };
 
-export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, quote, onCancelQuote }: Props) {
+export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, quote, onCancelQuote, sale }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [emojisOpen, setEmojisOpen] = useState(false);
   const [drafting, setDrafting] = useState(false);
@@ -58,6 +60,13 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'No se pudo traer la foto.');
     }
+  };
+
+  const insertSale = (text: string, attachment?: File) => {
+    setDraft(text);
+    if (attachment) setFile(attachment);
+    sale?.onClose();
+    textRef.current?.focus();
   };
 
   const submit = () => {
@@ -110,6 +119,7 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
 
   return (
     <div data-redactor className="shrink-0 border-t border-zinc-800 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)]">
+      {sale && <Vender {...sale} onInsert={insertSale} />}
       {emojisOpen && <Emojis onPick={insert} />}
       {(shortcut || editing) && <Rapidas {...quick} typed={draft} onPick={(reply) => void pick(reply)} onEditing={setEditing} />}
       {photoError && <p role="alert" className="px-3 pt-2 text-xs text-red-400">{photoError}</p>}

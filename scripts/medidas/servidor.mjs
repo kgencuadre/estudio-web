@@ -29,13 +29,13 @@ async function waitForServer(url, child, log) {
   throw new Error(`El servidor de ejemplo no arrancó:\n${log.join('').slice(-2000)}`);
 }
 
-export async function startSampleServer(root) {
+export async function startSampleServer(root, args = []) {
   const venv = join(root, '.venv-mac/bin/python');
   const python = existsSync(venv) ? venv : join(root, '.venv/bin/python');
   const folder = await mkdtemp(join(tmpdir(), 'medir-'));
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
-  const child = spawn(python, [join(root, 'scripts/datos_de_prueba.py'), '--carpeta', folder, '--puerto', String(port)]);
+  const child = spawn(python, [join(root, 'scripts/datos_de_prueba.py'), '--carpeta', folder, '--puerto', String(port), ...args]);
   const log = [];
   child.stdout.on('data', (data) => log.push(String(data)));
   child.stderr.on('data', (data) => log.push(String(data)));

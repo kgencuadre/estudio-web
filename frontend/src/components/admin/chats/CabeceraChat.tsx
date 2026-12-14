@@ -1,4 +1,4 @@
-import { ArrowLeft, Bot, Pause, Star } from 'lucide-react';
+import { ArrowLeft, Bot, Pause, ShoppingBag, Star } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { t } from '../../../lib/terms';
 import { type ChatsTabProps, getDisplayName, getInitials } from './comun';
@@ -10,9 +10,11 @@ type Props = Pick<ChatsTabProps, 'onToggleStar' | 'onToggleAi' | 'onToggleArchiv
   onBack: () => void;
   onOpenCard: () => void;
   onSearch: () => void;
+  selling: boolean;
+  onSell: () => void;
 };
 
-export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onOrganize, onBack, onOpenCard, onSearch }: Props) {
+export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArchive, onDeleteConversation, onOrganize, onBack, onOpenCard, onSearch, selling, onSell }: Props) {
   const name = getDisplayName(activeConv);
   const paused = Boolean(activeConv.ai_paused);
   return (
@@ -41,6 +43,15 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
           </span>
         </span>
       </button>
+
+      {!activeConv.blocked && (
+        <button
+          type="button" onClick={onSell} aria-expanded={selling} aria-label="Vender desde el chat" title={t('{Servicios}, {citas} y cobros')}
+          className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${selling ? 'bg-emerald-500 text-zinc-950' : 'text-zinc-300 hover:bg-zinc-800'}`}
+        >
+          <ShoppingBag className="h-4 w-4" />
+        </button>
+      )}
 
       <button
         type="button"
