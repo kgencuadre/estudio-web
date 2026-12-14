@@ -58,6 +58,7 @@ class Client(Base):
         "Conversation", back_populates="client"
     )
     payments: Mapped[list["Payment"]] = relationship("Payment", cascade="all, delete-orphan")
+    orders: Mapped[list["Order"]] = relationship("Order", back_populates="client", cascade="all, delete-orphan")
 
 
 class Payment(Base):
@@ -70,6 +71,21 @@ class Payment(Base):
     paid_on: Mapped[str] = mapped_column(String, nullable=False)
     method: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Order(Base):
+    """Cotización o pedido de productos. Su total se suma al cliente al confirmarse."""
+    __tablename__ = "orders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String, default="cotizacion")
+    # Copia de lo cotizado: [{package_id, name, price, quantity}].
+    items: Mapped[list] = mapped_column(JSON, default=list)
+    total: Mapped[float] = mapped_column(Float, default=0.0)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    client: Mapped["Client"] = relationship("Client", back_populates="orders")
 
 
 class Gallery(Base):

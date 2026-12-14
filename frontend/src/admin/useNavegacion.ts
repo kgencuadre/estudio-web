@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useNavigationType, useSearchParams } from 're
 import { isStandaloneAppDisplayMode, type Tab } from './comun';
 import { tabOn } from './menu';
 
-const TABS: readonly Tab[] = ['dashboard', 'clients', 'agenda', 'galleries', 'bookings', 'packages', 'chats', 'emails', 'messages', 'automations', 'ai', 'settings', 'website'];
+const TABS: readonly Tab[] = ['dashboard', 'clients', 'agenda', 'galleries', 'bookings', 'packages', 'chats', 'emails', 'messages', 'automations', 'ai', 'settings', 'website', 'pedidos'];
 
 /** El módulo abierto sale de la dirección: así funcionan el botón atrás y recargar. */
 export function useNavegacion(standaloneChat: boolean) {

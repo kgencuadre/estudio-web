@@ -11,6 +11,7 @@ import { MessageContentTab } from '../components/admin/MessageContentTab';
 import { PackagesTab } from './catalogo/PackagesTab';
 import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
 import { AjustesTab } from './ajustes/AjustesTab';
+import { PedidosTab } from './pedidos/PedidosTab';
 import { COLOR_OPTIONS } from './comun';
 import type { Panel } from './usePanel';
 
@@ -56,6 +57,8 @@ export function Contenido({ panel }: { panel: Panel }) {
           galleries={galleries} automationRuns={automationRuns} stats={stats} studioName={siteSettings.studio_name}
           onNavigate={setTab} onEditClient={openEditClient} onConvertBooking={handleConvertBooking}
         />}
+
+        {tab === 'pedidos' && <PedidosTab clients={clients} products={packages.filter((p) => p.is_active)} onChanged={refreshClients} />}
 
         {tab === 'settings' && <AjustesTab sesion={sesion} onNavigate={setTab} />}
 
