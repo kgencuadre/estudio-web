@@ -18,6 +18,16 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+// Lo que está en camino o falló solo vive en esta pestaña: el navegador pregunta antes de cerrarla.
+window.addEventListener('beforeunload', (event) => {
+  if (envios.length) event.preventDefault();
+});
+
+/** Si a ese chat le quedó algo sin enviar. */
+export function useFallido(convId: number) {
+  return useSyncExternalStore(subscribe, () => envios.some((item) => item.convId === convId && item.error !== null));
+}
+
 async function deliver(envio: Envio, transport: Transporte) {
   const rest = envios.filter((item) => item.clientId !== envio.clientId);
   publish([...rest, { ...envio, error: null }]);

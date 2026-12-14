@@ -20,9 +20,10 @@ export function ChatsTab(props: ChatsTabProps) {
   const [showAuto, setShowAuto] = useState(false);
   const [simChannel, setSimChannel] = useState<'whatsapp' | 'instagram'>('whatsapp');
 
+  // Si se pidió un chat que aún no está cargado, no se muestra (ni se marca leído) otro en su lugar.
   const activeConv = useMemo(
-    () => conversations.find((c) => c.id === selectedId) || filter.filteredConversations[0] || null,
-    [conversations, selectedId, filter.filteredConversations],
+    () => conversations.find((c) => c.id === selectedId) || (threadOpen ? null : filter.filteredConversations[0]) || null,
+    [conversations, selectedId, threadOpen, filter.filteredConversations],
   );
   // Un borrador por conversación: nunca se envía a otra.
   const [draft, setDraft] = useBorrador(activeConv?.id ?? 0);
@@ -74,6 +75,13 @@ export function ChatsTab(props: ChatsTabProps) {
             onTarget={jump}
             onArrived={clearTarget}
           />
+        </div>
+      ) : threadOpen ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center text-sm text-zinc-300">
+          <p>Este chat no está cargado.</p>
+          <button type="button" onClick={closeThread} className="min-h-11 rounded-xl border border-zinc-700 px-4 font-semibold text-emerald-300 hover:bg-zinc-800">
+            Volver a la lista
+          </button>
         </div>
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-zinc-500">

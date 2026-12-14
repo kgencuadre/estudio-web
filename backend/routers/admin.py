@@ -144,6 +144,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
 
+class AiSwitch(BaseModel):
+    paused: bool
+
+
 class PushSubscriptionIn(BaseModel):
     endpoint: str
     keys: dict[str, str]
@@ -1281,11 +1285,17 @@ def delete_conversation(conv_id: int, db: Session = Depends(get_db), _: str = De
 
 
 @router.patch("/conversations/{conv_id}/toggle-ai")
-def toggle_conversation_ai(conv_id: int, db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+def toggle_conversation_ai(
+    conv_id: int, data: AiSwitch | None = None, db: Session = Depends(get_db), _: str = Depends(verify_admin_token),
+):
     conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
     if not conv:
         raise HTTPException(status_code=404, detail="Conversación no encontrada")
-    conv.ai_paused, conv.ai_resume_at = not conv.ai_silent, None
+    # El panel dice lo que quiere: su pantalla puede estar atrasada si la pausa ya venció.
+    paused = data.paused if data else not conv.ai_silent
+    conv.ai_paused, conv.ai_resume_at = paused, None
+    if not paused:
+        conv.needs_help = False
     db.commit()
     return {"id": conv.id, "ai_paused": conv.ai_paused}
 

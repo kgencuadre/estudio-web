@@ -55,7 +55,7 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
 
       <button
         type="button"
-        onClick={() => void onToggleAi(activeConv.id)}
+        onClick={() => void onToggleAi(activeConv.id, !activeConv.ai_paused)}
         title={activeConv.ai_resume_at
           ? `La IA vuelve a las ${formatTime(activeConv.ai_resume_at)}. Tocar para que responda ya`
           : paused ? 'Respondes tú. Tocar para que responda la IA' : 'Responde la IA. Tocar para responder tú'}

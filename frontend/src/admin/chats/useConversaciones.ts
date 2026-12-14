@@ -23,9 +23,9 @@ export function useConversaciones(datos: Datos, avisos: Avisos) {
   });
   const [igLoading, setIgLoading] = useState(false);
 
-  const handleToggleConvAi = async (convId: number) => {
+  const handleToggleConvAi = async (convId: number, paused: boolean) => {
     await runAction(async () => {
-      await apiFetch(`/api/admin/conversations/${convId}/toggle-ai`, { method: 'PATCH' }, true);
+      await apiFetch(`/api/admin/conversations/${convId}/toggle-ai`, { method: 'PATCH', body: JSON.stringify({ paused }) }, true);
       await refreshConversations();
     }, 'Estado de IA actualizado');
   };

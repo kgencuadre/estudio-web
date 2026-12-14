@@ -521,7 +521,7 @@ def process_chat_message(
 
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True
-        conv.needs_help = True
+        handoff.ask_help(db, conv, user_message)
         handoff_msg = (
             f"Entendido, le paso tu mensaje directamente al equipo de {business.profile().name} "
             "para que una persona te atienda enseguida."
@@ -563,7 +563,7 @@ def process_chat_message(
     using_fallback = not reply_text
     reply_text = _fallback_reply(user_message, db) if using_fallback else humanize_reply(reply_text)
     if unsure or using_fallback:
-        conv.needs_help = True
+        handoff.ask_help(db, conv, user_message)
 
     db.add(Message(conversation_id=conv.id, role="assistant", content=reply_text))
     conv.updated_at = datetime.now(timezone.utc)

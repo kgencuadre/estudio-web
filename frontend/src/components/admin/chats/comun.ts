@@ -16,7 +16,7 @@ export interface ChatsTabProps {
   setIgSim: React.Dispatch<React.SetStateAction<{ username: string; message: string }>>;
   igLoading: boolean;
   onSimulateInstagram: (e: React.FormEvent) => Promise<void>;
-  onToggleAi: (convId: number) => Promise<void>;
+  onToggleAi: (convId: number, paused: boolean) => Promise<void>;
   onManualReply: (convId: number, message: string, clientId: string, file?: File, replyTo?: number) => Promise<void>;
   onDraftReply: (convId: number) => Promise<string>;
   onRenameConversation: (convId: number, name: string) => Promise<void>;

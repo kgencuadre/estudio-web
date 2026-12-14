@@ -2,6 +2,7 @@ import { Ban, BellOff, Pin, Star } from 'lucide-react';
 import type { Conversation } from '../../../types';
 import { today } from './sell/useVenta';
 import { formatTime, getDisplayName, getInitials, getLabelStyle, isUnread } from './comun';
+import { useFallido } from './useEnvios';
 
 type Props = {
   conv: Conversation;
@@ -35,6 +36,7 @@ export function FilaChat({ conv, isSelected, onSelect, onToggleStar }: Props) {
   const lastMsg = conv.messages[conv.messages.length - 1];
   const unread = isUnread(conv);
   const due = Boolean(conv.follow_up) && conv.follow_up! <= today();
+  const failed = useFallido(conv.id);
   return (
     <div
       data-conversacion={conv.id}
@@ -109,8 +111,13 @@ export function FilaChat({ conv, isSelected, onSelect, onToggleStar }: Props) {
           </p>
           <Marcas conv={conv} />
         </div>
-        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused || conv.needs_help || due) && (
+        {((conv.labels && conv.labels.length > 0) || conv.client_id || conv.ai_paused || conv.needs_help || due || failed) && (
           <div className="mt-1 flex flex-wrap items-center gap-1">
+            {failed && (
+              <span data-fallido className="rounded bg-rose-500/20 px-1 text-xs font-semibold text-rose-300">
+                No enviado
+              </span>
+            )}
             {conv.needs_help && (
               <span data-ayuda className="rounded bg-rose-500/20 px-1 text-xs font-semibold text-rose-300">
                 Pide ayuda

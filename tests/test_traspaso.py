@@ -112,3 +112,33 @@ def test_la_ia_sabe_como_pedir_ayuda(client, auth):
     with SessionLocal() as db:
         text = agent.build_system_instruction(db, agent.get_or_create_ai_config(db), "web")
     assert agent.handoff.HELP_MARK in text
+
+
+def test_el_boton_dice_lo_que_quiere_aunque_la_pantalla_este_atrasada(client, auth):
+    say()
+    conv_id = chat(client, auth)["id"]
+    answer(client, auth, conv_id)
+    later(61)  # la pausa venció y la pantalla todavía muestra «Humano»
+    url = f"/api/admin/conversations/{conv_id}/toggle-ai"
+    assert client.patch(url, headers=auth, json={"paused": False}).json()["ai_paused"] is False
+    assert say("¿sigues?") == AI
+
+
+def test_pedir_ayuda_en_un_chat_silenciado_y_archivado_se_hace_notar(client, auth, modelo, monkeypatch):
+    sent = []
+    monkeypatch.setattr(agent.push_notifications, "notify_incoming_chat", lambda db, conv, text: sent.append(text))
+    say()
+    conv_id = chat(client, auth)["id"]
+    with SessionLocal() as db:
+        conv = db.get(Conversation, conv_id)
+        conv.muted, conv.is_archived = True, True
+        db.commit()
+    sent.clear()
+    modelo[0] = "Lo consulto. [AYUDA]"
+    say("¿algo raro?")
+    say("¿sigues ahí?")
+
+    with SessionLocal() as db:
+        conv = db.get(Conversation, conv_id)
+        assert conv.needs_help and not conv.is_archived
+    assert len(sent) == 1

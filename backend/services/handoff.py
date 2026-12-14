@@ -4,7 +4,7 @@ from datetime import timedelta
 from sqlalchemy.orm import Session
 
 from backend.models import Conversation, utcnow
-from backend.services import autoreply
+from backend.services import autoreply, push_notifications
 
 HELP_MARK = "[AYUDA]"
 HELP_GUIDE = (
@@ -18,6 +18,14 @@ def person_wrote(db: Session, conv: Conversation) -> None:
     minutes = autoreply.config(db).pause_minutes
     conv.ai_resume_at = utcnow() + timedelta(minutes=minutes) if minutes else None
     conv.needs_help = False
+
+
+def ask_help(db: Session, conv: Conversation, message: str) -> None:
+    """Marca que hace falta una persona y hace que se note aunque el chat esté archivado o silenciado."""
+    # Sin silenciar, el aviso de mensaje nuevo ya salió.
+    if conv.muted and not conv.needs_help:
+        push_notifications.notify_safely(push_notifications.notify_incoming_chat, db, conv, message)
+    conv.needs_help, conv.is_archived = True, False
 
 
 def read_reply(text: str) -> tuple[str, bool]:
