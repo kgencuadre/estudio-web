@@ -59,6 +59,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ cardId: number; columnId: number; preview: string } | null>(null);
   const [dragCardId, setDragCardId] = useState<number | null>(null);
+  const [dragOverColId, setDragOverColId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -218,21 +219,22 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       key={col.id}
       data-columna={col.id}
       aria-label={col.name}
-      onDragOver={(e) => e.preventDefault()}
+      onDragOver={(e) => { e.preventDefault(); if (dragOverColId !== col.id) setDragOverColId(col.id); }}
       onDrop={(e) => {
         e.preventDefault();
+        setDragOverColId(null);
         if (dragCardId !== null) {
           void handleMoveCard(dragCardId, col.id);
           setDragCardId(null);
         }
       }}
       className={
-        isMobileView
+        `${dragOverColId === col.id && dragCardId !== null ? 'ring-2 ring-amber-400/70 ' : ''}${isMobileView
           ? 'w-full rounded-ui border border-zinc-800 bg-zinc-900/90 p-3 flex flex-col gap-3'
-          : 'w-72 shrink-0 snap-start xl:w-80 rounded-ui border border-zinc-800 bg-zinc-900/90 p-3 flex flex-col gap-3'
+          : 'min-w-[10.5rem] flex-1 basis-0 group/col md:relative rounded-ui border border-zinc-800 bg-zinc-900/90 p-2 flex flex-col gap-2'}`
       }
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 md:flex-nowrap">
         {editingColId === col.id ? (
           <div className="flex flex-1 items-center gap-1">
             <input
@@ -246,7 +248,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               type="button"
               onClick={() => void handleRenameColumn(col.id)}
               aria-label="Guardar nombre de columna"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-emerald-600 text-white hover:bg-emerald-500"
+              className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm bg-emerald-600 text-white hover:bg-emerald-500"
             >
               <Check className="h-4 w-4" />
             </button>
@@ -254,26 +256,26 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               type="button"
               onClick={() => setEditingColId(null)}
               aria-label="Cancelar edición"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         ) : (
           <>
-            <div className="flex min-w-[8rem] flex-1 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <h3 className="truncate text-sm font-semibold text-white" title={col.name}>{col.name}</h3>
               <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-200">
                 {col.cards.length}
               </span>
             </div>
-            <div className="ml-auto flex items-center shrink-0">
+            <div className="ml-auto flex items-center shrink-0 md:absolute md:right-1 md:top-1 md:rounded md:bg-zinc-900 md:shadow md:opacity-0 md:transition-opacity md:group-hover/col:opacity-100 md:focus-within:opacity-100">
               <button
                 type="button"
                 disabled={index === 0}
                 onClick={() => void handleShiftColumn(index, -1)}
                 aria-label={`Mover columna ${col.name} a la izquierda`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -282,7 +284,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 disabled={index === columns.length - 1}
                 onClick={() => void handleShiftColumn(index, 1)}
                 aria-label={`Mover columna ${col.name} a la derecha`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -293,7 +295,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   setEditingColName(col.name);
                 }}
                 aria-label={`Renombrar columna ${col.name}`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
+                className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -302,7 +304,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   type="button"
                   onClick={() => void handleDeleteColumn(col.id)}
                   aria-label={`Eliminar columna ${col.name}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-rose-300 hover:bg-zinc-800"
+                  className="min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:h-6 md:w-6 inline-flex items-center justify-center rounded-ui-sm text-rose-300 hover:bg-zinc-800"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -312,7 +314,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2 md:max-h-[68svh] md:overflow-y-auto md:pr-1">
+      <div className="flex flex-col gap-2 md:max-h-[calc(100svh-13rem)] md:overflow-y-auto md:pr-0.5">
         {col.cards.map((card, cardIdx) => (
           <article
             key={card.id}
@@ -329,8 +331,39 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 setDragCardId(null);
               }
             }}
-            className="rounded-ui-sm border border-zinc-700/80 bg-zinc-800/90 p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing"
+            className={`rounded-ui-sm border border-zinc-700/80 bg-zinc-800/90 flex flex-col cursor-grab active:cursor-grabbing ${dragCardId === card.id ? 'opacity-40' : ''} ${isMobileView ? 'p-3 gap-2' : 'group relative p-2 gap-1 hover:border-zinc-500'}`}
           >
+            {!isMobileView ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCard(card)}
+                  className="w-full text-left text-[13px] leading-snug font-medium text-white hover:text-amber-300 break-words pr-5"
+                >
+                  {card.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteCard(card.id)}
+                  aria-label={`Eliminar tarjeta ${card.title}`}
+                  className="absolute right-1 top-1 hidden h-6 w-6 items-center justify-center rounded text-zinc-400 hover:bg-zinc-700 hover:text-rose-300 group-hover:inline-flex focus:inline-flex"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+                {(card.client_name || card.package_name || card.due_date || card.assigned_to || card.subtasks_total > 0 || card.balance > 0 || card.description || card.comments.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-1 text-[11px] text-zinc-300">
+                    {deadlineBadge(card.deadline_status, card.due_date)}
+                    {card.package_name && <span className="rounded bg-zinc-900 px-1.5 py-px text-amber-200">{card.package_name}</span>}
+                    {card.assigned_to && <span className="inline-flex items-center gap-0.5 rounded bg-zinc-900 px-1.5 py-px"><User className="h-3 w-3" />{card.assigned_to}</span>}
+                    {card.subtasks_total > 0 && <span className="inline-flex items-center gap-0.5"><CheckSquare className="h-3 w-3" />{card.subtasks_done}/{card.subtasks_total}</span>}
+                    {card.balance > 0 && <span className="rounded border border-amber-500/40 px-1.5 py-px text-amber-200">${card.balance.toFixed(0)}</span>}
+                    {card.description && <StickyNote className="h-3 w-3" aria-label="Tiene nota" />}
+                    {card.comments.length > 0 && <span>💬 {card.comments.length}</span>}
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
             <div className="flex items-start justify-between gap-2">
               <button
                 type="button"
@@ -446,6 +479,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 Mover a…
               </button>
             </div>
+              </>
+            )}
           </article>
         ))}
       </div>
@@ -545,7 +580,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'tablero'}
             onClick={() => setView('tablero')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+            className={`min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
               view === 'tablero' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
@@ -557,7 +592,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'semana'}
             onClick={() => setView('semana')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+            className={`min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
               view === 'semana' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
@@ -568,7 +603,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'calendario'}
             onClick={() => setView('calendario')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+            className={`min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
               view === 'calendario' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
@@ -585,11 +620,11 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               onChange={(e) => setNewColName(e.target.value)}
               placeholder="Nombre de la columna"
               aria-label="Nombre de la nueva columna"
-              className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
+              className="min-h-[44px] md:min-h-9 rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
             />
             <button
               type="submit"
-              className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
+              className="min-h-[44px] md:min-h-9 rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
             >
               Crear columna
             </button>
@@ -600,7 +635,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 setNewColName('');
               }}
               aria-label="Cancelar nueva columna"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="min-h-[44px] md:min-h-9 min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               <X className="h-4 w-4" />
             </button>
@@ -610,7 +645,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setNewColOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
+              className="min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
             >
               <Plus className="h-4 w-4" />
               Nueva columna
@@ -618,7 +653,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setTemplatesOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
+              className="min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
             >
               <ListChecks className="h-4 w-4" />
               Plantillas
@@ -626,7 +661,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setRulesOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
+              className="min-h-[44px] md:min-h-9 inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
             >
               <Bell className="h-4 w-4" />
               Reglas
@@ -647,7 +682,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           value={filterStaff}
           onChange={(e) => setFilterStaff(e.target.value)}
           aria-label="Filtrar por responsable"
-          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
+          className="min-h-[44px] md:min-h-9 min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todos los responsables</option>
           {options.staff.map((name) => (
@@ -660,7 +695,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           value={filterLabel}
           onChange={(e) => setFilterLabel(e.target.value)}
           aria-label="Filtrar por etiqueta"
-          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
+          className="min-h-[44px] md:min-h-9 min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todas las etiquetas</option>
           {allLabels.map((lbl) => (
@@ -673,7 +708,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           value={filterPriority}
           onChange={(e) => setFilterPriority(e.target.value)}
           aria-label="Filtrar por prioridad"
-          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
+          className="min-h-[44px] md:min-h-9 min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todas las prioridades</option>
           <option value="urgente">Urgente</option>
@@ -685,7 +720,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           type="button"
           aria-pressed={filterOverdue}
           onClick={() => setFilterOverdue((v) => !v)}
-          className={`min-h-[44px] rounded-ui-sm border px-3 text-xs font-medium ${
+          className={`min-h-[44px] md:min-h-9 rounded-ui-sm border px-3 text-xs font-medium ${
             filterOverdue
               ? 'border-rose-500 bg-rose-950/80 text-rose-200'
               : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
@@ -724,7 +759,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           </div>
 
           {/* Vista computador (>= 768px): columnas en fila */}
-          <div className="hidden md:flex items-start gap-4 overflow-x-auto snap-x snap-proximity scroll-px-2 pb-4">
+          <div className="hidden md:flex items-start gap-2 overflow-x-auto pb-2">
             {columns.map((col, idx) => renderColumn(col, idx, false))}
           </div>
         </>

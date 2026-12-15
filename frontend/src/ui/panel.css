@@ -40,3 +40,9 @@
 
 /* Facebook: tarjetas blancas con sombra suave sobre el fondo gris azulado. */
 [data-theme='facebook'] [data-area='panel'] .bg-zinc-900 { box-shadow: var(--ui-shadow-sm); }
+
+/* Fondos de estado (insignias, avisos): un tinte suave del color del estado sobre la superficie, legible en claro y en oscuro. */
+[data-area='panel'] [class*='bg-rose-950'], [data-area='panel'] [class*='bg-red-950'] { background-color: color-mix(in srgb, var(--ui-danger) 16%, var(--ui-surface)); }
+[data-area='panel'] [class*='bg-emerald-950'] { background-color: color-mix(in srgb, var(--ui-success) 16%, var(--ui-surface)); }
+[data-area='panel'] [class*='bg-amber-950'] { background-color: color-mix(in srgb, var(--ui-brand, #fbbf24) 18%, var(--ui-surface)); }
+[data-area='panel'] [class*='bg-sky-950'] { background-color: color-mix(in srgb, var(--ui-info) 14%, var(--ui-surface)); }
