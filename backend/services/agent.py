@@ -542,7 +542,8 @@ def process_chat_message(
     conv = db.query(Conversation).filter(Conversation.session_key == session_key).first()
     if not conv:
         matched_client = None
-        if phone:
+        # Solo WhatsApp trae un teléfono verificado; el del chat web lo escribe el visitante.
+        if phone and channel == "whatsapp":
             clean_phone = "".join(c for c in phone if c.isdigit())
             if clean_phone:
                 clients = db.query(Client).all()
@@ -595,15 +596,15 @@ def process_chat_message(
         "conversation_id": conv.id,
     })
 
-    if conv.ai_silent:
-        return autoreply.reply(db, conv), False
-
     reminder_ack = reminders.handle_reminder_reply(db, conv, user_message)
     if reminder_ack:
         db.add(Message(conversation_id=conv.id, role="assistant", content=reminder_ack))
         conv.updated_at = datetime.now(timezone.utc)
         db.commit()
         return reminder_ack, False
+
+    if conv.ai_silent:
+        return autoreply.reply(db, conv), False
 
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True

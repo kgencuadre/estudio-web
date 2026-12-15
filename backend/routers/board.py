@@ -12,7 +12,21 @@ from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
-from backend.models import BoardCard, BoardColumn, BoardComment, BoardSubtask, Package
+from backend.models import (
+    Appointment,
+    BoardCard,
+    BoardColumn,
+    BoardComment,
+    BoardRule,
+    BoardSubtask,
+    Client,
+    Conversation,
+    Expense,
+    Gallery,
+    Order,
+    Package,
+    QuestionnaireResponse,
+)
 from backend.services import catalog, upload_safety
 from backend.services.auth import OWNER, verify_admin_token
 from backend.services.board import (
@@ -34,6 +48,24 @@ from backend.services.board import (
 router = APIRouter(prefix="/api/board", tags=["tablero"], dependencies=[Depends(verify_admin_token)])
 
 Priority = Literal["baja", "normal", "alta", "urgente"]
+
+
+_LINK_MODELS = {
+    "client_id": Client,
+    "conversation_id": Conversation,
+    "appointment_id": Appointment,
+    "order_id": Order,
+    "gallery_id": Gallery,
+    "package_id": Package,
+}
+
+
+def _validate_links(db: Session, values: dict) -> None:
+    """Rechaza con 422 un id relacionado que no exista (SQLite no aplica claves foráneas)."""
+    for field, model in _LINK_MODELS.items():
+        value = values.get(field)
+        if value is not None and db.get(model, value) is None:
+            raise HTTPException(422, f"El vínculo «{field}» apunta a algo que ya no existe.")
 
 
 def _ensure_card_access(request: Request, card: BoardCard) -> None:
@@ -179,6 +211,10 @@ def delete_column(column_id: int, db: Session = Depends(get_db)):
         raise HTTPException(404, "Columna no encontrada.")
     if db.query(BoardCard).filter(BoardCard.column_id == column_id).count() > 0:
         raise HTTPException(400, "Mueve o elimina las tarjetas antes de borrar esta columna.")
+    db.query(BoardRule).filter(BoardRule.column_id == column_id).delete(synchronize_session=False)
+    db.query(BoardCard).filter(BoardCard.last_notified_column_id == column_id).update(
+        {BoardCard.last_notified_column_id: None}, synchronize_session=False
+    )
     db.delete(col)
     db.commit()
     return {"ok": True}
@@ -207,6 +243,13 @@ def create_card(body: CardCreate, db: Session = Depends(get_db)):
     title = body.title.strip()
     if not title:
         raise HTTPException(422, "El título de la tarjeta es obligatorio.")
+    _validate_links(db, body.model_dump())
+    for field, model_field in (("appointment_id", BoardCard.appointment_id), ("order_id", BoardCard.order_id)):
+        linked = getattr(body, field)
+        if linked is not None:
+            existing = db.query(BoardCard).filter(model_field == linked).first()
+            if existing:
+                return serialize_card(existing, db)
     conv_id, gal_id = _resolve_client_links(db, body.client_id)
     card = BoardCard(
         column_id=body.column_id,
@@ -252,6 +295,7 @@ def update_card(card_id: int, body: CardUpdate, request: Request, db: Session = 
         card.labels_json = json.dumps([lbl.strip() for lbl in body.labels if lbl.strip()], ensure_ascii=False)
     if body.due_date is not None:
         card.due_date = body.due_date.strip()
+    _validate_links(db, body.model_dump(include=body.model_fields_set))
     if "client_id" in body.model_fields_set:
         card.client_id = body.client_id
         conv_id, gal_id = _resolve_client_links(db, body.client_id)
@@ -293,6 +337,11 @@ def delete_card(card_id: int, db: Session = Depends(get_db)):
     card = db.get(BoardCard, card_id)
     if not card:
         raise HTTPException(404, "Tarjeta no encontrada.")
+    # SQLite no aplica ON DELETE SET NULL: se suelta a mano para no dejar ids huérfanos reutilizables.
+    for model in (QuestionnaireResponse, Expense):
+        db.query(model).filter(model.board_card_id == card_id).update(
+            {model.board_card_id: None}, synchronize_session=False
+        )
     db.delete(card)
     db.commit()
     return {"ok": True}

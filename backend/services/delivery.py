@@ -1,4 +1,7 @@
 """Salida real de un texto por WhatsApp o Instagram."""
+import asyncio
+import concurrent.futures
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -32,3 +35,29 @@ async def deliver_text(conv: Conversation, text: str, *, db: Session | None = No
         detail = result.get("reason") or f"{app} rechazó el mensaje ({result.get('status_code', 'sin respuesta')})"
         raise HTTPException(status_code=502, detail=detail)
     return whatsapp, not whatsapp
+
+
+def deliver_notice(db: Session, conv: Conversation, text: str) -> tuple[bool, str]:
+    """Envía un aviso automático desde código síncrono. Devuelve (salió, motivo si falló).
+
+    Los chats que no pasan por Meta (web) cuentan como entregados: el texto queda en el chat.
+    """
+    if not reaches_meta(conv.channel, conv.session_key, conv.phone):
+        return True, ""
+
+    def _run() -> tuple[bool, bool]:
+        return asyncio.run(deliver_text(conv, text, db=db))
+
+    try:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            _run()
+        else:  # ya hay un bucle en este hilo: se envía desde otro hilo
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                pool.submit(_run).result()
+    except HTTPException as exc:
+        return False, str(exc.detail)
+    except Exception as exc:  # red caída u otro fallo inesperado: se informa, no se oculta
+        return False, f"No se pudo enviar: {exc}"
+    return True, ""

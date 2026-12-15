@@ -4,6 +4,7 @@ from backend.models import Client, Conversation, Message
 
 
 def test_mala_nota_avisa_al_dueno_y_no_se_publica_sola(client, auth, monkeypatch):
+    monkeypatch.setattr("backend.services.followup.deliver_notice", lambda db, conv, text: (True, ""))
     notified = []
     monkeypatch.setattr(
         "backend.services.push_notifications.notify_admins",

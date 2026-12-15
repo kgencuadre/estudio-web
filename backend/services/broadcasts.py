@@ -1,5 +1,6 @@
 """Difusiones con permiso: listas por etiqueta, baja automática, costo y resultados (P087)."""
 import json
+import logging
 from typing import Any
 
 from fastapi import HTTPException
@@ -9,7 +10,8 @@ from backend.models import BroadcastCampaign, Conversation, WhatsAppOptOut, What
 from backend.services.inbox import reaches_meta
 from backend.services.templates import send_template_to_conversation
 
-OPT_OUT_WORDS = {"baja", "salir", "stop", "cancelar", "no mas", "no más"}
+log = logging.getLogger(__name__)
+OPT_OUT_WORDS = {"baja", "salir", "stop", "no mas", "no más"}
 _COST_PER_MSG_USD = {"MARKETING": 0.06, "UTILITY": 0.02, "AUTHENTICATION": 0.02}
 
 
@@ -19,11 +21,17 @@ def handle_opt_out_keyword(db: Session, phone: str, text: str) -> bool:
     clean_text = text.strip().lower()
     if not clean_phone or clean_text not in OPT_OUT_WORDS:
         return False
-    exists = db.query(WhatsAppOptOut).filter(WhatsAppOptOut.phone == clean_phone).first()
-    if exists is None:
+    tail = _phone_tail(clean_phone)
+    exists = any(_phone_tail(row.phone) == tail for row in db.query(WhatsAppOptOut).all())
+    if not exists:
         db.add(WhatsAppOptOut(phone=clean_phone, reason=clean_text))
         db.commit()
     return True
+
+
+def _phone_tail(phone: str) -> str:
+    """Últimos 8 dígitos: mismo criterio para bajas, clientes y conversaciones."""
+    return "".join(ch for ch in (phone or "") if ch.isdigit())[-8:]
 
 
 def _parse_labels(raw: str | None) -> list[str]:
@@ -37,7 +45,7 @@ def _parse_labels(raw: str | None) -> list[str]:
 def audience_for_label(db: Session, label: str = "") -> tuple[list[Conversation], int]:
     """Devuelve conversaciones elegibles de WhatsApp y cuántas se saltaron por baja."""
     target = label.strip().lower()
-    opted_out = {row.phone for row in db.query(WhatsAppOptOut).all()}
+    opted_out = {tail for tail in (_phone_tail(row.phone) for row in db.query(WhatsAppOptOut).all()) if tail}
     convs = (
         db.query(Conversation)
         .filter(Conversation.channel == "whatsapp", Conversation.blocked.is_not(True))
@@ -50,7 +58,7 @@ def audience_for_label(db: Session, label: str = "") -> tuple[list[Conversation]
             continue
         if target and target not in _parse_labels(c.labels_json):
             continue
-        if c.phone in opted_out:
+        if _phone_tail(c.phone) in opted_out:
             skipped += 1
             continue
         eligible.append(c)
@@ -104,13 +112,24 @@ async def send_broadcast(db: Session, campaign_id: int, *, author: str = "") -> 
     camp = db.query(BroadcastCampaign).filter(BroadcastCampaign.id == campaign_id).first()
     if not camp:
         raise HTTPException(status_code=404, detail="Difusión no encontrada.")
-    if camp.status == "enviada":
-        raise HTTPException(status_code=409, detail="Esta difusión ya fue enviada.")
+    if camp.status in ("enviada", "enviando"):
+        raise HTTPException(status_code=409, detail="Esta difusión ya fue enviada o se está enviando.")
     tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.id == camp.template_id).first()
     if not tpl:
         raise HTTPException(status_code=404, detail="Plantilla no encontrada.")
     if tpl.status != "APPROVED":
         raise HTTPException(status_code=400, detail="Solo se pueden enviar plantillas aprobadas.")
+
+    # Reserva atómica: si dos clics llegan a la vez, solo uno cambia el estado y envía.
+    claimed = (
+        db.query(BroadcastCampaign)
+        .filter(BroadcastCampaign.id == campaign_id, BroadcastCampaign.status.in_(("borrador", "programada")))
+        .update({BroadcastCampaign.status: "enviando"}, synchronize_session=False)
+    )
+    db.commit()
+    if not claimed:
+        raise HTTPException(status_code=409, detail="Esta difusión ya fue enviada o se está enviando.")
+    db.refresh(camp)
 
     eligible, skipped = audience_for_label(db, camp.label_filter)
     params = json.loads(camp.params_json or "[]")
@@ -128,10 +147,14 @@ async def send_broadcast(db: Session, campaign_id: int, *, author: str = "") -> 
             sent += 1
         except HTTPException:
             failed += 1
+        except Exception:  # un fallo inesperado no debe cortar el envío al resto
+            log.exception("Difusión %s: falló el envío al chat %s", campaign_id, conv.id)
+            db.rollback()
+            failed += 1
     camp.sent_count = sent
     camp.failed_count = failed
     camp.skipped_opt_out = skipped
-    camp.status = "enviada"
+    camp.status = "fallida" if sent == 0 and failed > 0 else "enviada"
     db.commit()
     db.refresh(camp)
     return camp

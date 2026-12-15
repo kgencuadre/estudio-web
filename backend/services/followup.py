@@ -1,10 +1,14 @@
 """Seguimiento después del servicio: agradecer, pedir opinión y moderar antes de publicar."""
 import json
+import logging
 
 from sqlalchemy.orm import Session
 
 from backend.models import Client, ClientReview, Conversation, SiteSettings
 from backend.services import business, handoff, inbox, push_notifications
+from backend.services.delivery import deliver_notice
+
+log = logging.getLogger(__name__)
 
 AUTHOR = "Seguimiento"
 BAD_RATING_MAX = 3
@@ -24,7 +28,7 @@ def send_thank_you_and_ask_review(
     if client_id:
         conv = (
             db.query(Conversation)
-            .filter(Conversation.client_id == client_id, Conversation.blocked.is_(False))
+            .filter(Conversation.client_id == client_id, Conversation.channel == "whatsapp", Conversation.blocked.is_(False))
             .order_by(Conversation.id.desc())
             .first()
         )
@@ -42,6 +46,10 @@ def send_thank_you_and_ask_review(
         f"¡Muchas gracias por elegir {studio}, {name}! "
         "¿Cómo calificarías tu experiencia del 1 al 5 y qué te pareció la atención?"
     )
+    delivered, reason = deliver_notice(db, conv, text)
+    if not delivered:
+        log.warning("Seguimiento %s no salió (chat %s): %s", ext_id, conv.id, reason)
+        return False
     inbox.add_message(db, conv.id, role="assistant", content=text, external_id=ext_id, sender="auto", author=AUTHOR)
     db.commit()
     return True

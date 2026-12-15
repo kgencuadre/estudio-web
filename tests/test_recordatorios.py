@@ -45,7 +45,8 @@ def _seed_reminder_data(db, *, appt_dt: datetime):
     return client_row, conv, appt
 
 
-def test_recordatorios_apagados_y_reloj_simulado_una_sola_vez(client, auth):
+def test_recordatorios_apagados_y_reloj_simulado_una_sola_vez(client, auth, monkeypatch):
+    monkeypatch.setattr("backend.services.reminders.deliver_notice", lambda db, conv, text: (True, ""))
     from backend.services import reminders
 
     tz = ZoneInfo("America/Santiago")
@@ -96,3 +97,15 @@ def test_recordatorios_apagados_y_reloj_simulado_una_sola_vez(client, auth):
         assert "confirmada" in reply.lower()
         appt_db = db.get(Appointment, appt_id)
         assert appt_db.status == "confirmada"
+
+
+def test_recordatorio_que_no_sale_no_se_anota_como_enviado(monkeypatch):
+    from backend.services import reminders
+
+    monkeypatch.setattr(reminders, "deliver_notice", lambda db, conv, text: (False, "sin credenciales"))
+    with SessionLocal() as db:
+        conv = Conversation(channel="whatsapp", session_key="wa:56900000001", phone="+56900000001")
+        db.add(conv)
+        db.commit()
+        assert reminders._send_once(db, conv, "reminder:test:1", "hola") is False
+        assert db.query(Message).filter(Message.conversation_id == conv.id).count() == 0

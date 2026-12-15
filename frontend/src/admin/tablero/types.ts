@@ -100,6 +100,7 @@ export interface MoveRuleResult {
   push_sent: boolean;
   needs_confirmation: boolean;
   preview_message: string;
+  notice_error?: string;
 }
 
 export interface BoardOptions {

@@ -422,7 +422,7 @@ def run_column_rules(
     confirm_client: bool = False,
 ) -> dict:
     result = {"triggered": False, "client_notified": False, "push_sent": False, "needs_confirmation": False, "preview_message": ""}
-    if source_column_id == target_column.id:
+    if source_column_id == target_column.id and not confirm_client:
         return result
     rule = db.query(BoardRule).filter(BoardRule.column_id == target_column.id).first()
     if not rule or not rule.enabled:
@@ -449,13 +449,17 @@ def run_column_rules(
         result["push_sent"] = True
 
     if rule.notify_client:
-        sent = automations.dispatch_board_notice(
+        sent, reason = automations.dispatch_board_notice(
             db,
             conversation_id=card.conversation_id,
             client_id=card.client_id,
             message=msg,
         )
         result["client_notified"] = sent
+        if not sent:
+            # Sin aviso real no se marca la columna como avisada: se puede reintentar al volver a moverla.
+            result["notice_error"] = reason
+            return result
 
     card.last_notified_column_id = target_column.id
     db.commit()

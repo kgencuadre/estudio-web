@@ -100,6 +100,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       setEditingNoteCardId(null);
       setEditingNoteText('');
       await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la nota.');
     } finally {
       setSavingNote(false);
     }
@@ -133,6 +135,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   };
 
   const handleDeleteColumn = async (colId: number) => {
+    if (!window.confirm('¿Borrar esta columna? Esta acción no se puede deshacer.')) return;
     try {
       await deleteColumn(colId);
       await load();
@@ -188,12 +191,16 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         setPendingConfirm(null);
       }
       await load();
+      if (res.rule_result?.notice_error) {
+        setError(`No se pudo avisar al cliente: ${res.rule_result.notice_error}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo mover la tarjeta.');
     }
   };
 
   const handleDeleteCard = async (cardId: number) => {
+    if (!window.confirm('¿Borrar esta tarjeta? Esta acción no se puede deshacer.')) return;
     try {
       await deleteCard(cardId);
       await load();

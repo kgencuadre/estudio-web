@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Send, X } from 'lucide-react';
 import { apiFetch } from '../../../api';
 
@@ -60,7 +60,10 @@ export function PlantillasSheet({ convId, onClose, onSent }: Props) {
     }
   };
 
+  const sendingRef = useRef(false);
   const send = async (tplId: number) => {
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setError('');
     const params = paramsText.split(',').map((s) => s.trim()).filter(Boolean);
     try {
@@ -69,6 +72,8 @@ export function PlantillasSheet({ convId, onClose, onSent }: Props) {
       onClose();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo enviar la plantilla.');
+    } finally {
+      sendingRef.current = false;
     }
   };
 

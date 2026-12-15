@@ -1,10 +1,14 @@
 """Recordatorios automáticos antes de la cita y por saldo pendiente, por el canal del cliente."""
+import logging
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from backend.models import Appointment, Client, Conversation, ReminderConfig
 from backend.services import availability, business, inbox
+from backend.services.delivery import deliver_notice
+
+log = logging.getLogger(__name__)
 
 AUTHOR = "Recordatorio"
 
@@ -47,7 +51,7 @@ def _find_conversation(db: Session, *, client_id: int | None, phone: str) -> Con
     if client_id:
         conv = (
             db.query(Conversation)
-            .filter(Conversation.client_id == client_id, Conversation.blocked.is_(False))
+            .filter(Conversation.client_id == client_id, Conversation.channel == "whatsapp", Conversation.blocked.is_(False))
             .order_by(Conversation.id.desc())
             .first()
         )
@@ -56,7 +60,7 @@ def _find_conversation(db: Session, *, client_id: int | None, phone: str) -> Con
     clean = _digits(phone)
     if len(clean) >= 8:
         tail = clean[-8:]
-        for conv in db.query(Conversation).filter(Conversation.blocked.is_(False)).order_by(Conversation.id.desc()).all():
+        for conv in db.query(Conversation).filter(Conversation.channel == "whatsapp", Conversation.blocked.is_(False)).order_by(Conversation.id.desc()).all():
             if _digits(conv.phone).endswith(tail):
                 return conv
     return None
@@ -64,6 +68,11 @@ def _find_conversation(db: Session, *, client_id: int | None, phone: str) -> Con
 
 def _send_once(db: Session, conv: Conversation, external_id: str, text: str) -> bool:
     if inbox.already_sent(db, external_id):
+        return False
+    delivered, reason = deliver_notice(db, conv, text)
+    if not delivered:
+        # Sin envío no se anota el mensaje: así el siguiente intento lo vuelve a probar.
+        log.warning("Recordatorio %s no salió (chat %s): %s", external_id, conv.id, reason)
         return False
     inbox.add_message(db, conv.id, role="assistant", content=text, external_id=external_id, sender="auto", author=AUTHOR)
     db.commit()
@@ -129,6 +138,8 @@ def handle_reminder_reply(db: Session, conv: Conversation, user_message: str) ->
     """Procesa CONFIRMAR o REPROGRAMAR cuando el cliente responde a un recordatorio."""
     clean = (user_message or "").strip().lower()
     if clean not in ("confirmar", "confirmo", "reprogramar"):
+        return None
+    if conv.channel != "whatsapp":
         return None
     today_iso = business.today(db).isoformat()
     q = db.query(Appointment).filter(
