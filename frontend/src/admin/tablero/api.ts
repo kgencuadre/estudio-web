@@ -72,8 +72,14 @@ export const updateCard = (
     due_date?: string;
     assigned_to?: string;
     labels?: string[];
+    client_id?: number | null;
+    package_id?: number | null;
+    gallery_id?: number | null;
   },
 ) => apiFetch<BoardCard>(`/api/board/cards/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, true);
+
+export const syncCardFavorites = (cardId: number) =>
+  apiFetch<BoardComment>(`/api/board/cards/${cardId}/sync-favorites`, { method: 'POST' }, true);
 
 export const deleteCard = (id: number) =>
   apiFetch<{ ok: boolean }>(`/api/board/cards/${id}`, { method: 'DELETE' }, true);

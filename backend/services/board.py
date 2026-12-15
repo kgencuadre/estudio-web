@@ -4,7 +4,7 @@ import json
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import Appointment, BoardCard, BoardColumn, BoardRule, BoardSubtask, Client, Conversation, Gallery, Order, Package, StaffUser
+from backend.models import Appointment, BoardCard, BoardColumn, BoardComment, BoardRule, BoardSubtask, Client, Conversation, Gallery, Order, Package, Photo, StaffUser
 from backend.services import automations, catalog, modules, push_notifications, terms
 from backend.services.auth import OWNER
 
@@ -54,6 +54,7 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
     gallery = db.get(Gallery, card.gallery_id) if (db and card.gallery_id) else None
     appt = db.get(Appointment, card.appointment_id) if (db and card.appointment_id) else None
     order = db.get(Order, card.order_id) if (db and card.order_id) else None
+    pkg = db.get(Package, card.package_id) if (db and card.package_id) else None
 
     balance = round(max((client.total_amount or 0) - (client.amount_paid or 0), 0), 2) if client else 0
 
@@ -80,6 +81,7 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
         "gallery_slug": gallery.slug if gallery else "",
         "gallery_title": gallery.title if gallery else "",
         "package_id": card.package_id,
+        "package_name": pkg.name if pkg else "",
         "subtasks_done": sum(1 for s in subtasks if s.done),
         "subtasks_total": len(subtasks),
         "subtasks": [
@@ -197,9 +199,11 @@ def board_options(db: Session) -> dict:
             "gallery_id": gal.id if gal else None,
         })
     staff_names = [OWNER, *[u.name for u in db.query(StaffUser).order_by(StaffUser.name).all()]]
+    galleries = db.query(Gallery).order_by(Gallery.id.desc()).all()
     return {
         "clients": out_clients,
         "packages": [{"id": p.id, "name": p.name} for p in packages],
+        "galleries": [{"id": g.id, "title": g.title, "slug": g.slug, "client_id": g.client_id} for g in galleries],
         "staff": staff_names,
     }
 
@@ -456,3 +460,53 @@ def run_column_rules(
     db.commit()
     result["triggered"] = True
     return result
+
+
+def sync_gallery_favorites_to_board(db: Session, gallery: Gallery) -> list[BoardCard]:
+    """Actualiza la nota de fotos seleccionadas en las tarjetas vinculadas a esta galería."""
+    if not modules.enabled(db)["tablero"]:
+        return []
+    cards = db.query(BoardCard).filter(BoardCard.gallery_id == gallery.id).all()
+    if not cards and gallery.client_id:
+        cards = db.query(BoardCard).filter(BoardCard.client_id == gallery.client_id).all()
+    if not cards:
+        return []
+    favs = (
+        db.query(Photo)
+        .filter(Photo.gallery_id == gallery.id, Photo.is_client_favorite.is_(True))
+        .order_by(Photo.id)
+        .all()
+    )
+    names = [(p.original_name or p.filename) for p in favs]
+    text = f"Fotos seleccionadas ({len(names)}): {', '.join(names)}" if names else "Fotos seleccionadas (0): ninguna"
+    for card in cards:
+        existing = (
+            db.query(BoardComment)
+            .filter(BoardComment.card_id == card.id, BoardComment.text.like("Fotos seleccionadas%"))
+            .order_by(BoardComment.id)
+            .first()
+        )
+        if existing:
+            existing.text = text
+        else:
+            db.add(BoardComment(card_id=card.id, author="Galería", text=text))
+    db.commit()
+    return cards
+
+
+def sync_card_favorites(db: Session, card: BoardCard) -> BoardComment | None:
+    gallery = db.get(Gallery, card.gallery_id) if card.gallery_id else None
+    if gallery is None and card.client_id:
+        gallery = db.query(Gallery).filter(Gallery.client_id == card.client_id).order_by(Gallery.id.desc()).first()
+    if gallery is None:
+        return None
+    if card.gallery_id is None:
+        card.gallery_id = gallery.id
+        db.commit()
+    sync_gallery_favorites_to_board(db, gallery)
+    return (
+        db.query(BoardComment)
+        .filter(BoardComment.card_id == card.id, BoardComment.text.like("Fotos seleccionadas%"))
+        .order_by(BoardComment.id)
+        .first()
+    )

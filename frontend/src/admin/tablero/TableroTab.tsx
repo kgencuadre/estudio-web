@@ -27,7 +27,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [columns, setColumns] = useState<BoardColumn[]>([]);
   const [allLabels, setAllLabels] = useState<string[]>([]);
   const [deliveries, setDeliveries] = useState<BoardDeliveriesData>({ cards: [], overloaded_days: [], scope: 'week' });
-  const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [], staff: [] });
+  const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [], galleries: [], staff: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeColId, setActiveColId] = useState<number | null>(null);
@@ -329,6 +329,11 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               <p className="text-xs text-slate-300 truncate">{card.client_name}</p>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
+              {card.package_name && (
+                <span className="inline-flex items-center rounded-md bg-slate-900 px-2 py-0.5 text-xs text-amber-200">
+                  {card.package_name}
+                </span>
+              )}
               {deadlineBadge(card.deadline_status, card.due_date)}
               {card.assigned_to && (
                 <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs text-slate-200">
@@ -773,7 +778,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       {selectedCard && (
         <TarjetaDetalle
           card={selectedCard}
-          staff={options.staff}
+          options={options}
           onClose={() => setSelectedCard(null)}
           onSaved={load}
           onOpenChat={(conversationId) => {

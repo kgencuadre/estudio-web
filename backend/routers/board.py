@@ -27,6 +27,7 @@ from backend.services.board import (
     next_column_position,
     run_column_rules,
     serialize_card,
+    sync_card_favorites,
     upsert_rule,
 )
 
@@ -78,6 +79,9 @@ class CardUpdate(BaseModel):
     priority: Priority | None = None
     labels: list[str] | None = None
     due_date: str | None = Field(default=None, max_length=20)
+    client_id: int | None = None
+    package_id: int | None = None
+    gallery_id: int | None = None
 
 
 class CardMove(BaseModel):
@@ -248,9 +252,40 @@ def update_card(card_id: int, body: CardUpdate, request: Request, db: Session = 
         card.labels_json = json.dumps([lbl.strip() for lbl in body.labels if lbl.strip()], ensure_ascii=False)
     if body.due_date is not None:
         card.due_date = body.due_date.strip()
+    if "client_id" in body.model_fields_set:
+        card.client_id = body.client_id
+        conv_id, gal_id = _resolve_client_links(db, body.client_id)
+        card.conversation_id = conv_id
+        if "gallery_id" not in body.model_fields_set and card.gallery_id is None:
+            card.gallery_id = gal_id
+    if "gallery_id" in body.model_fields_set:
+        card.gallery_id = body.gallery_id
+    if "package_id" in body.model_fields_set:
+        card.package_id = body.package_id
     db.commit()
     db.refresh(card)
+    if "package_id" in body.model_fields_set and body.package_id and not card.subtasks:
+        apply_package_template(db, card)
     return serialize_card(card, db)
+
+
+@router.post("/cards/{card_id}/sync-favorites")
+def sync_favorites(card_id: int, request: Request, db: Session = Depends(get_db)):
+    card = db.get(BoardCard, card_id)
+    if not card:
+        raise HTTPException(404, "Tarjeta no encontrada.")
+    _ensure_card_access(request, card)
+    comment = sync_card_favorites(db, card)
+    if comment is None:
+        raise HTTPException(404, "Esta tarjeta no tiene galería vinculada.")
+    return {
+        "id": comment.id,
+        "author": comment.author,
+        "text": comment.text,
+        "attachment_url": comment.attachment_url,
+        "attachment_name": comment.attachment_name,
+        "created_at": comment.created_at.isoformat() if comment.created_at else "",
+    }
 
 
 @router.delete("/cards/{card_id}")

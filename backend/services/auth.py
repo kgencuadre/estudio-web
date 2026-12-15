@@ -58,6 +58,7 @@ STAFF_ROUTES = frozenset(
         ("POST", "/cards/{card_id}/subtasks"),
         ("PATCH", "/subtasks/{subtask_id}"),
         ("POST", "/cards/{card_id}/comments"),
+        ("POST", "/cards/{card_id}/sync-favorites"),
         ("DELETE", "/comments/{comment_id}"),
         ("GET", "/attachments/{filename}"),
     )

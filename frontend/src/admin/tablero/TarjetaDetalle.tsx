@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, MessageSquare, Paperclip, Plus, Send, Square, Trash2, User, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, Image as ImageIcon, MessageSquare, Paperclip, Plus, Send, Square, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
-import { addComment, addSubtask, deleteComment, deleteSubtask, reorderSubtasks, updateCard, updateSubtask } from './api';
-import type { BoardCard, BoardComment, BoardSubtask, CardPriority, DeadlineStatus } from './types';
+import { addComment, addSubtask, deleteComment, deleteSubtask, reorderSubtasks, syncCardFavorites, updateCard, updateSubtask } from './api';
+import type { BoardCard, BoardComment, BoardOptions, BoardSubtask, CardPriority, DeadlineStatus } from './types';
 
 export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
   if (!dueDate) return null;
@@ -24,20 +24,24 @@ export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
 
 interface Props {
   card: BoardCard;
-  staff: string[];
+  options: BoardOptions;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onOpenChat: (conversationId: number) => void;
   onOpenClient: (clientId: number) => void;
 }
 
-export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenChat, onOpenClient }: Props) {
+export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpenChat, onOpenClient }: Props) {
+  const { staff, clients, packages, galleries } = options;
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
   const [dueDate, setDueDate] = useState(card.due_date);
   const [assignedTo, setAssignedTo] = useState(card.assigned_to);
   const [priority, setPriority] = useState<CardPriority>(card.priority);
   const [labelsInput, setLabelsInput] = useState((card.labels ?? []).join(', '));
+  const [clientId, setClientId] = useState<string>(card.client_id ? String(card.client_id) : '');
+  const [packageId, setPackageId] = useState<string>(card.package_id ? String(card.package_id) : '');
+  const [galleryId, setGalleryId] = useState<string>(card.gallery_id ? String(card.gallery_id) : '');
   const [subtasks, setSubtasks] = useState<BoardSubtask[]>(card.subtasks ?? []);
   const [newSubtask, setNewSubtask] = useState('');
   const [comments, setComments] = useState<BoardComment[]>(card.comments ?? []);
@@ -102,6 +106,20 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
     await onSaved();
   };
 
+  const handleSyncFavorites = async () => {
+    setCommentError('');
+    try {
+      const synced = await syncCardFavorites(card.id);
+      setComments((prev) => {
+        const exists = prev.some((c) => c.id === synced.id);
+        return exists ? prev.map((c) => (c.id === synced.id ? synced : c)) : [...prev, synced];
+      });
+      await onSaved();
+    } catch (err) {
+      setCommentError(err instanceof Error ? err.message : 'No se pudieron traer las seleccionadas.');
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
@@ -114,6 +132,9 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
         assigned_to: assignedTo,
         priority,
         labels: labelsInput.split(',').map((s) => s.trim()).filter(Boolean),
+        client_id: clientId ? Number(clientId) : null,
+        package_id: packageId ? Number(packageId) : null,
+        gallery_id: galleryId ? Number(galleryId) : null,
       });
       await onSaved();
       onClose();
@@ -264,6 +285,53 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
               className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
             />
           </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+              {t('{Cliente}')}
+              <select
+                value={clientId}
+                onChange={(e) => setClientId(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              >
+                <option value="">{t('Sin {cliente}')}</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+              {t('{Servicio}')}
+              <select
+                value={packageId}
+                onChange={(e) => setPackageId(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              >
+                <option value="">{t('Sin {servicio}')}</option>
+                {packages.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+              Galería
+              <select
+                value={galleryId}
+                onChange={(e) => setGalleryId(e.target.value)}
+                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              >
+                <option value="">Sin galería</option>
+                {galleries.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
@@ -353,7 +421,19 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
         </div>
 
         <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
-          <h4 className="text-sm font-semibold text-white">Comentarios internos y adjuntos</h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-semibold text-white">Comentarios internos y adjuntos</h4>
+            {(card.gallery_id || card.client_id) && (
+              <button
+                type="button"
+                onClick={() => void handleSyncFavorites()}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-700"
+              >
+                <ImageIcon className="h-4 w-4" />
+                Traer seleccionadas de galería
+              </button>
+            )}
+          </div>
           {commentError && (
             <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
               {commentError}

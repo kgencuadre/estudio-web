@@ -340,6 +340,8 @@ def toggle_client_favorite(slug: str, photo_id: int, pt: str = "", db: Session =
         raise HTTPException(status_code=404, detail="Foto no encontrada")
     photo.is_client_favorite = not bool(photo.is_client_favorite)
     db.commit()
+    from backend.services.board import sync_gallery_favorites_to_board
+    sync_gallery_favorites_to_board(db, gallery)
     return {
         "id": photo.id,
         "is_client_favorite": photo.is_client_favorite,

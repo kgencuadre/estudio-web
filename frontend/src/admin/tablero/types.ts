@@ -40,6 +40,7 @@ export interface BoardCard {
   gallery_slug: string;
   gallery_title: string;
   package_id: number | null;
+  package_name: string;
   subtasks_done: number;
   subtasks_total: number;
   subtasks: BoardSubtask[];
@@ -103,5 +104,6 @@ export interface BoardOptions {
     gallery_id: number | null;
   }[];
   packages: { id: number; name: string }[];
+  galleries: { id: number; title: string; slug: string; client_id: number | null }[];
   staff: string[];
 }
