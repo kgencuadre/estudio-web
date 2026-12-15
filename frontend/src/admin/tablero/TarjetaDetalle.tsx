@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, MessageSquare, Plus, Square, Trash2, User, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, MessageSquare, Paperclip, Plus, Send, Square, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
-import { addSubtask, deleteSubtask, reorderSubtasks, updateCard, updateSubtask } from './api';
-import type { BoardCard, BoardSubtask, CardPriority, DeadlineStatus } from './types';
+import { addComment, addSubtask, deleteComment, deleteSubtask, reorderSubtasks, updateCard, updateSubtask } from './api';
+import type { BoardCard, BoardComment, BoardSubtask, CardPriority, DeadlineStatus } from './types';
 
 export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
   if (!dueDate) return null;
@@ -24,13 +24,14 @@ export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
 
 interface Props {
   card: BoardCard;
+  staff: string[];
   onClose: () => void;
   onSaved: () => Promise<void>;
   onOpenChat: (conversationId: number) => void;
   onOpenClient: (clientId: number) => void;
 }
 
-export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onOpenClient }: Props) {
+export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenChat, onOpenClient }: Props) {
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
   const [dueDate, setDueDate] = useState(card.due_date);
@@ -38,6 +39,10 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
   const [priority, setPriority] = useState<CardPriority>(card.priority);
   const [subtasks, setSubtasks] = useState<BoardSubtask[]>(card.subtasks ?? []);
   const [newSubtask, setNewSubtask] = useState('');
+  const [comments, setComments] = useState<BoardComment[]>(card.comments ?? []);
+  const [commentText, setCommentText] = useState('');
+  const [commentFile, setCommentFile] = useState<File | null>(null);
+  const [commentError, setCommentError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const doneCount = subtasks.filter((s) => s.done).length;
@@ -73,6 +78,26 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
   const handleDeleteSubtask = async (subId: number) => {
     await deleteSubtask(subId);
     setSubtasks((prev) => prev.filter((s) => s.id !== subId));
+    await onSaved();
+  };
+
+  const handleAddComment = async () => {
+    if (!commentText.trim() && !commentFile) return;
+    setCommentError('');
+    try {
+      const created = await addComment(card.id, commentText, commentFile);
+      setComments((prev) => [...prev, created]);
+      setCommentText('');
+      setCommentFile(null);
+      await onSaved();
+    } catch (err) {
+      setCommentError(err instanceof Error ? err.message : 'No se pudo enviar el comentario.');
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    await deleteComment(commentId);
+    setComments((prev) => prev.filter((c) => c.id !== commentId));
     await onSaved();
   };
 
@@ -190,13 +215,28 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
               Responsable
-              <input
-                type="text"
-                value={assignedTo}
-                onChange={(e) => setAssignedTo(e.target.value)}
-                placeholder="Nombre"
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
-              />
+              {staff.length > 0 ? (
+                <select
+                  value={assignedTo}
+                  onChange={(e) => setAssignedTo(e.target.value)}
+                  className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                >
+                  <option value="">Sin asignar</option>
+                  {staff.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={assignedTo}
+                  onChange={(e) => setAssignedTo(e.target.value)}
+                  placeholder="Nombre"
+                  className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+                />
+              )}
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
               Prioridad
@@ -297,6 +337,76 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
             >
               <Plus className="h-4 w-4" />
             </button>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
+          <h4 className="text-sm font-semibold text-white">Comentarios internos y adjuntos</h4>
+          {commentError && (
+            <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+              {commentError}
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            {comments.map((c) => (
+              <div key={c.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-amber-300">
+                    {c.author || 'Equipo'} · {c.created_at ? c.created_at.slice(0, 10) : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void handleDeleteComment(c.id)}
+                    aria-label="Eliminar comentario"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-rose-300"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="text-sm text-white break-words">{c.text}</p>
+                {c.attachment_url && (
+                  <a
+                    href={c.attachment_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-300 hover:underline"
+                  >
+                    <Paperclip className="h-3.5 w-3.5" />
+                    {c.attachment_name || 'Archivo adjunto'}
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col gap-2">
+            <textarea
+              rows={2}
+              value={commentText}
+              onChange={(e) => setCommentText(e.target.value)}
+              placeholder="Escribe una nota interna…"
+              aria-label="Comentario interno"
+              className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-400"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-medium text-slate-200 cursor-pointer hover:bg-slate-700">
+                <Paperclip className="h-4 w-4" />
+                {commentFile ? commentFile.name : 'Adjuntar imagen o video'}
+                <input
+                  type="file"
+                  accept="image/*,video/*"
+                  className="sr-only"
+                  onChange={(e) => setCommentFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => void handleAddComment()}
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+              >
+                <Send className="h-4 w-4" />
+                Enviar nota
+              </button>
+            </div>
           </div>
         </div>
       </div>

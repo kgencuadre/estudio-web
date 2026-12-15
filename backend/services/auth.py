@@ -47,6 +47,20 @@ STAFF_ROUTES = frozenset(
         ("POST DELETE", "/push/subscriptions"),
     )
     for method in methods.split()
+) | frozenset(
+    (method, f"/api/board{path}")
+    for methods, path in (
+        ("GET", ""),
+        ("GET", "/options"),
+        ("PATCH", "/cards/{card_id}"),
+        ("POST", "/cards/{card_id}/move"),
+        ("POST", "/cards/{card_id}/subtasks"),
+        ("PATCH", "/subtasks/{subtask_id}"),
+        ("POST", "/cards/{card_id}/comments"),
+        ("DELETE", "/comments/{comment_id}"),
+        ("GET", "/attachments/{filename}"),
+    )
+    for method in methods.split()
 )
 
 

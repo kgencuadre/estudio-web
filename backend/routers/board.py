@@ -1,16 +1,20 @@
 """Rutas del tablero de trabajo."""
 import json
+from pathlib import Path
 from typing import Literal
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from backend.config import settings
 from backend.database import get_db
-from backend.models import BoardCard, BoardColumn, BoardSubtask, Package
-from backend.services import catalog
-from backend.services.auth import verify_admin_token
+from backend.models import BoardCard, BoardColumn, BoardComment, BoardSubtask, Package
+from backend.services import catalog, upload_safety
+from backend.services.auth import OWNER, verify_admin_token
 from backend.services.board import (
     _resolve_client_links,
     apply_package_template,
@@ -25,6 +29,12 @@ from backend.services.board import (
 router = APIRouter(prefix="/api/board", tags=["tablero"], dependencies=[Depends(verify_admin_token)])
 
 Priority = Literal["baja", "normal", "alta", "urgente"]
+
+
+def _ensure_card_access(request: Request, card: BoardCard) -> None:
+    author = getattr(request.state, "author", OWNER)
+    if author != OWNER and card.assigned_to.strip().casefold() != author.strip().casefold():
+        raise HTTPException(403, "Solo puedes actualizar tus tarjetas asignadas.")
 
 
 class ColumnCreate(BaseModel):
@@ -187,10 +197,11 @@ def create_card(body: CardCreate, db: Session = Depends(get_db)):
 
 
 @router.patch("/cards/{card_id}")
-def update_card(card_id: int, body: CardUpdate, db: Session = Depends(get_db)):
+def update_card(card_id: int, body: CardUpdate, request: Request, db: Session = Depends(get_db)):
     card = db.get(BoardCard, card_id)
     if not card:
         raise HTTPException(404, "Tarjeta no encontrada.")
+    _ensure_card_access(request, card)
     if body.title is not None:
         title = body.title.strip()
         if not title:
@@ -222,10 +233,11 @@ def delete_card(card_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/cards/{card_id}/move")
-def move_board_card(card_id: int, body: CardMove, db: Session = Depends(get_db)):
+def move_board_card(card_id: int, body: CardMove, request: Request, db: Session = Depends(get_db)):
     card = db.get(BoardCard, card_id)
     if not card:
         raise HTTPException(404, "Tarjeta no encontrada.")
+    _ensure_card_access(request, card)
     if not db.get(BoardColumn, body.column_id):
         raise HTTPException(404, "Columna destino no encontrada.")
     moved = move_card(db, card, body.column_id, body.position)
@@ -253,9 +265,11 @@ def save_template(package_id: int, body: TemplateUpdate, db: Session = Depends(g
 
 
 @router.post("/cards/{card_id}/subtasks", status_code=201)
-def add_subtask(card_id: int, body: SubtaskCreate, db: Session = Depends(get_db)):
-    if not db.get(BoardCard, card_id):
+def add_subtask(card_id: int, body: SubtaskCreate, request: Request, db: Session = Depends(get_db)):
+    card = db.get(BoardCard, card_id)
+    if not card:
         raise HTTPException(404, "Tarjeta no encontrada.")
+    _ensure_card_access(request, card)
     title = body.title.strip()
     if not title:
         raise HTTPException(422, "El título de la tarea es obligatorio.")
@@ -269,10 +283,13 @@ def add_subtask(card_id: int, body: SubtaskCreate, db: Session = Depends(get_db)
 
 
 @router.patch("/subtasks/{subtask_id}")
-def update_subtask(subtask_id: int, body: SubtaskUpdate, db: Session = Depends(get_db)):
+def update_subtask(subtask_id: int, body: SubtaskUpdate, request: Request, db: Session = Depends(get_db)):
     sub = db.get(BoardSubtask, subtask_id)
     if not sub:
         raise HTTPException(404, "Subtarea no encontrada.")
+    card = db.get(BoardCard, sub.card_id)
+    if card:
+        _ensure_card_access(request, card)
     if body.title is not None:
         title = body.title.strip()
         if not title:
@@ -309,5 +326,78 @@ def delete_subtask(subtask_id: int, db: Session = Depends(get_db)):
     if not sub:
         raise HTTPException(404, "Subtarea no encontrada.")
     db.delete(sub)
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/cards/{card_id}/comments", status_code=201)
+def add_comment(
+    card_id: int,
+    request: Request,
+    text: str = Form(default=""),
+    file: UploadFile | None = File(default=None),
+    db: Session = Depends(get_db),
+):
+    card = db.get(BoardCard, card_id)
+    if not card:
+        raise HTTPException(404, "Tarjeta no encontrada.")
+    _ensure_card_access(request, card)
+    clean_text = text.strip()
+    if not clean_text and file is None:
+        raise HTTPException(422, "Escribe un comentario o adjunta un archivo.")
+
+    attachment_url = ""
+    attachment_name = ""
+    if file is not None and (file.filename or file.size):
+        safe = upload_safety.check_upload(file)
+        board_dir = Path(settings.UPLOAD_DIR) / "board"
+        board_dir.mkdir(parents=True, exist_ok=True)
+        stored_name = f"{card_id}_{uuid4().hex}{safe.extension}"
+        (board_dir / stored_name).write_bytes(safe.data)
+        attachment_url = f"/api/board/attachments/{stored_name}"
+        attachment_name = safe.name
+
+    author = getattr(request.state, "author", OWNER)
+    comment = BoardComment(
+        card_id=card_id,
+        author=author,
+        text=clean_text or f"Adjunto: {attachment_name}",
+        attachment_url=attachment_url,
+        attachment_name=attachment_name,
+    )
+    db.add(comment)
+    db.commit()
+    db.refresh(comment)
+    return {
+        "id": comment.id,
+        "author": comment.author,
+        "text": comment.text,
+        "attachment_url": comment.attachment_url,
+        "attachment_name": comment.attachment_name,
+        "created_at": comment.created_at.isoformat() if comment.created_at else "",
+    }
+
+
+@router.get("/attachments/{filename}")
+def get_attachment(filename: str):
+    safe_name = Path(filename).name
+    path = Path(settings.UPLOAD_DIR) / "board" / safe_name
+    if not path.is_file():
+        raise HTTPException(404, "Archivo no encontrado.")
+    return FileResponse(path, filename=safe_name)
+
+
+@router.delete("/comments/{comment_id}")
+def delete_comment(comment_id: int, request: Request, db: Session = Depends(get_db)):
+    comment = db.get(BoardComment, comment_id)
+    if not comment:
+        raise HTTPException(404, "Comentario no encontrado.")
+    card = db.get(BoardCard, comment.card_id)
+    if card:
+        _ensure_card_access(request, card)
+    if comment.attachment_url:
+        name = Path(comment.attachment_url).name
+        (Path(settings.UPLOAD_DIR) / "board" / name).unlink(missing_ok=True)
+    db.delete(comment)
     db.commit()
     return {"ok": True}

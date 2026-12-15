@@ -8,6 +8,15 @@ export interface BoardSubtask {
   position: number;
 }
 
+export interface BoardComment {
+  id: number;
+  author: string;
+  text: string;
+  attachment_url: string;
+  attachment_name: string;
+  created_at: string;
+}
+
 export interface BoardCard {
   id: number;
   column_id: number;
@@ -35,6 +44,7 @@ export interface BoardCard {
   subtasks_total: number;
   subtasks: BoardSubtask[];
   comments_count: number;
+  comments: BoardComment[];
 }
 
 export interface ServiceTemplate {
@@ -64,4 +74,5 @@ export interface BoardOptions {
     gallery_id: number | null;
   }[];
   packages: { id: number; name: string }[];
+  staff: string[];
 }

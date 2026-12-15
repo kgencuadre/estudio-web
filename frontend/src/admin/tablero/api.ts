@@ -1,5 +1,5 @@
 import { apiFetch } from '../../api';
-import type { BoardCard, BoardColumn, BoardData, BoardOptions, BoardSubtask, CardPriority, ServiceTemplate } from './types';
+import type { BoardCard, BoardColumn, BoardComment, BoardData, BoardOptions, BoardSubtask, CardPriority, ServiceTemplate } from './types';
 
 export const getBoard = () => apiFetch<BoardData>('/api/board', {}, true);
 
@@ -65,3 +65,13 @@ export const reorderSubtasks = (cardId: number, subtask_ids: number[]) =>
 
 export const deleteSubtask = (subtaskId: number) =>
   apiFetch<{ ok: boolean }>(`/api/board/subtasks/${subtaskId}`, { method: 'DELETE' }, true);
+
+export const addComment = (cardId: number, text: string, file?: File | null) => {
+  const form = new FormData();
+  form.append('text', text);
+  if (file) form.append('file', file);
+  return apiFetch<BoardComment>(`/api/board/cards/${cardId}/comments`, { method: 'POST', body: form }, true);
+};
+
+export const deleteComment = (commentId: number) =>
+  apiFetch<{ ok: boolean }>(`/api/board/comments/${commentId}`, { method: 'DELETE' }, true);

@@ -23,7 +23,7 @@ interface TableroProps {
 
 export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [columns, setColumns] = useState<BoardColumn[]>([]);
-  const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [] });
+  const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [], staff: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeColId, setActiveColId] = useState<number | null>(null);
@@ -550,6 +550,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       {selectedCard && (
         <TarjetaDetalle
           card={selectedCard}
+          staff={options.staff}
           onClose={() => setSelectedCard(null)}
           onSaved={load}
           onOpenChat={(conversationId) => {

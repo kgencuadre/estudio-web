@@ -4,8 +4,9 @@ import json
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import Appointment, BoardCard, BoardColumn, BoardSubtask, Client, Conversation, Gallery, Order, Package
+from backend.models import Appointment, BoardCard, BoardColumn, BoardSubtask, Client, Conversation, Gallery, Order, Package, StaffUser
 from backend.services import catalog, modules, terms
+from backend.services.auth import OWNER
 
 
 def ensure_columns(db: Session) -> list[BoardColumn]:
@@ -86,6 +87,17 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
             for s in sorted(subtasks, key=lambda x: (x.position, x.id))
         ],
         "comments_count": len(comments),
+        "comments": [
+            {
+                "id": c.id,
+                "author": c.author,
+                "text": c.text,
+                "attachment_url": c.attachment_url,
+                "attachment_name": c.attachment_name,
+                "created_at": c.created_at.isoformat() if c.created_at else "",
+            }
+            for c in sorted(comments, key=lambda x: (x.created_at, x.id))
+        ],
     }
 
 
@@ -131,9 +143,11 @@ def board_options(db: Session) -> dict:
             "conversation_id": conv.id if conv else None,
             "gallery_id": gal.id if gal else None,
         })
+    staff_names = [OWNER, *[u.name for u in db.query(StaffUser).order_by(StaffUser.name).all()]]
     return {
         "clients": out_clients,
         "packages": [{"id": p.id, "name": p.name} for p in packages],
+        "staff": staff_names,
     }
 
 
