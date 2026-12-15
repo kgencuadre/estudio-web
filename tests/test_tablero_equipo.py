@@ -69,3 +69,10 @@ def test_comentarios_con_adjunto_seguro_y_rechazo_de_peligroso(client, auth):
     att_url = good.json()["attachment_url"]
     assert att_url.startswith("/api/board/attachments/")
     assert client.get(att_url, headers=auth).status_code == 200
+
+    # Editar la nota existente
+    cid = good.json()["id"]
+    upd = client.patch(f"/api/board/comments/{cid}", headers=auth, json={"text": "Muestra aprobada y editada"})
+    assert upd.status_code == 200
+    assert upd.json()["text"] == "Muestra aprobada y editada"
+    assert client.patch(f"/api/board/comments/{cid}", headers=auth, json={"text": "   "}).status_code == 422

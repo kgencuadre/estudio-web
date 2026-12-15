@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, Image as ImageIcon, MessageSquare, Paperclip, Plus, Send, Square, Trash2, User, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, Image as ImageIcon, MessageSquare, Paperclip, Pencil, Plus, Send, Square, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
-import { addComment, addSubtask, deleteComment, deleteSubtask, reorderSubtasks, syncCardFavorites, updateCard, updateSubtask } from './api';
+import { addComment, addSubtask, deleteComment, deleteSubtask, reorderSubtasks, syncCardFavorites, updateCard, updateComment, updateSubtask } from './api';
 import type { BoardCard, BoardComment, BoardOptions, BoardSubtask, CardPriority, DeadlineStatus } from './types';
 
 export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
@@ -48,6 +48,8 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
   const [commentText, setCommentText] = useState('');
   const [commentFile, setCommentFile] = useState<File | null>(null);
   const [commentError, setCommentError] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
   const [saving, setSaving] = useState(false);
 
   const doneCount = subtasks.filter((s) => s.done).length;
@@ -106,6 +108,20 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
     await onSaved();
   };
 
+  const handleSaveEditedComment = async (commentId: number) => {
+    if (!editingCommentText.trim()) return;
+    setCommentError('');
+    try {
+      const updated = await updateComment(commentId, editingCommentText.trim());
+      setComments((prev) => prev.map((c) => (c.id === commentId ? updated : c)));
+      setEditingCommentId(null);
+      setEditingCommentText('');
+      await onSaved();
+    } catch (err) {
+      setCommentError(err instanceof Error ? err.message : 'No se pudo actualizar la nota.');
+    }
+  };
+
   const handleSyncFavorites = async () => {
     setCommentError('');
     try {
@@ -136,6 +152,9 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
         package_id: packageId ? Number(packageId) : null,
         gallery_id: galleryId ? Number(galleryId) : null,
       });
+      if (commentText.trim() || commentFile) {
+        await addComment(card.id, commentText, commentFile);
+      }
       await onSaved();
       onClose();
     } finally {
@@ -218,12 +237,13 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
-            Descripción
+            Nota visible en la tarjeta
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+              placeholder="Escribe aquí una nota que se verá directo en la tarjeta…"
+              className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-400"
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -466,16 +486,60 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                   <span className="text-xs font-semibold text-amber-300">
                     {c.author || 'Equipo'} · {c.created_at ? c.created_at.slice(0, 10) : ''}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteComment(c.id)}
-                    aria-label="Eliminar comentario"
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-rose-300"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingCommentId(c.id);
+                        setEditingCommentText(c.text);
+                      }}
+                      aria-label="Editar nota"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-amber-300"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteComment(c.id)}
+                      aria-label="Eliminar comentario"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-rose-300"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-                <p className="text-sm text-white break-words">{c.text}</p>
+                {editingCommentId === c.id ? (
+                  <div className="space-y-2 pt-1">
+                    <textarea
+                      rows={2}
+                      aria-label="Editar texto de la nota"
+                      value={editingCommentText}
+                      onChange={(e) => setEditingCommentText(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCommentId(null);
+                          setEditingCommentText('');
+                        }}
+                        className="min-h-[44px] rounded-lg bg-slate-800 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveEditedComment(c.id)}
+                        className="min-h-[44px] rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+                      >
+                        Guardar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-sm text-white break-words">{c.text}</p>
+                )}
                 {c.attachment_url && (
                   <a
                     href={c.attachment_url}
@@ -516,7 +580,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                 className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
               >
                 <Send className="h-4 w-4" />
-                Enviar nota
+                Guardar nota
               </button>
             </div>
           </div>

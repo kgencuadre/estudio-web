@@ -482,6 +482,34 @@ def get_attachment(filename: str):
     return FileResponse(path, filename=safe_name)
 
 
+class CommentUpdate(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@router.patch("/comments/{comment_id}")
+def update_comment(comment_id: int, body: CommentUpdate, request: Request, db: Session = Depends(get_db)):
+    comment = db.get(BoardComment, comment_id)
+    if not comment:
+        raise HTTPException(404, "Comentario no encontrado.")
+    card = db.get(BoardCard, comment.card_id)
+    if card:
+        _ensure_card_access(request, card)
+    clean_text = body.text.strip()
+    if not clean_text:
+        raise HTTPException(422, "La nota no puede quedar vacía.")
+    comment.text = clean_text
+    db.commit()
+    db.refresh(comment)
+    return {
+        "id": comment.id,
+        "author": comment.author,
+        "text": comment.text,
+        "attachment_url": comment.attachment_url,
+        "attachment_name": comment.attachment_name,
+        "created_at": comment.created_at.isoformat() if comment.created_at else "",
+    }
+
+
 @router.delete("/comments/{comment_id}")
 def delete_comment(comment_id: int, request: Request, db: Session = Depends(get_db)):
     comment = db.get(BoardComment, comment_id)

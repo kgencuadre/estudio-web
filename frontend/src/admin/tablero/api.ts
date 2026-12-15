@@ -120,5 +120,8 @@ export const addComment = (cardId: number, text: string, file?: File | null) => 
   return apiFetch<BoardComment>(`/api/board/cards/${cardId}/comments`, { method: 'POST', body: form }, true);
 };
 
+export const updateComment = (commentId: number, text: string) =>
+  apiFetch<BoardComment>(`/api/board/comments/${commentId}`, { method: 'PATCH', body: JSON.stringify({ text }) }, true);
+
 export const deleteComment = (commentId: number) =>
   apiFetch<{ ok: boolean }>(`/api/board/comments/${commentId}`, { method: 'DELETE' }, true);

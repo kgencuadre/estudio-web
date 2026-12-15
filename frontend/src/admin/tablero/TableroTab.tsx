@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Bell, Calendar, Check, CheckSquare, Kanban, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Bell, Calendar, Check, CheckSquare, Kanban, ListChecks, Pencil, Plus, StickyNote, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
 import {
   createCard,
@@ -11,6 +11,7 @@ import {
   getDeliveries,
   moveCard,
   reorderColumns,
+  updateCard,
   updateColumn,
 } from './api';
 import PlantillasServicio from './PlantillasServicio';
@@ -51,6 +52,9 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [newCardDueDate, setNewCardDueDate] = useState('');
   const [movingCard, setMovingCard] = useState<BoardCard | null>(null);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
+  const [editingNoteCardId, setEditingNoteCardId] = useState<number | null>(null);
+  const [editingNoteText, setEditingNoteText] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ cardId: number; columnId: number; preview: string } | null>(null);
@@ -88,6 +92,18 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleSaveCardNote = async (cardId: number) => {
+    setSavingNote(true);
+    try {
+      await updateCard(cardId, { description: editingNoteText.trim() });
+      setEditingNoteCardId(null);
+      setEditingNoteText('');
+      await load();
+    } finally {
+      setSavingNote(false);
+    }
+  };
 
   const handleCreateColumn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -353,8 +369,67 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 </span>
               )}
             </div>
-            {card.description && <p className="text-xs text-slate-300 break-words">{card.description}</p>}
+            {editingNoteCardId === card.id ? (
+              <div className="flex flex-col gap-2 rounded-lg border border-slate-700 bg-slate-900/90 p-2.5">
+                <textarea
+                  rows={2}
+                  value={editingNoteText}
+                  onChange={(e) => setEditingNoteText(e.target.value)}
+                  placeholder="Escribe la nota de esta tarjeta…"
+                  aria-label={`Nota de ${card.title}`}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white placeholder:text-slate-400"
+                />
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingNoteCardId(null);
+                      setEditingNoteText('');
+                    }}
+                    className="min-h-[44px] rounded-lg bg-slate-800 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingNote}
+                    onClick={() => void handleSaveCardNote(card.id)}
+                    className="min-h-[44px] rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                  >
+                    {savingNote ? 'Guardando…' : 'Guardar nota'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {card.description && (
+                  <p className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-2 text-xs text-slate-100 break-words">
+                    {card.description}
+                  </p>
+                )}
+                {card.comments.length > 0 && (
+                  <ul className="space-y-1">
+                    {card.comments.map((cm) => (
+                      <li key={cm.id} className="rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-200 break-words">
+                        {cm.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingNoteCardId(card.id);
+                  setEditingNoteText(card.description || '');
+                }}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 text-xs font-medium text-slate-100 hover:bg-slate-700"
+              >
+                <StickyNote className="h-3.5 w-3.5" />
+                {card.description ? 'Editar nota' : 'Agregar nota'}
+              </button>
               <button
                 type="button"
                 onClick={() => setMovingCard(card)}
