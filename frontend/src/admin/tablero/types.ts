@@ -76,6 +76,24 @@ export interface BoardDeliveriesData {
   scope: 'week' | 'month';
 }
 
+export interface BoardRule {
+  column_id: number;
+  column_name?: string;
+  enabled: boolean;
+  notify_client: boolean;
+  require_confirm: boolean;
+  client_message: string;
+  notify_assignee: boolean;
+}
+
+export interface MoveRuleResult {
+  triggered: boolean;
+  client_notified: boolean;
+  push_sent: boolean;
+  needs_confirmation: boolean;
+  preview_message: string;
+}
+
 export interface BoardOptions {
   clients: {
     id: number;

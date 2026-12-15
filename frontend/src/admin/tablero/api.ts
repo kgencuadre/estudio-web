@@ -6,8 +6,10 @@ import type {
   BoardData,
   BoardDeliveriesData,
   BoardOptions,
+  BoardRule,
   BoardSubtask,
   CardPriority,
+  MoveRuleResult,
   ServiceTemplate,
 } from './types';
 
@@ -76,12 +78,17 @@ export const updateCard = (
 export const deleteCard = (id: number) =>
   apiFetch<{ ok: boolean }>(`/api/board/cards/${id}`, { method: 'DELETE' }, true);
 
-export const moveCard = (id: number, column_id: number, position?: number) =>
-  apiFetch<BoardCard>(
+export const moveCard = (id: number, column_id: number, position?: number, confirm_rule = false) =>
+  apiFetch<BoardCard & { rule_result?: MoveRuleResult }>(
     `/api/board/cards/${id}/move`,
-    { method: 'POST', body: JSON.stringify({ column_id, position: position ?? null }) },
+    { method: 'POST', body: JSON.stringify({ column_id, position: position ?? null, confirm_rule }) },
     true,
   );
+
+export const getRules = () => apiFetch<{ rules: BoardRule[] }>('/api/board/rules', {}, true);
+
+export const saveRule = (columnId: number, data: Omit<BoardRule, 'column_id' | 'column_name'>) =>
+  apiFetch<BoardRule>(`/api/board/columns/${columnId}/rule`, { method: 'PUT', body: JSON.stringify(data) }, true);
 
 export const getTemplates = () => apiFetch<{ templates: ServiceTemplate[] }>('/api/board/templates', {}, true);
 

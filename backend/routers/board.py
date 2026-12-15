@@ -21,10 +21,13 @@ from backend.services.board import (
     board_deliveries,
     board_options,
     board_snapshot,
+    list_rules,
     move_card,
     next_card_position,
     next_column_position,
+    run_column_rules,
     serialize_card,
+    upsert_rule,
 )
 
 router = APIRouter(prefix="/api/board", tags=["tablero"], dependencies=[Depends(verify_admin_token)])
@@ -80,6 +83,15 @@ class CardUpdate(BaseModel):
 class CardMove(BaseModel):
     column_id: int
     position: int | None = Field(default=None, ge=0)
+    confirm_rule: bool = False
+
+
+class RuleUpdate(BaseModel):
+    enabled: bool = False
+    notify_client: bool = False
+    require_confirm: bool = True
+    client_message: str = "Hola {name}, tu trabajo «{title}» pasó a {column}."
+    notify_assignee: bool = False
 
 
 class TemplateUpdate(BaseModel):
@@ -257,10 +269,39 @@ def move_board_card(card_id: int, body: CardMove, request: Request, db: Session 
     if not card:
         raise HTTPException(404, "Tarjeta no encontrada.")
     _ensure_card_access(request, card)
-    if not db.get(BoardColumn, body.column_id):
+    target_col = db.get(BoardColumn, body.column_id)
+    if not target_col:
         raise HTTPException(404, "Columna destino no encontrada.")
+    source_column_id = card.column_id
     moved = move_card(db, card, body.column_id, body.position)
-    return serialize_card(moved, db)
+    rule_result = run_column_rules(
+        db,
+        moved,
+        target_col,
+        source_column_id=source_column_id,
+        confirm_client=body.confirm_rule,
+    )
+    return {**serialize_card(moved, db), "rule_result": rule_result}
+
+
+@router.get("/rules")
+def get_rules(db: Session = Depends(get_db)):
+    return {"rules": list_rules(db)}
+
+
+@router.put("/columns/{column_id}/rule")
+def save_rule(column_id: int, body: RuleUpdate, db: Session = Depends(get_db)):
+    if not db.get(BoardColumn, column_id):
+        raise HTTPException(404, "Columna no encontrada.")
+    return upsert_rule(
+        db,
+        column_id,
+        enabled=body.enabled,
+        notify_client=body.notify_client,
+        require_confirm=body.require_confirm,
+        client_message=body.client_message,
+        notify_assignee=body.notify_assignee,
+    )
 
 
 @router.get("/templates")

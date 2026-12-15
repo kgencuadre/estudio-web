@@ -228,6 +228,12 @@ def _package_checklist_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE packages ADD COLUMN checklist_template_json TEXT DEFAULT '[]'"))
 
 
+def _board_rules_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("board_cards") and "last_notified_column_id" not in {c["name"] for c in inspector.get_columns("board_cards")}:
+        conn.execute(text("ALTER TABLE board_cards ADD COLUMN last_notified_column_id INTEGER"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -248,6 +254,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (16, "permiso de promociones del cliente", _client_privacy_column),
     (17, "tablas del tablero de trabajo", _board_tables),
     (18, "plantillas de checklist por servicio", _package_checklist_column),
+    (19, "reglas del tablero por columna", _board_rules_columns),
 )
 
 

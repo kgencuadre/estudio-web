@@ -4,8 +4,8 @@ import json
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import Appointment, BoardCard, BoardColumn, BoardSubtask, Client, Conversation, Gallery, Order, Package, StaffUser
-from backend.services import catalog, modules, terms
+from backend.models import Appointment, BoardCard, BoardColumn, BoardRule, BoardSubtask, Client, Conversation, Gallery, Order, Package, StaffUser
+from backend.services import automations, catalog, modules, push_notifications, terms
 from backend.services.auth import OWNER
 
 
@@ -342,3 +342,117 @@ def move_card(db: Session, card: BoardCard, target_column_id: int, position: int
     db.commit()
     db.refresh(card)
     return card
+
+
+def serialize_rule(rule: BoardRule) -> dict:
+    return {
+        "column_id": rule.column_id,
+        "enabled": bool(rule.enabled),
+        "notify_client": bool(rule.notify_client),
+        "require_confirm": bool(rule.require_confirm),
+        "client_message": rule.client_message,
+        "notify_assignee": bool(rule.notify_assignee),
+    }
+
+
+def list_rules(db: Session) -> list[dict]:
+    cols = ensure_columns(db)
+    by_col = {r.column_id: r for r in db.query(BoardRule).all()}
+    out = []
+    for col in cols:
+        rule = by_col.get(col.id)
+        if rule:
+            out.append({**serialize_rule(rule), "column_name": col.name})
+        else:
+            out.append({
+                "column_id": col.id,
+                "column_name": col.name,
+                "enabled": False,
+                "notify_client": False,
+                "require_confirm": True,
+                "client_message": "Hola {name}, tu trabajo «{title}» pasó a {column}.",
+                "notify_assignee": False,
+            })
+    return out
+
+
+def upsert_rule(
+    db: Session,
+    column_id: int,
+    *,
+    enabled: bool,
+    notify_client: bool,
+    require_confirm: bool,
+    client_message: str,
+    notify_assignee: bool,
+) -> dict:
+    rule = db.query(BoardRule).filter(BoardRule.column_id == column_id).first()
+    if not rule:
+        rule = BoardRule(column_id=column_id)
+        db.add(rule)
+    rule.enabled = enabled
+    rule.notify_client = notify_client
+    rule.require_confirm = require_confirm
+    rule.client_message = client_message.strip() or "Hola {name}, tu trabajo «{title}» pasó a {column}."
+    rule.notify_assignee = notify_assignee
+    db.commit()
+    db.refresh(rule)
+    return serialize_rule(rule)
+
+
+def _render_rule_message(template: str, *, name: str, title: str, column: str) -> str:
+    return (
+        template.replace("{name}", name or "Cliente")
+        .replace("{title}", title)
+        .replace("{column}", column)
+    )
+
+
+def run_column_rules(
+    db: Session,
+    card: BoardCard,
+    target_column: BoardColumn,
+    *,
+    source_column_id: int,
+    confirm_client: bool = False,
+) -> dict:
+    result = {"triggered": False, "client_notified": False, "push_sent": False, "needs_confirmation": False, "preview_message": ""}
+    if source_column_id == target_column.id:
+        return result
+    rule = db.query(BoardRule).filter(BoardRule.column_id == target_column.id).first()
+    if not rule or not rule.enabled:
+        return result
+    if card.last_notified_column_id == target_column.id:
+        return result
+
+    client = db.get(Client, card.client_id) if card.client_id else None
+    client_name = client.name if client else "Cliente"
+    msg = _render_rule_message(rule.client_message, name=client_name, title=card.title, column=target_column.name)
+
+    if rule.notify_client and rule.require_confirm and not confirm_client:
+        result["needs_confirmation"] = True
+        result["preview_message"] = msg
+        return result
+
+    if rule.notify_assignee and card.assigned_to:
+        push_notifications.notify_admins(
+            db,
+            title=f"Trabajo en {target_column.name}",
+            body=f"{card.assigned_to}: {card.title}",
+            url="/admin?tab=tablero",
+        )
+        result["push_sent"] = True
+
+    if rule.notify_client:
+        sent = automations.dispatch_board_notice(
+            db,
+            conversation_id=card.conversation_id,
+            client_id=card.client_id,
+            message=msg,
+        )
+        result["client_notified"] = sent
+
+    card.last_notified_column_id = target_column.id
+    db.commit()
+    result["triggered"] = True
+    return result

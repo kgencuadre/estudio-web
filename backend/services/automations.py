@@ -264,6 +264,24 @@ def export_conversation_to_markdown(conv: Conversation) -> Path:
     return out_path
 
 
+def dispatch_board_notice(db: Session, *, conversation_id: int | None, client_id: int | None, message: str) -> bool:
+    """Envía un aviso de tablero al canal del cliente y lo registra en la conversación."""
+    from backend.models import Client, Conversation, Message
+
+    conv = db.get(Conversation, conversation_id) if conversation_id else None
+    if conv is None and client_id:
+        conv = db.query(Conversation).filter(Conversation.client_id == client_id).order_by(Conversation.id.desc()).first()
+    if conv is None:
+        return False
+    if conv.channel == "whatsapp":
+        phone = conv.phone or (db.get(Client, client_id).phone if client_id and db.get(Client, client_id) else "")
+        if phone:
+            _send_whatsapp_sync(phone, message)
+    db.add(Message(conversation_id=conv.id, role="assistant", content=message, author="Tablero"))
+    db.commit()
+    return True
+
+
 def _send_whatsapp_sync(to_phone: str, message: str) -> bool:
     if not settings.WHATSAPP_ACCESS_TOKEN or not settings.WHATSAPP_PHONE_NUMBER_ID:
         return False

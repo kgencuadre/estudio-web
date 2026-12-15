@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Calendar, Check, CheckSquare, Kanban, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Bell, Calendar, Check, CheckSquare, Kanban, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
 import {
   createCard,
@@ -14,6 +14,7 @@ import {
   updateColumn,
 } from './api';
 import PlantillasServicio from './PlantillasServicio';
+import ReglasTablero from './ReglasTablero';
 import TarjetaDetalle, { deadlineBadge } from './TarjetaDetalle';
 import type { BoardCard, BoardColumn, BoardDeliveriesData, BoardOptions } from './types';
 
@@ -51,6 +52,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [movingCard, setMovingCard] = useState<BoardCard | null>(null);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<{ cardId: number; columnId: number; preview: string } | null>(null);
   const [dragCardId, setDragCardId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -158,11 +161,16 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
     }
   };
 
-  const handleMoveCard = async (cardId: number, targetColumnId: number, position?: number) => {
+  const handleMoveCard = async (cardId: number, targetColumnId: number, position?: number, confirmRule = false) => {
     try {
-      await moveCard(cardId, targetColumnId, position);
+      const res = await moveCard(cardId, targetColumnId, position, confirmRule);
       setMovingCard(null);
       setActiveColId(targetColumnId);
+      if (res.rule_result?.needs_confirmation && !confirmRule) {
+        setPendingConfirm({ cardId, columnId: targetColumnId, preview: res.rule_result.preview_message });
+      } else {
+        setPendingConfirm(null);
+      }
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo mover la tarjeta.');
@@ -528,6 +536,14 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               <ListChecks className="h-4 w-4" />
               Plantillas
             </button>
+            <button
+              type="button"
+              onClick={() => setRulesOpen(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              <Bell className="h-4 w-4" />
+              Reglas
+            </button>
           </div>
         )}
       </div>
@@ -771,6 +787,37 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         />
       )}
       {templatesOpen && <PlantillasServicio onClose={() => setTemplatesOpen(false)} />}
+      {rulesOpen && <ReglasTablero onClose={() => setRulesOpen(false)} />}
+
+      {pendingConfirm && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar aviso"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 flex flex-col gap-3">
+            <h4 className="text-base font-semibold text-white">{t('¿Enviar aviso {al|a la cliente}?')}</h4>
+            <p className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm text-slate-200">{pendingConfirm.preview}</p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingConfirm(null)}
+                className="min-h-[44px] rounded-lg bg-slate-800 px-4 text-sm font-medium text-slate-200 hover:bg-slate-700"
+              >
+                No enviar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleMoveCard(pendingConfirm.cardId, pendingConfirm.columnId, undefined, true)}
+                className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+              >
+                Enviar aviso
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -769,6 +769,7 @@ class BoardCard(Base):
     priority: Mapped[str] = mapped_column(String(20), default="normal")
     labels_json: Mapped[str] = mapped_column(Text, default="[]")
     due_date: Mapped[str] = mapped_column(String(20), default="")
+    last_notified_column_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     column: Mapped[BoardColumn] = relationship(back_populates="cards")
@@ -805,3 +806,17 @@ class BoardComment(Base):
     attachment_name: Mapped[str] = mapped_column(String(200), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     card: Mapped[BoardCard] = relationship(back_populates="comments")
+
+
+class BoardRule(Base):
+    """Regla opcional al mover una tarjeta a una columna."""
+    __tablename__ = "board_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    column_id: Mapped[int] = mapped_column(ForeignKey("board_columns.id", ondelete="CASCADE"), unique=True, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    notify_client: Mapped[bool] = mapped_column(Boolean, default=False)
+    require_confirm: Mapped[bool] = mapped_column(Boolean, default=True)
+    client_message: Mapped[str] = mapped_column(Text, default="Hola {name}, tu trabajo «{title}» pasó a {column}.")
+    notify_assignee: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
