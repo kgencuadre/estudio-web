@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BarChart3, Clock, DollarSign, MessageSquare, TrendingUp } from 'lucide-react';
 import { apiFetch } from '../../api';
+import { FinanzasPanel } from './FinanzasPanel';
 
 interface BusinessStats {
   total_chats: number;
@@ -88,6 +89,8 @@ export function EstadisticasTab() {
           </div>
         )}
       </section>
+
+      <FinanzasPanel />
     </div>
   );
 }

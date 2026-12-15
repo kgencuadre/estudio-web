@@ -278,6 +278,11 @@ def _gallery_selection_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE galleries ADD COLUMN {name} {definition}"))
 
 
+def _expense_tables(conn: Connection) -> None:
+    # La tabla expenses se crea con Base.metadata.create_all.
+    pass
+
+
 def _gallery_payment_columns(conn: Connection) -> None:
     inspector = inspect(conn)
     if not inspector.has_table("galleries"):
@@ -290,6 +295,11 @@ def _gallery_payment_columns(conn: Connection) -> None:
     ):
         if name not in existing:
             conn.execute(text(f"ALTER TABLE galleries ADD COLUMN {name} {definition}"))
+
+
+def _expense_tables(conn: Connection) -> None:
+    # La tabla expenses se crea con Base.metadata.create_all.
+    pass
 
 
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
@@ -318,6 +328,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (22, "cuestionarios previos al servicio", _questionnaire_tables),
     (23, "selección de favoritas y extras en galerías", _gallery_selection_columns),
     (24, "entrega condicionada al pago y marca de agua", _gallery_payment_columns),
+    (25, "registro de gastos y finanzas reales", _expense_tables),
 )
 
 

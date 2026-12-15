@@ -900,3 +900,18 @@ class QuestionnaireResponse(Base):
     status: Mapped[str] = mapped_column(String(20), default="pendiente")
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Expense(Base):
+    """Gasto general o ligado a un cliente/trabajo del tablero."""
+    __tablename__ = "expenses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    description: Mapped[str] = mapped_column(String(200), nullable=False)
+    category: Mapped[str] = mapped_column(String(80), default="General")
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    expense_date: Mapped[str] = mapped_column(String(20), nullable=False)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    board_card_id: Mapped[int | None] = mapped_column(ForeignKey("board_cards.id", ondelete="SET NULL"), nullable=True, index=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
