@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from backend.services.message_buffer import buffer_and_dispatch_webhook
 from backend.services.templates import create_template, list_templates, send_template_to_conversation, sync_templates
 from backend.services.whatsapp import send_whatsapp_text
 from backend.services.whatsapp_catalog import send_catalog_package, send_interactive_buttons, send_interactive_list
+from backend.services.whatsapp_links import build_qr_svg, build_wa_link
 from backend.services.whatsapp_sync import process_history_sync, process_phone_echoes, process_state_sync
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
@@ -323,3 +324,22 @@ async def send_whatsapp_catalog_item(
         db, conv, package_id=package_id, author=getattr(request.state, "author", "")
     )
     return {"ok": True, "message_id": msg.id}
+
+
+@router.get("/link")
+def get_whatsapp_link(
+    phone: str = Query(...),
+    text: str = Query(default=""),
+    _: str = Depends(verify_admin_token),
+):
+    url = build_wa_link(phone, text)
+    return {"url": url, "qr_svg": build_qr_svg(url)}
+
+
+@router.get("/qr.svg")
+def get_whatsapp_qr_svg(
+    phone: str = Query(...),
+    text: str = Query(default=""),
+):
+    url = build_wa_link(phone, text)
+    return Response(content=build_qr_svg(url), media_type="image/svg+xml")
