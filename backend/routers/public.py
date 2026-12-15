@@ -8,11 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
-from backend.services import business, catalog, modules
+from backend.services import business, catalog, followup, modules
 from backend.config import settings
 from backend.database import get_db
 from backend.models import BlogPost, Booking, Gallery, Package, Photo
-from backend.schemas import BlogPostOut, BookingCreate, BookingOut, GalleryOut, GalleryPinVerify, PackageOut, PhotoOut
+from backend.schemas import BlogPostOut, BookingCreate, BookingOut, GalleryOut, GalleryPinVerify, PackageOut, PhotoOut, ReviewCreate, ReviewOut
 from backend.services import push_notifications
 from backend.services.auth import (
     make_gallery_token,
@@ -375,3 +375,20 @@ def download_gallery_zip(slug: str, pt: str = "", db: Session = Depends(get_db))
     buf.seek(0)
     headers = {"Content-Disposition": f'attachment; filename="{gallery.slug}.zip"'}
     return StreamingResponse(buf, media_type="application/zip", headers=headers)
+
+
+@router.post("/reviews", response_model=ReviewOut)
+def create_public_review(
+    payload: ReviewCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    check_rate_limit(request, "reviews", max_requests=10, window_seconds=3600)
+    return followup.submit_review(
+        db,
+        author=payload.author,
+        rating=payload.rating,
+        comment=payload.comment,
+        client_id=payload.client_id,
+        appointment_id=payload.appointment_id,
+    )

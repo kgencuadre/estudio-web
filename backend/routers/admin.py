@@ -96,10 +96,11 @@ from backend.schemas import (
     ReminderConfigIn,
     ReminderConfigOut,
     ReminderRunOut,
+    ReviewOut,
     Testimonial,
     ProcessStep,
 )
-from backend.services import knowledge, reminders
+from backend.services import followup, knowledge, reminders
 from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
@@ -2102,3 +2103,32 @@ def update_reminder_config(
 @router.post("/reminders/run", response_model=ReminderRunOut)
 def run_reminders_now(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     return reminders.run_due_reminders(db)
+
+
+@router.get("/reviews", response_model=list[ReviewOut])
+def list_admin_reviews(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return followup.list_reviews(db)
+
+
+@router.post("/reviews/{review_id}/approve", response_model=ReviewOut)
+def approve_admin_review(
+    review_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    row = followup.approve_review(db, review_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Opinión no encontrada")
+    return row
+
+
+@router.post("/reviews/{review_id}/reject", response_model=ReviewOut)
+def reject_admin_review(
+    review_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    row = followup.reject_review(db, review_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Opinión no encontrada")
+    return row

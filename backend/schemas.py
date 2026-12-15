@@ -744,3 +744,23 @@ class ReminderRunOut(BaseModel):
     balance_sent: int
 
 
+class ReviewCreate(BaseModel):
+    author: str = Field(min_length=1, max_length=100)
+    rating: int = Field(ge=1, le=5)
+    comment: str = Field(default="", max_length=600)
+    client_id: int | None = None
+    appointment_id: int | None = None
+
+
+class ReviewOut(BaseModel):
+    id: int
+    client_id: int | None
+    appointment_id: int | None
+    author: str
+    rating: int
+    comment: str
+    status: str
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
