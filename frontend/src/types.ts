@@ -84,6 +84,8 @@ export interface Conversation {
   follow_up?: string;
   created_at: string;
   updated_at: string;
+  window_open?: boolean;
+  window_seconds_left?: number | null;
   messages: ChatMessage[];
   message_count?: number;
 }

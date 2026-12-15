@@ -4,6 +4,7 @@ import { Mic, Paperclip, Pause, Play, Send, Smile, Sparkles, Trash2, X } from 'l
 import type { Conversation } from '../../../types';
 import type { ChatsTabProps } from './comun';
 import { Emojis } from './Emojis';
+import { PlantillasSheet } from './PlantillasSheet';
 import { useGrabadora } from './useGrabadora';
 import { Vender, type Venta } from './sell/Vender';
 import { matches, Rapidas } from './quick/Rapidas';
@@ -27,6 +28,7 @@ const SEND_COLOR = { whatsapp: 'bg-emerald-500 hover:bg-emerald-400', instagram:
 export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, quote, onCancelQuote, sale }: Props) {
   const [file, setFile] = useState<File | null>(null);
   const [emojisOpen, setEmojisOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -130,8 +132,23 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
     if (note) onSend('', note);
   };
 
+  const secLeft = activeConv.window_seconds_left;
+  const showWindowBar = activeConv.channel === 'whatsapp' && secLeft !== null && secLeft !== undefined;
+  const windowLabel = activeConv.window_open === false
+    ? 'Ventana de 24 h cerrada · Solo plantillas aprobadas'
+    : secLeft ? `Ventana 24 h: quedan ${Math.floor(secLeft / 3600)} h ${Math.floor((secLeft % 3600) / 60)} min` : '';
+
   return (
     <div data-redactor className="shrink-0 border-t border-zinc-800 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)]">
+      {showWindowBar && (
+        <div className={`flex items-center justify-between gap-2 px-3 py-1.5 text-xs ${activeConv.window_open === false ? 'bg-amber-950/60 text-amber-200' : 'bg-zinc-950/60 text-zinc-400'}`}>
+          <span className="truncate">{windowLabel}</span>
+          <button type="button" onClick={() => setTemplatesOpen((v) => !v)} className="inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2.5 text-xs font-medium text-emerald-400 hover:bg-zinc-800">
+            Plantillas
+          </button>
+        </div>
+      )}
+      {templatesOpen && <PlantillasSheet convId={activeConv.id} onClose={() => setTemplatesOpen(false)} onSent={() => setTemplatesOpen(false)} />}
       {sale && <Vender {...sale} onInsert={insertSale} />}
       {emojisOpen && <Emojis onPick={insert} />}
       {(shortcut || editing) && <Rapidas {...quick} typed={draft} onPick={(reply) => void pick(reply)} onEditing={setEditing} />}

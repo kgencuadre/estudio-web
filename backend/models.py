@@ -636,3 +636,17 @@ class StaffUser(Base):
     name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WhatsAppTemplate(Base):
+    """Plantilla de WhatsApp (aprobada, pendiente o rechazada) para responder fuera de la ventana de 24 h."""
+    __tablename__ = "whatsapp_templates"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    category: Mapped[str] = mapped_column(String, default="UTILITY")
+    language: Mapped[str] = mapped_column(String, default="es")
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String, default="PENDING")
+    meta_id: Mapped[str] = mapped_column(String, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

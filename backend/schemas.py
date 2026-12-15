@@ -311,6 +311,8 @@ class ConversationOut(BaseModel):
     follow_up: str = ""
     created_at: datetime
     updated_at: datetime
+    window_open: bool = True
+    window_seconds_left: int | None = None
     messages: list[MessageOut] = []
     message_count: int = 0
     model_config = ConfigDict(from_attributes=True)

@@ -12,6 +12,7 @@ from backend.services import inbox, inbox_live, organize, search
 from backend.services import handoff
 from backend.services.auth import verify_admin_token
 from backend.services.delivery import deliver_text
+from backend.services.templates import window_status
 
 router = APIRouter(prefix="/api/admin", tags=["bandeja"])
 
@@ -28,13 +29,18 @@ def parse_labels(raw: str | None) -> list[str]:
 
 
 def conversation_out(
-    c: Conversation, messages: list[Message] | None = None, total: int | None = None, unread: int = 0
+    c: Conversation,
+    messages: list[Message] | None = None,
+    total: int | None = None,
+    unread: int = 0,
+    db: Session | None = None,
 ) -> ConversationOut:
     """El chat como lo ve el panel: con sus últimos mensajes, no con todos."""
     if messages is None:
         visible = [m for m in c.messages if not m.hidden]
         messages = visible[-PAGE_MESSAGES:]
         total = len(visible)
+    win = window_status(db, c) if db is not None else {"open": True, "seconds_left": None}
     return ConversationOut(
         id=c.id,
         channel=c.channel,
@@ -59,6 +65,8 @@ def conversation_out(
         follow_up=c.follow_up,
         created_at=c.created_at,
         updated_at=c.updated_at,
+        window_open=bool(win["open"]),
+        window_seconds_left=win["seconds_left"],
         messages=messages,
         message_count=total or 0,
     )
@@ -91,7 +99,7 @@ def list_conversations(
     )
     messages, totals = _last_messages(db, [c.id for c in convs])
     unread = organize.unread_counts(db, [c.id for c in convs])
-    return [conversation_out(c, messages.get(c.id, []), totals.get(c.id, 0), unread.get(c.id, 0)) for c in convs]
+    return [conversation_out(c, messages.get(c.id, []), totals.get(c.id, 0), unread.get(c.id, 0), db=db) for c in convs]
 
 
 @router.get("/inbox/conversations/{conv_id}/messages", response_model=list[MessageOut])

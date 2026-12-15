@@ -1326,7 +1326,7 @@ async def reply_conversation_manually(
     if already_sent(db, external_id):
         return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
     _check_quote(db, conv.id, payload.reply_to_id)
-    sent_wa, sent_ig = await deliver_text(conv, text)
+    sent_wa, sent_ig = await deliver_text(conv, text, db=db)
     add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
                 external_id=external_id, reply_to_id=payload.reply_to_id)
     handoff.person_wrote(db, conv)

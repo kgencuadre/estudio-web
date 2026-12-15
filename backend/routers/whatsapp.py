@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
+from backend.models import Conversation
 from backend.schemas import WhatsAppSimRequest
 from backend.services.agent import process_chat_message
 from backend.services.auth import verify_admin_token
@@ -14,6 +16,7 @@ from backend.services.meta import (
     valid_meta_signature,
 )
 from backend.services.message_buffer import buffer_and_dispatch_webhook
+from backend.services.templates import create_template, list_templates, send_template_to_conversation, sync_templates
 from backend.services.whatsapp import send_whatsapp_text
 from backend.services.whatsapp_sync import process_history_sync, process_phone_echoes, process_state_sync
 
@@ -107,3 +110,75 @@ def simulate_whatsapp_message(
         "reply": reply,
         "using_fallback": using_fallback,
     }
+
+
+class TemplateCreateRequest(BaseModel):
+    name: str
+    body: str
+    category: str = "UTILITY"
+    language: str = "es"
+
+
+class TemplateSendRequest(BaseModel):
+    template_id: int
+    params: list[str] = []
+
+
+def _template_out(t) -> dict:
+    return {
+        "id": t.id,
+        "name": t.name,
+        "category": t.category,
+        "language": t.language,
+        "body": t.body,
+        "status": t.status,
+        "meta_id": t.meta_id,
+    }
+
+
+@router.get("/templates")
+def get_whatsapp_templates(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return [_template_out(t) for t in list_templates(db)]
+
+
+@router.post("/templates")
+async def create_whatsapp_template(
+    payload: TemplateCreateRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    tpl = await create_template(
+        db,
+        name=payload.name,
+        body=payload.body,
+        category=payload.category,
+        language=payload.language,
+    )
+    return _template_out(tpl)
+
+
+@router.post("/templates/sync")
+async def sync_whatsapp_templates(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    items = await sync_templates(db)
+    return [_template_out(t) for t in items]
+
+
+@router.post("/conversations/{conv_id}/template")
+async def send_whatsapp_template(
+    conv_id: int,
+    payload: TemplateSendRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversación no encontrada")
+    msg = await send_template_to_conversation(
+        db,
+        conv,
+        template_id=payload.template_id,
+        params=payload.params,
+        author=getattr(request.state, "author", ""),
+    )
+    return {"ok": True, "message_id": msg.id, "content": msg.content}
