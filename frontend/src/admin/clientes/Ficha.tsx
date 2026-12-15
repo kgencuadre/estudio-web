@@ -8,6 +8,7 @@ import type { Appointment, Client } from '../../types';
 import { longDate } from '../../components/portal/format';
 import { AccesoCliente } from './AccesoCliente';
 import { AcuerdosCliente } from './AcuerdosCliente';
+import { CuestionariosCliente } from './CuestionariosCliente';
 import { Pagos } from './Pagos';
 
 const CANALES = { web: 'Web', whatsapp: 'WhatsApp', instagram: 'Instagram' } as const;
@@ -113,6 +114,7 @@ export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSl
         {on('galerias') && <Galerias client={client} copiedSlug={copiedSlug} onCopyGalleryLink={onCopyGalleryLink} />}
       </div>
       <AcuerdosCliente clientId={client.id} />
+      <CuestionariosCliente clientId={client.id} />
       {on('portal') && <AccesoCliente clientId={client.id} />}
     </div>
   );

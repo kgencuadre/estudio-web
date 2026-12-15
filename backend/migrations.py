@@ -256,6 +256,11 @@ def _quote_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {definition}"))
 
 
+def _questionnaire_tables(conn: Connection) -> None:
+    # Las tablas questionnaire_templates y questionnaire_responses se crean con Base.metadata.create_all.
+    pass
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -279,6 +284,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (19, "reglas del tablero por columna", _board_rules_columns),
     (20, "contratos y acuerdos con firma digital", _contract_tables),
     (21, "cotizaciones interactivas con token y extras", _quote_columns),
+    (22, "cuestionarios previos al servicio", _questionnaire_tables),
 )
 
 

@@ -46,6 +46,13 @@ export interface BoardCard {
   subtasks: BoardSubtask[];
   comments_count: number;
   comments: BoardComment[];
+  questionnaires?: {
+    id: number;
+    title: string;
+    status: string;
+    fields: { key: string; label: string }[];
+    answers: Record<string, string>;
+  }[];
 }
 
 export interface ServiceTemplate {

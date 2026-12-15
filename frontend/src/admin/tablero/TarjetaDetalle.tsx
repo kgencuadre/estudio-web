@@ -420,6 +420,26 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
           </div>
         </div>
 
+        {(card.questionnaires ?? []).length > 0 && (
+          <div className="border-t border-slate-800 pt-4 flex flex-col gap-2">
+            <h4 className="text-sm font-semibold text-white">Cuestionarios previos</h4>
+            {(card.questionnaires ?? []).map((q) => (
+              <div key={q.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-white">{q.title}</span>
+                  <span className="text-slate-300">{q.status === 'respondido' ? 'Respondido' : 'Pendiente'}</span>
+                </div>
+                {q.status === 'respondido' && q.fields.map((f) => (
+                  <div key={f.key}>
+                    <span className="text-slate-400">{f.label}: </span>
+                    <span className="text-slate-100">{q.answers[f.key] || '—'}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-white">Comentarios internos y adjuntos</h4>

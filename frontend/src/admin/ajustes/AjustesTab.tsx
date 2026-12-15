@@ -4,6 +4,7 @@ import { UpdatePanel } from '../../components/admin/UpdatePanel';
 import { isStandaloneAppDisplayMode, type Tab } from '../comun';
 import { Conexiones } from './Conexiones';
 import { ContratosPanel } from './ContratosPanel';
+import { CuestionariosPanel } from './CuestionariosPanel';
 import type { Sesion } from '../useSesion';
 import { t } from '../../lib/terms';
 
@@ -24,6 +25,7 @@ export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate:
           </section>
       <EquipoPanel />
       <ContratosPanel />
+      <CuestionariosPanel />
       <PasswordPanel />
       <UpdatePanel />
     </>

@@ -100,6 +100,7 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
             }
             for c in sorted(comments, key=lambda x: (x.created_at, x.id))
         ],
+        "questionnaires": __import__("backend.services.questionnaires", fromlist=["list_for_card"]).list_for_card(db, card),
     }
 
 
