@@ -31,13 +31,13 @@ def parse_whatsapp_message(msg: dict[str, Any]) -> tuple[str, str, dict[str, Any
     msg_type = msg.get("type", "")
     if msg_type == "text":
         body = (msg.get("text") or {}).get("body", "").strip()
-        return (body, "text", {}) if body else None
+        return (body, "texto", {}) if body else None
 
     if msg_type == "image":
         info = msg.get("image") or {}
         caption = (info.get("caption") or "").strip()
         text = caption or "[El cliente envió una imagen o comprobante]"
-        return text, "image", {"media_id": info.get("id", ""), "mime_type": info.get("mime_type", "")}
+        return text, "imagen", {"media_id": info.get("id", ""), "mime_type": info.get("mime_type", "")}
 
     if msg_type == "video":
         info = msg.get("video") or {}
@@ -58,14 +58,14 @@ def parse_whatsapp_message(msg: dict[str, Any]) -> tuple[str, str, dict[str, Any
         caption = (info.get("caption") or "").strip()
         label = f"[Documento: {filename}]" if filename else "[El cliente envió un documento]"
         text = f"{label} {caption}".strip()
-        return text, "document", {"media_id": info.get("id", ""), "filename": filename}
+        return text, "documento", {"media_id": info.get("id", ""), "filename": filename}
 
     if msg_type == "location":
         loc = msg.get("location") or {}
         name = (loc.get("name") or loc.get("address") or "Ubicación compartida").strip()
         lat, lon = loc.get("latitude"), loc.get("longitude")
         coords = f" ({lat}, {lon})" if lat is not None and lon is not None else ""
-        return f"[Ubicación: {name}{coords}]", "location", {"location": loc}
+        return f"[Ubicación: {name}{coords}]", "ubicacion", {"location": loc}
 
     if msg_type == "contacts":
         contacts = msg.get("contacts") or []
@@ -75,18 +75,18 @@ def parse_whatsapp_message(msg: dict[str, Any]) -> tuple[str, str, dict[str, Any
             phones = [p.get("phone", "") for p in (c.get("phones") or []) if p.get("phone")]
             parts.append(" ".join(x for x in (cname, ", ".join(phones)) if x))
         summary = "; ".join(p for p in parts if p) or "Contacto compartido"
-        return f"[Contacto: {summary}]", "contact", {"contacts": contacts}
+        return f"[Contacto: {summary}]", "contacto", {"contacts": contacts}
 
     if msg_type == "button":
         btn = msg.get("button") or {}
         text = (btn.get("text") or btn.get("payload") or "").strip()
-        return (text, "text", {"button_payload": btn.get("payload", "")}) if text else None
+        return (text, "texto", {"button_payload": btn.get("payload", "")}) if text else None
 
     if msg_type == "interactive":
         inter = msg.get("interactive") or {}
         reply = inter.get("button_reply") or inter.get("list_reply") or {}
         title = (reply.get("title") or reply.get("id") or "").strip()
-        return (title, "text", {"interactive_id": reply.get("id", "")}) if title else None
+        return (title, "texto", {"interactive_id": reply.get("id", "")}) if title else None
 
     return None
 

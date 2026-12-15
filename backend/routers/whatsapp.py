@@ -15,6 +15,7 @@ from backend.services.meta import (
 )
 from backend.services.message_buffer import buffer_and_dispatch_webhook
 from backend.services.whatsapp import send_whatsapp_text
+from backend.services.whatsapp_sync import process_history_sync, process_phone_echoes, process_state_sync
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
 
@@ -46,6 +47,10 @@ async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_d
     for entry in entries:
         for change in entry.get("changes", []):
             value = change.get("value", {})
+            processed += process_phone_echoes(db, value.get("message_echoes", []))
+            processed += process_history_sync(db, value.get("history", []))
+            processed += process_state_sync(db, value.get("state_sync", []))
+
             for status_obj in value.get("statuses", []):
                 if apply_whatsapp_status(db, status_obj):
                     processed += 1
