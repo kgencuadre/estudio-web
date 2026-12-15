@@ -101,7 +101,33 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
     }
 
 
-def board_snapshot(db: Session) -> dict:
+def _matches_filters(
+    card_data: dict,
+    assigned_to: str = "",
+    label: str = "",
+    priority: str = "",
+    overdue: bool = False,
+) -> bool:
+    if assigned_to and card_data["assigned_to"].strip().casefold() != assigned_to.strip().casefold():
+        return False
+    if label:
+        wanted = label.strip().casefold()
+        if not any(lbl.strip().casefold() == wanted for lbl in card_data["labels"]):
+            return False
+    if priority and card_data["priority"] != priority:
+        return False
+    if overdue and card_data["deadline_status"] != "vencida":
+        return False
+    return True
+
+
+def board_snapshot(
+    db: Session,
+    assigned_to: str = "",
+    label: str = "",
+    priority: str = "",
+    overdue: bool = False,
+) -> dict:
     ensure_columns(db)
     columns = (
         db.query(BoardColumn)
@@ -112,21 +138,48 @@ def board_snapshot(db: Session) -> dict:
         .order_by(BoardColumn.position, BoardColumn.id)
         .all()
     )
-    return {
-        "columns": [
-            {
-                "id": col.id,
-                "name": col.name,
-                "color": col.color,
-                "position": col.position,
-                "cards": [
-                    serialize_card(card, db)
-                    for card in sorted(col.cards, key=lambda c: (c.position, c.id))
-                ],
-            }
-            for col in columns
-        ]
-    }
+    all_labels: set[str] = set()
+    out_columns = []
+    for col in columns:
+        cards = []
+        for card in sorted(col.cards, key=lambda c: (c.position, c.id)):
+            data = serialize_card(card, db)
+            all_labels.update(data["labels"])
+            if _matches_filters(data, assigned_to=assigned_to, label=label, priority=priority, overdue=overdue):
+                cards.append(data)
+        out_columns.append({
+            "id": col.id,
+            "name": col.name,
+            "color": col.color,
+            "position": col.position,
+            "cards": cards,
+        })
+    return {"columns": out_columns, "labels": sorted(all_labels)}
+
+
+def board_deliveries(
+    db: Session,
+    scope: str = "week",
+    assigned_to: str = "",
+    label: str = "",
+    priority: str = "",
+    overdue: bool = False,
+) -> dict:
+    snapshot = board_snapshot(db, assigned_to=assigned_to, label=label, priority=priority, overdue=overdue)
+    horizon_days = 7 if scope == "week" else 30
+    limit_date = (date.today() + timedelta(days=horizon_days)).isoformat()
+    cards = []
+    counts_by_day: dict[str, int] = {}
+    for col in snapshot["columns"]:
+        for card in col["cards"]:
+            due = card["due_date"][:10] if card["due_date"] else ""
+            if not due or due > limit_date:
+                continue
+            cards.append({**card, "column_name": col["name"]})
+            counts_by_day[due] = counts_by_day.get(due, 0) + 1
+    cards.sort(key=lambda c: (c["due_date"], c["position"], c["id"]))
+    overloaded = [{"date": day, "count": count} for day, count in sorted(counts_by_day.items()) if count >= 3]
+    return {"cards": cards, "overloaded_days": overloaded, "scope": scope}
 
 
 def board_options(db: Session) -> dict:

@@ -1,7 +1,40 @@
 import { apiFetch } from '../../api';
-import type { BoardCard, BoardColumn, BoardComment, BoardData, BoardOptions, BoardSubtask, CardPriority, ServiceTemplate } from './types';
+import type {
+  BoardCard,
+  BoardColumn,
+  BoardComment,
+  BoardData,
+  BoardDeliveriesData,
+  BoardOptions,
+  BoardSubtask,
+  CardPriority,
+  ServiceTemplate,
+} from './types';
 
-export const getBoard = () => apiFetch<BoardData>('/api/board', {}, true);
+export interface BoardFilters {
+  assigned_to?: string;
+  label?: string;
+  priority?: string;
+  overdue?: boolean;
+}
+
+function filterQuery(filters: BoardFilters = {}): string {
+  const params = new URLSearchParams();
+  if (filters.assigned_to) params.set('assigned_to', filters.assigned_to);
+  if (filters.label) params.set('label', filters.label);
+  if (filters.priority) params.set('priority', filters.priority);
+  if (filters.overdue) params.set('overdue', 'true');
+  const q = params.toString();
+  return q ? `?${q}` : '';
+}
+
+export const getBoard = (filters: BoardFilters = {}) => apiFetch<BoardData>(`/api/board${filterQuery(filters)}`, {}, true);
+
+export const getDeliveries = (scope: 'week' | 'month', filters: BoardFilters = {}) => {
+  const q = filterQuery(filters);
+  const sep = q ? '&' : '?';
+  return apiFetch<BoardDeliveriesData>(`/api/board/deliveries${q}${sep}scope=${scope}`, {}, true);
+};
 
 export const getBoardOptions = () => apiFetch<BoardOptions>('/api/board/options', {}, true);
 
@@ -36,6 +69,7 @@ export const updateCard = (
     priority?: CardPriority;
     due_date?: string;
     assigned_to?: string;
+    labels?: string[];
   },
 ) => apiFetch<BoardCard>(`/api/board/cards/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, true);
 

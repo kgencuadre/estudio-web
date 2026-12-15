@@ -18,6 +18,7 @@ from backend.services.auth import OWNER, verify_admin_token
 from backend.services.board import (
     _resolve_client_links,
     apply_package_template,
+    board_deliveries,
     board_options,
     board_snapshot,
     move_card,
@@ -99,8 +100,26 @@ class SubtaskReorder(BaseModel):
 
 
 @router.get("")
-def get_board(db: Session = Depends(get_db)):
-    return board_snapshot(db)
+def get_board(
+    assigned_to: str = "",
+    label: str = "",
+    priority: str = "",
+    overdue: bool = False,
+    db: Session = Depends(get_db),
+):
+    return board_snapshot(db, assigned_to=assigned_to, label=label, priority=priority, overdue=overdue)
+
+
+@router.get("/deliveries")
+def get_board_deliveries(
+    scope: Literal["week", "month"] = "week",
+    assigned_to: str = "",
+    label: str = "",
+    priority: str = "",
+    overdue: bool = False,
+    db: Session = Depends(get_db),
+):
+    return board_deliveries(db, scope=scope, assigned_to=assigned_to, label=label, priority=priority, overdue=overdue)
 
 
 @router.get("/options")

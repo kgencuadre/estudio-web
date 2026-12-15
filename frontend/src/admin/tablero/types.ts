@@ -63,6 +63,17 @@ export interface BoardColumn {
 
 export interface BoardData {
   columns: BoardColumn[];
+  labels: string[];
+}
+
+export interface BoardDeliveryCard extends BoardCard {
+  column_name: string;
+}
+
+export interface BoardDeliveriesData {
+  cards: BoardDeliveryCard[];
+  overloaded_days: { date: string; count: number }[];
+  scope: 'week' | 'month';
 }
 
 export interface BoardOptions {

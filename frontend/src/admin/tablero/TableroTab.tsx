@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, CheckSquare, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Calendar, Check, CheckSquare, Kanban, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
 import {
   createCard,
@@ -8,13 +8,14 @@ import {
   deleteColumn,
   getBoard,
   getBoardOptions,
+  getDeliveries,
   moveCard,
   reorderColumns,
   updateColumn,
 } from './api';
 import PlantillasServicio from './PlantillasServicio';
 import TarjetaDetalle, { deadlineBadge } from './TarjetaDetalle';
-import type { BoardCard, BoardColumn, BoardOptions } from './types';
+import type { BoardCard, BoardColumn, BoardDeliveriesData, BoardOptions } from './types';
 
 interface TableroProps {
   onOpenChat: (conversationId: number) => void;
@@ -23,10 +24,19 @@ interface TableroProps {
 
 export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [columns, setColumns] = useState<BoardColumn[]>([]);
+  const [allLabels, setAllLabels] = useState<string[]>([]);
+  const [deliveries, setDeliveries] = useState<BoardDeliveriesData>({ cards: [], overloaded_days: [], scope: 'week' });
   const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [], staff: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeColId, setActiveColId] = useState<number | null>(null);
+
+  const [view, setView] = useState<'tablero' | 'semana' | 'calendario'>('tablero');
+  const [calendarScope, setCalendarScope] = useState<'week' | 'month'>('week');
+  const [filterStaff, setFilterStaff] = useState('');
+  const [filterLabel, setFilterLabel] = useState('');
+  const [filterPriority, setFilterPriority] = useState('');
+  const [filterOverdue, setFilterOverdue] = useState(false);
 
   const [newColOpen, setNewColOpen] = useState(false);
   const [newColName, setNewColName] = useState('');
@@ -45,9 +55,22 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
 
   const load = useCallback(async () => {
     try {
-      const [data, opts] = await Promise.all([getBoard(), getBoardOptions()]);
+      const filters = {
+        assigned_to: filterStaff,
+        label: filterLabel,
+        priority: filterPriority,
+        overdue: filterOverdue,
+      };
+      const scope = view === 'calendario' ? calendarScope : 'week';
+      const [data, opts, deliv] = await Promise.all([
+        getBoard(filters),
+        getBoardOptions(),
+        getDeliveries(scope, filters),
+      ]);
       setColumns(data.columns);
+      setAllLabels(data.labels ?? []);
       setOptions(opts);
+      setDeliveries(deliv);
       setActiveColId((prev) =>
         prev && data.columns.some((c) => c.id === prev) ? prev : (data.columns[0]?.id ?? null),
       );
@@ -57,7 +80,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [filterStaff, filterLabel, filterPriority, filterOverdue, view, calendarScope]);
 
   useEffect(() => {
     void load();
@@ -421,6 +444,44 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   return (
     <div className="p-4 sm:p-6 flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Vistas del tablero">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'tablero'}
+            onClick={() => setView('tablero')}
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
+              view === 'tablero' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            <Kanban className="h-4 w-4" />
+            Tablero
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'semana'}
+            onClick={() => setView('semana')}
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
+              view === 'semana' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            Mi semana
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'calendario'}
+            onClick={() => setView('calendario')}
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
+              view === 'calendario' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            }`}
+          >
+            <Calendar className="h-4 w-4" />
+            Calendario
+          </button>
+        </div>
+
         {newColOpen ? (
           <form onSubmit={(e) => void handleCreateColumn(e)} className="flex flex-wrap items-center gap-2">
             <input
@@ -477,36 +538,182 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         </div>
       )}
 
-      {/* Vista móvil (< 768px): selector de columnas + columna activa */}
-      <div className="flex flex-col gap-3 md:hidden">
-        <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Columnas del tablero">
-          {columns.map((col) => {
-            const selected = col.id === activeCol?.id;
-            return (
-              <button
-                key={col.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveColId(col.id)}
-                className={
-                  selected
-                    ? 'min-h-[44px] shrink-0 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950'
-                    : 'min-h-[44px] shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200'
-                }
-              >
-                {col.name} ({col.cards.length})
-              </button>
-            );
-          })}
-        </div>
-        {activeCol && renderColumn(activeCol, activeColIndex, true)}
+      {/* Barra de filtros */}
+      <div className="flex flex-wrap items-center gap-2">
+        <select
+          value={filterStaff}
+          onChange={(e) => setFilterStaff(e.target.value)}
+          aria-label="Filtrar por responsable"
+          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+        >
+          <option value="">Todos los responsables</option>
+          {options.staff.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filterLabel}
+          onChange={(e) => setFilterLabel(e.target.value)}
+          aria-label="Filtrar por etiqueta"
+          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+        >
+          <option value="">Todas las etiquetas</option>
+          {allLabels.map((lbl) => (
+            <option key={lbl} value={lbl}>
+              {lbl}
+            </option>
+          ))}
+        </select>
+        <select
+          value={filterPriority}
+          onChange={(e) => setFilterPriority(e.target.value)}
+          aria-label="Filtrar por prioridad"
+          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+        >
+          <option value="">Todas las prioridades</option>
+          <option value="urgente">Urgente</option>
+          <option value="alta">Alta</option>
+          <option value="normal">Normal</option>
+          <option value="baja">Baja</option>
+        </select>
+        <button
+          type="button"
+          aria-pressed={filterOverdue}
+          onClick={() => setFilterOverdue((v) => !v)}
+          className={`min-h-[44px] rounded-lg border px-3 text-xs font-medium ${
+            filterOverdue
+              ? 'border-rose-500 bg-rose-950/80 text-rose-200'
+              : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+          }`}
+        >
+          Solo atrasadas
+        </button>
       </div>
 
-      {/* Vista computador (>= 768px): columnas en fila */}
-      <div className="hidden md:flex items-start gap-4 overflow-x-auto pb-4">
-        {columns.map((col, idx) => renderColumn(col, idx, false))}
-      </div>
+      {view === 'tablero' && (
+        <>
+          {/* Vista móvil (< 768px): selector de columnas + columna activa */}
+          <div className="flex flex-col gap-3 md:hidden">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Columnas del tablero">
+              {columns.map((col) => {
+                const selected = col.id === activeCol?.id;
+                return (
+                  <button
+                    key={col.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveColId(col.id)}
+                    className={
+                      selected
+                        ? 'min-h-[44px] shrink-0 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950'
+                        : 'min-h-[44px] shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200'
+                    }
+                  >
+                    {col.name} ({col.cards.length})
+                  </button>
+                );
+              })}
+            </div>
+            {activeCol && renderColumn(activeCol, activeColIndex, true)}
+          </div>
+
+          {/* Vista computador (>= 768px): columnas en fila */}
+          <div className="hidden md:flex items-start gap-4 overflow-x-auto pb-4">
+            {columns.map((col, idx) => renderColumn(col, idx, false))}
+          </div>
+        </>
+      )}
+
+      {view === 'semana' && (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-sm font-semibold text-white">Entregas vencidas y de esta semana ({deliveries.cards.length})</h3>
+          {deliveries.cards.length === 0 ? (
+            <p className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
+              No hay entregas pendientes en esta semana con los filtros actuales.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {deliveries.cards.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setSelectedCard(card)}
+                  className="min-h-[44px] rounded-xl border border-slate-800 bg-slate-900 p-4 text-left flex flex-col gap-2 hover:border-slate-600"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-white break-words">{card.title}</span>
+                    <span className="text-xs text-slate-300 shrink-0">{card.column_name}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {deadlineBadge(card.deadline_status, card.due_date)}
+                    {card.assigned_to && <span className="text-xs text-slate-300">{card.assigned_to}</span>}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'calendario' && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCalendarScope('week')}
+                className={`min-h-[44px] rounded-lg px-3 text-xs font-medium ${
+                  calendarScope === 'week' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200'
+                }`}
+              >
+                Esta semana
+              </button>
+              <button
+                type="button"
+                onClick={() => setCalendarScope('month')}
+                className={`min-h-[44px] rounded-lg px-3 text-xs font-medium ${
+                  calendarScope === 'month' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200'
+                }`}
+              >
+                Este mes
+              </button>
+            </div>
+            {deliveries.overloaded_days.length > 0 && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-950/60 px-3 py-2 text-xs text-amber-200">
+                Días sobrecargados: {deliveries.overloaded_days.map((d) => `${d.date} (${d.count})`).join(', ')}
+              </div>
+            )}
+          </div>
+          {deliveries.cards.length === 0 ? (
+            <p className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
+              No hay entregas con fecha límite en este rango.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
+              {deliveries.cards.map((card) => (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setSelectedCard(card)}
+                  className="min-h-[44px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-left hover:border-slate-600"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {deadlineBadge(card.deadline_status, card.due_date)}
+                    <span className="text-sm font-medium text-white truncate">{card.title}</span>
+                  </div>
+                  <span className="text-xs text-slate-300">
+                    {card.column_name}
+                    {card.assigned_to ? ` · ${card.assigned_to}` : ''}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Hoja rápida «Mover a…» */}
       {movingCard && (

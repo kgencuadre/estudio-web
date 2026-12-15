@@ -52,6 +52,7 @@ STAFF_ROUTES = frozenset(
     for methods, path in (
         ("GET", ""),
         ("GET", "/options"),
+        ("GET", "/deliveries"),
         ("PATCH", "/cards/{card_id}"),
         ("POST", "/cards/{card_id}/move"),
         ("POST", "/cards/{card_id}/subtasks"),

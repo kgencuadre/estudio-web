@@ -37,6 +37,7 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
   const [dueDate, setDueDate] = useState(card.due_date);
   const [assignedTo, setAssignedTo] = useState(card.assigned_to);
   const [priority, setPriority] = useState<CardPriority>(card.priority);
+  const [labelsInput, setLabelsInput] = useState((card.labels ?? []).join(', '));
   const [subtasks, setSubtasks] = useState<BoardSubtask[]>(card.subtasks ?? []);
   const [newSubtask, setNewSubtask] = useState('');
   const [comments, setComments] = useState<BoardComment[]>(card.comments ?? []);
@@ -112,6 +113,7 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
         due_date: dueDate,
         assigned_to: assignedTo,
         priority,
+        labels: labelsInput.split(',').map((s) => s.trim()).filter(Boolean),
       });
       await onSaved();
       onClose();
@@ -252,6 +254,16 @@ export default function TarjetaDetalle({ card, staff, onClose, onSaved, onOpenCh
               </select>
             </label>
           </div>
+          <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            Etiquetas (separadas por coma)
+            <input
+              type="text"
+              value={labelsInput}
+              onChange={(e) => setLabelsInput(e.target.value)}
+              placeholder="VIP, Urgente, Boda"
+              className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+            />
+          </label>
           <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
