@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
@@ -111,6 +112,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 app.add_exception_handler(RequestValidationError, validation_error_handler)
 app.middleware("http")(add_file_safety_headers)
@@ -201,9 +203,19 @@ def unknown_api_route(path: str = ""):
     return JSONResponse({"detail": "Esa dirección de la API no existe."}, status_code=404)
 
 
+class _ImmutableAssets(StaticFiles):
+    """Activos con hash de Vite: cacheables un año sin revalidar."""
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"
 if FRONTEND_DIST.exists():
-    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
+    app.mount("/assets", _ImmutableAssets(directory=str(FRONTEND_DIST / "assets")), name="assets")
 
     def _page(request: Request, template: str, path: str):
         page = FRONTEND_DIST / template

@@ -12,6 +12,11 @@ export default defineConfig({
         chat: fileURLToPath(new URL('./chat.html', import.meta.url)),
         adminChat: fileURLToPath(new URL('./admin-chat.html', import.meta.url)),
       },
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+        },
+      },
     },
   },
   server: {
