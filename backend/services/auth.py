@@ -145,6 +145,17 @@ def verify_admin_token(
     )
 
 
+def verify_panel_token(token: str, db: Session) -> str | None:
+    """Valida token de dueño o de equipo para conexiones WebSocket."""
+    cleaned = (token or "").strip()
+    if not cleaned or not settings.admin_password_is_safe:
+        return None
+    if _is_valid_session(cleaned):
+        return OWNER
+    staff = _staff_of(cleaned, db)
+    return staff.name if staff is not None else None
+
+
 def make_gallery_token(slug: str, pin: str) -> str:
     msg = f"gallery:{slug}:{pin}".encode("utf-8")
     key = settings.ADMIN_SECRET.encode("utf-8")

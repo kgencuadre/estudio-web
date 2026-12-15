@@ -465,6 +465,7 @@ class SiteSettings(Base):
     chat_send_label: Mapped[str] = mapped_column(String, default="")
     chat_upload_title: Mapped[str] = mapped_column(String, default="")
     chat_fullpage_hint: Mapped[str] = mapped_column(String, default="")
+    web_calls_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
 class BlogPost(Base):
@@ -905,6 +906,24 @@ class QuestionnaireResponse(Base):
     status: Mapped[str] = mapped_column(String(20), default="pendiente")
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WebCallLog(Base):
+    """Registro de cada llamada web recibida, con su grabación si se pudo guardar."""
+    __tablename__ = "web_call_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    call_id: Mapped[str] = mapped_column(String(40), unique=True, index=True)
+    caller_name: Mapped[str] = mapped_column(String(80), default="")
+    phone: Mapped[str] = mapped_column(String(40), default="")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    outcome: Mapped[str] = mapped_column(String(20), default="sonando")
+    answered_by: Mapped[str] = mapped_column(String(80), default="")
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
+    recording_file: Mapped[str] = mapped_column(String(80), default="")
+    recording_mime: Mapped[str] = mapped_column(String(60), default="")
 
 
 class Expense(Base):

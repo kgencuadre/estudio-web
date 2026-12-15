@@ -340,6 +340,12 @@ def _coupon_referral_tables(conn: Connection) -> None:
                 conn.execute(text(f"ALTER TABLE bookings ADD COLUMN {name} {definition}"))
 
 
+def _web_calls_column(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("site_settings") and "web_calls_enabled" not in {c["name"] for c in inspector.get_columns("site_settings")}:
+        conn.execute(text("ALTER TABLE site_settings ADD COLUMN web_calls_enabled BOOLEAN DEFAULT TRUE"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -368,6 +374,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (24, "entrega condicionada al pago y marca de agua", _gallery_payment_columns),
     (25, "registro de gastos y finanzas reales", _expense_tables),
     (26, "cupones de descuento y referidos", _coupon_referral_tables),
+    (27, "llamadas web apagables en ajustes", _web_calls_column),
 )
 
 

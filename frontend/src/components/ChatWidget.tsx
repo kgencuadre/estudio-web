@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, MessageCircle, Sparkles, X } from 'lucide-react';
+import { ExternalLink, MessageCircle, Phone, Sparkles, X } from 'lucide-react';
 import { CONTROL, FOCUS_RING } from '../ui/styles';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMessages } from './chat/ChatMessages';
+import { WebCallBar } from './chat/WebCallBar';
 import { useChat } from './chat/useChat';
 import { useChatFocus } from './chat/useChatFocus';
 import { useOverForm } from './chat/useOverForm';
 import { useViewportVars } from './chat/useViewport';
+import { useWebCall } from './chat/useWebCall';
 import { t } from '../lib/terms';
 import { on } from '../lib/modules';
 
@@ -18,14 +20,16 @@ interface Props {
   studioName: string; fullPage?: boolean; greeting?: string; buttonLabel?: string; statusLabel?: string;
   phoneLabel?: string; phonePlaceholder?: string; inputPlaceholder?: string; loadingLabel?: string;
   errorMessage?: string; sendLabel?: string; uploadTitle?: string; fullPageHint?: string;
+  callsEnabled?: boolean;
 }
 
-export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = t('Asistente de {Servicios}'), statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.' }: Props) {
+export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel = t('Asistente de {Servicios}'), statusLabel = 'En línea · Responde al instante', phoneLabel = 'WhatsApp opcional', phonePlaceholder = 'Tu WhatsApp (opcional, para enviarte info)', inputPlaceholder = 'Pregunta por precios, fechas...', loadingLabel = 'Escribiendo...', errorMessage = 'Hubo un problema al conectar con el asistente. Intenta de nuevo.', sendLabel = 'Enviar mensaje', uploadTitle = 'Enviar imagen (máximo 10 MB antes de comprimir)', fullPageHint = 'Agrega este chat a tu pantalla de inicio desde el menú del navegador.', callsEnabled = true }: Props) {
   const [open, setOpen] = useState(fullPage);
   const overForm = useOverForm();
   const focus = useChatFocus(open, fullPage, overForm);
   const viewport = useViewportVars();
   const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ${t('¿Qué {servicio} te interesa? Puedo recomendarte {servicios} y precios')}${on('agenda') ? ', y ayudarte a reservar.' : '.'}`, errorMessage);
+  const call = useWebCall(chat.phone);
 
   useEffect(() => {
     if (!open || fullPage) return;
@@ -57,13 +61,37 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
               {fullPage && <p className="text-xs text-ui-muted">{fullPageHint}</p>}
             </div>
           </div>
-          {!fullPage && (
-            <div className="flex shrink-0 items-center gap-1">
-              <a href="/chat" target="_blank" rel="noopener noreferrer" aria-label="Abrir el chat en una pestaña aparte" title="Abrir en pestaña aparte" className={HEADER_BUTTON}><ExternalLink aria-hidden="true" className="h-4 w-4" /></a>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar chat" className={HEADER_BUTTON}><X aria-hidden="true" className="h-5 w-5" /></button>
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-1">
+            {callsEnabled && (
+              <button
+                type="button"
+                onClick={() => void call.start()}
+                disabled={call.phase === 'connecting' || call.phase === 'ringing' || call.phase === 'active'}
+                aria-label="Llamar por voz"
+                title="Llamar por voz"
+                className={`${HEADER_BUTTON} disabled:opacity-50`}
+              >
+                <Phone aria-hidden="true" className="h-4 w-4" />
+              </button>
+            )}
+            {!fullPage && (
+              <>
+                <a href="/chat" target="_blank" rel="noopener noreferrer" aria-label="Abrir el chat en una pestaña aparte" title="Abrir en pestaña aparte" className={HEADER_BUTTON}><ExternalLink aria-hidden="true" className="h-4 w-4" /></a>
+                <button type="button" onClick={() => setOpen(false)} aria-label="Cerrar chat" className={HEADER_BUTTON}><X aria-hidden="true" className="h-5 w-5" /></button>
+              </>
+            )}
+          </div>
         </div>
+        <WebCallBar
+          phase={call.phase}
+          muted={call.muted}
+          elapsed={call.elapsed}
+          notice={call.notice}
+          onToggleMute={call.toggleMute}
+          onHangup={call.hangup}
+          onDismiss={call.dismiss}
+        />
+        <audio ref={call.remoteAudioRef} autoPlay playsInline className="hidden" />
         <div className="border-b border-ui-border px-3 py-2">
           <input type="tel" autoComplete="tel" value={chat.phone} onChange={(event) => chat.setPhone(event.target.value)} aria-label={phoneLabel} placeholder={phonePlaceholder} className={CONTROL} />
         </div>

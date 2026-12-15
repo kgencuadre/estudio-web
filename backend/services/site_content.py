@@ -128,4 +128,5 @@ def site_content_out(db: Session) -> dict:
         "chat_send_label": text("chat_send_label", "Enviar mensaje"),
         "chat_upload_title": text("chat_upload_title", "Enviar imagen (máximo 10 MB antes de comprimir)"),
         "chat_fullpage_hint": text("chat_fullpage_hint", "Agrega este chat a tu pantalla de inicio desde el menú del navegador."),
+        "web_calls_enabled": bool(cfg.web_calls_enabled) if cfg is not None else True,
     }

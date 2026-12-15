@@ -8,6 +8,8 @@ import { Shell } from '../admin/Shell';
 import { PackageModal } from '../admin/catalogo/PackageModal';
 import { Sidebar } from '../admin/Sidebar';
 import { Toast } from '../admin/Toast';
+import { IncomingCallBanner } from '../admin/IncomingCallBanner';
+import { useAdminCall } from '../admin/useAdminCall';
 import { usePanel } from '../admin/usePanel';
 
 export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean }) {
@@ -15,6 +17,7 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
   const { tab, setTab, mobileMenuOpen, setMobileMenuOpen, avisos, sesion, datos, clientes, paquetes, citas } = panel;
 
   const acceso = pantallaAcceso(standaloneChat, sesion);
+  const adminCall = useAdminCall(!acceso);
   if (acceso) return acceso;
 
   const renderSidebarContent = () => (
@@ -44,6 +47,19 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
 
       {!standaloneChat && <Asistente />}
       <Toast toast={avisos.toast} setToast={avisos.setToast} />
+      <IncomingCallBanner
+        incoming={adminCall.incoming}
+        active={adminCall.active}
+        muted={adminCall.muted}
+        elapsed={adminCall.elapsed}
+        notice={adminCall.notice}
+        onAccept={() => void adminCall.accept()}
+        onReject={adminCall.reject}
+        onHangup={adminCall.hangup}
+        onToggleMute={adminCall.toggleMute}
+        onDismissNotice={adminCall.dismissNotice}
+      />
+      <audio ref={adminCall.remoteAudioRef} autoPlay playsInline className="hidden" />
       <ClientModal clientes={clientes} packages={datos.packages} />
       <PackageModal paquetes={paquetes} />
       <AppointmentModal citas={citas} clients={datos.clients} appointments={datos.appointments} />
