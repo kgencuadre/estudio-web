@@ -707,3 +707,14 @@ class UnansweredQuestion(Base):
     knowledge_entry_id: Mapped[int | None] = mapped_column(ForeignKey("knowledge_entries.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ReminderConfig(Base):
+    """Configuración de recordatorios automáticos (apagados por defecto)."""
+    __tablename__ = "reminder_config"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    appointment_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    hours_before: Mapped[int] = mapped_column(Integer, default=24)
+    balance_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)

@@ -12,7 +12,7 @@ from openai import OpenAI
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.services import autoreply, business, knowledge
+from backend.services import autoreply, business, knowledge, reminders
 from backend.services import handoff
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
@@ -597,6 +597,13 @@ def process_chat_message(
 
     if conv.ai_silent:
         return autoreply.reply(db, conv), False
+
+    reminder_ack = reminders.handle_reminder_reply(db, conv, user_message)
+    if reminder_ack:
+        db.add(Message(conversation_id=conv.id, role="assistant", content=reminder_ack))
+        conv.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        return reminder_ack, False
 
     if intent == "ESCALAR_HUMANO":
         conv.ai_paused = True

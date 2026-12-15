@@ -728,3 +728,19 @@ class KnowledgeOverviewOut(BaseModel):
     unanswered: list[UnansweredQuestionOut]
 
 
+class ReminderConfigIn(BaseModel):
+    appointment_enabled: bool = False
+    hours_before: int = Field(default=24, ge=1, le=168)
+    balance_enabled: bool = False
+
+
+class ReminderConfigOut(ReminderConfigIn):
+    id: int = 1
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReminderRunOut(BaseModel):
+    appointments_sent: int
+    balance_sent: int
+
+

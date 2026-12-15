@@ -93,10 +93,13 @@ from backend.schemas import (
     KnowledgeOverviewOut,
     UnansweredAnswerRequest,
     UnansweredQuestionOut,
+    ReminderConfigIn,
+    ReminderConfigOut,
+    ReminderRunOut,
     Testimonial,
     ProcessStep,
 )
-from backend.services import knowledge
+from backend.services import knowledge, reminders
 from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
@@ -2075,3 +2078,27 @@ def dismiss_unanswered_question(
     if not row:
         raise HTTPException(status_code=404, detail="Pregunta no encontrada")
     return row
+
+
+@router.get("/reminders/config", response_model=ReminderConfigOut)
+def get_reminder_config(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return reminders.get_config(db)
+
+
+@router.put("/reminders/config", response_model=ReminderConfigOut)
+def update_reminder_config(
+    payload: ReminderConfigIn,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    return reminders.update_config(
+        db,
+        appointment_enabled=payload.appointment_enabled,
+        hours_before=payload.hours_before,
+        balance_enabled=payload.balance_enabled,
+    )
+
+
+@router.post("/reminders/run", response_model=ReminderRunOut)
+def run_reminders_now(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return reminders.run_due_reminders(db)
