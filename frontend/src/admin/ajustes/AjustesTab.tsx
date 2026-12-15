@@ -1,6 +1,7 @@
 import { EquipoPanel } from '../../components/admin/EquipoPanel';
 import { PasswordPanel } from '../../components/admin/PasswordPanel';
 import { UpdatePanel } from '../../components/admin/UpdatePanel';
+import { RespaldoPanel } from './RespaldoPanel';
 import { isStandaloneAppDisplayMode, type Tab } from '../comun';
 import { Conexiones } from './Conexiones';
 import { ContratosPanel } from './ContratosPanel';
@@ -31,6 +32,7 @@ export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate:
       <CuponesPanel />
       <FunnelPanel />
       <PasswordPanel />
+      <RespaldoPanel />
       <UpdatePanel />
     </>
   );

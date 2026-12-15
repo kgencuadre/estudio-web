@@ -60,6 +60,22 @@ async def _background_tasks(db) -> None:
         cleanup_expired_galleries(db)
     if on["agenda"]:
         calendar_sync.sync_all_ics_feeds(db)
+    try:
+        from backend.routers.system import _backup_paths
+        from scripts.respaldo import leer_config, respaldo_programado_si_toca
+
+        origen, backup_dir, db_path = _backup_paths()
+        cfg = leer_config(backup_dir)
+        respaldo_programado_si_toca(
+            origen,
+            backup_dir,
+            db_path=db_path,
+            uploads_dir=origen / "uploads",
+            cada_horas=cfg["schedule_hours"],
+            mantener=cfg["keep"],
+        )
+    except Exception:
+        logger.exception("Falló el respaldo programado")
 
 
 async def _gallery_expiration_worker():
