@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 
 from backend.config import settings
 from backend.database import get_db
-from backend.models import Conversation
+from backend.models import BroadcastCampaign, Conversation
 from backend.schemas import WhatsAppSimRequest
 from backend.services.agent import process_chat_message
 from backend.services.auth import verify_admin_token
+from backend.services.broadcasts import create_broadcast, handle_opt_out_keyword, preview_broadcast, send_broadcast
 from backend.services.meta import (
     apply_whatsapp_reaction,
     apply_whatsapp_status,
@@ -73,6 +74,7 @@ async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_d
                 if not parsed:
                     continue
                 text_body, _kind, _extra = parsed
+                handle_opt_out_keyword(db, from_phone, text_body)
                 contact_name = contacts.get(from_phone, "")
                 queued = await buffer_and_dispatch_webhook(
                     channel="whatsapp",
@@ -182,3 +184,74 @@ async def send_whatsapp_template(
         author=getattr(request.state, "author", ""),
     )
     return {"ok": True, "message_id": msg.id, "content": msg.content}
+
+
+class BroadcastPreviewRequest(BaseModel):
+    label: str = ""
+    template_id: int
+
+
+class BroadcastCreateRequest(BaseModel):
+    name: str
+    label_filter: str = ""
+    template_id: int
+    params: list[str] = []
+    scheduled_at: str = ""
+
+
+def _broadcast_out(c: BroadcastCampaign) -> dict:
+    return {
+        "id": c.id,
+        "name": c.name,
+        "label_filter": c.label_filter,
+        "template_id": c.template_id,
+        "scheduled_at": c.scheduled_at,
+        "status": c.status,
+        "estimated_cost_usd": c.estimated_cost_usd,
+        "sent_count": c.sent_count,
+        "failed_count": c.failed_count,
+        "skipped_opt_out": c.skipped_opt_out,
+    }
+
+
+@router.get("/broadcasts")
+def list_whatsapp_broadcasts(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    items = db.query(BroadcastCampaign).order_by(BroadcastCampaign.id.desc()).all()
+    return [_broadcast_out(c) for c in items]
+
+
+@router.post("/broadcasts/preview")
+def preview_whatsapp_broadcast(
+    payload: BroadcastPreviewRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    return preview_broadcast(db, label=payload.label, template_id=payload.template_id)
+
+
+@router.post("/broadcasts")
+def create_whatsapp_broadcast(
+    payload: BroadcastCreateRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    camp = create_broadcast(
+        db,
+        name=payload.name,
+        label_filter=payload.label_filter,
+        template_id=payload.template_id,
+        params=payload.params,
+        scheduled_at=payload.scheduled_at,
+    )
+    return _broadcast_out(camp)
+
+
+@router.post("/broadcasts/{campaign_id}/send")
+async def send_whatsapp_broadcast(
+    campaign_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    camp = await send_broadcast(db, campaign_id, author=getattr(request.state, "author", ""))
+    return _broadcast_out(camp)

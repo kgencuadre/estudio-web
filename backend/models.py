@@ -650,3 +650,31 @@ class WhatsAppTemplate(Base):
     status: Mapped[str] = mapped_column(String, default="PENDING")
     meta_id: Mapped[str] = mapped_column(String, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WhatsAppOptOut(Base):
+    """Teléfonos que pidieron baja de difusiones con una palabra clave."""
+    __tablename__ = "whatsapp_opt_outs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    phone: Mapped[str] = mapped_column(String, unique=True, nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(String, default="baja")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class BroadcastCampaign(Base):
+    """Difusión de WhatsApp por etiqueta, con costo estimado y resultados."""
+    __tablename__ = "broadcast_campaigns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String, nullable=False)
+    label_filter: Mapped[str] = mapped_column(String, default="")
+    template_id: Mapped[int] = mapped_column(ForeignKey("whatsapp_templates.id"), nullable=False)
+    params_json: Mapped[str] = mapped_column(Text, default="[]")
+    scheduled_at: Mapped[str] = mapped_column(String, default="")
+    status: Mapped[str] = mapped_column(String, default="borrador")
+    estimated_cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    sent_count: Mapped[int] = mapped_column(Integer, default=0)
+    failed_count: Mapped[int] = mapped_column(Integer, default=0)
+    skipped_opt_out: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
