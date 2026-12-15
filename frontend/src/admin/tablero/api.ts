@@ -1,5 +1,5 @@
 import { apiFetch } from '../../api';
-import type { BoardCard, BoardColumn, BoardData, BoardOptions, CardPriority } from './types';
+import type { BoardCard, BoardColumn, BoardData, BoardOptions, BoardSubtask, CardPriority, ServiceTemplate } from './types';
 
 export const getBoard = () => apiFetch<BoardData>('/api/board', {}, true);
 
@@ -48,3 +48,20 @@ export const moveCard = (id: number, column_id: number, position?: number) =>
     { method: 'POST', body: JSON.stringify({ column_id, position: position ?? null }) },
     true,
   );
+
+export const getTemplates = () => apiFetch<{ templates: ServiceTemplate[] }>('/api/board/templates', {}, true);
+
+export const saveTemplate = (packageId: number, tasks: string[]) =>
+  apiFetch<ServiceTemplate>(`/api/board/templates/${packageId}`, { method: 'PUT', body: JSON.stringify({ tasks }) }, true);
+
+export const addSubtask = (cardId: number, title: string) =>
+  apiFetch<BoardSubtask>(`/api/board/cards/${cardId}/subtasks`, { method: 'POST', body: JSON.stringify({ title }) }, true);
+
+export const updateSubtask = (subtaskId: number, data: { title?: string; done?: boolean }) =>
+  apiFetch<BoardSubtask>(`/api/board/subtasks/${subtaskId}`, { method: 'PATCH', body: JSON.stringify(data) }, true);
+
+export const reorderSubtasks = (cardId: number, subtask_ids: number[]) =>
+  apiFetch<{ ok: boolean }>(`/api/board/cards/${cardId}/subtasks/reorder`, { method: 'PUT', body: JSON.stringify({ subtask_ids }) }, true);
+
+export const deleteSubtask = (subtaskId: number) =>
+  apiFetch<{ ok: boolean }>(`/api/board/subtasks/${subtaskId}`, { method: 'DELETE' }, true);

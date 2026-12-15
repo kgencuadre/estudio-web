@@ -1,4 +1,5 @@
-"""Fotos del catálogo de productos y servicios."""
+"""Fotos y plantillas del catálogo de productos y servicios."""
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -35,3 +36,19 @@ def save_photo(db: Session, package: Package, content: bytes) -> Package:
 
 def delete_photo(package_id: int) -> None:
     photo_path(package_id).unlink(missing_ok=True)
+
+
+def get_checklist_template(package: Package) -> list[str]:
+    try:
+        items = json.loads(package.checklist_template_json or "[]")
+    except ValueError:
+        return []
+    return [str(x).strip() for x in items if str(x).strip()] if isinstance(items, list) else []
+
+
+def set_checklist_template(db: Session, package: Package, tasks: list[str]) -> list[str]:
+    cleaned = [t.strip()[:200] for t in tasks if t.strip()]
+    package.checklist_template_json = json.dumps(cleaned, ensure_ascii=False)
+    db.commit()
+    db.refresh(package)
+    return cleaned

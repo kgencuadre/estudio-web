@@ -4,13 +4,16 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import BoardCard, BoardColumn
+from backend.models import BoardCard, BoardColumn, BoardSubtask, Package
+from backend.services import catalog
 from backend.services.auth import verify_admin_token
 from backend.services.board import (
     _resolve_client_links,
+    apply_package_template,
     board_options,
     board_snapshot,
     move_card,
@@ -66,6 +69,23 @@ class CardUpdate(BaseModel):
 class CardMove(BaseModel):
     column_id: int
     position: int | None = Field(default=None, ge=0)
+
+
+class TemplateUpdate(BaseModel):
+    tasks: list[str] = Field(default_factory=list)
+
+
+class SubtaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+
+
+class SubtaskUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    done: bool | None = None
+
+
+class SubtaskReorder(BaseModel):
+    subtask_ids: list[int] = Field(min_length=1)
 
 
 @router.get("")
@@ -162,6 +182,7 @@ def create_card(body: CardCreate, db: Session = Depends(get_db)):
     db.add(card)
     db.commit()
     db.refresh(card)
+    apply_package_template(db, card)
     return serialize_card(card, db)
 
 
@@ -209,3 +230,84 @@ def move_board_card(card_id: int, body: CardMove, db: Session = Depends(get_db))
         raise HTTPException(404, "Columna destino no encontrada.")
     moved = move_card(db, card, body.column_id, body.position)
     return serialize_card(moved, db)
+
+
+@router.get("/templates")
+def list_templates(db: Session = Depends(get_db)):
+    packages = db.query(Package).filter(Package.is_active == True).order_by(Package.id).all()
+    return {
+        "templates": [
+            {"package_id": p.id, "name": p.name, "checklist_template": catalog.get_checklist_template(p)}
+            for p in packages
+        ]
+    }
+
+
+@router.put("/templates/{package_id}")
+def save_template(package_id: int, body: TemplateUpdate, db: Session = Depends(get_db)):
+    pkg = db.get(Package, package_id)
+    if not pkg:
+        raise HTTPException(404, "Servicio no encontrado.")
+    tasks = catalog.set_checklist_template(db, pkg, body.tasks)
+    return {"package_id": pkg.id, "name": pkg.name, "checklist_template": tasks}
+
+
+@router.post("/cards/{card_id}/subtasks", status_code=201)
+def add_subtask(card_id: int, body: SubtaskCreate, db: Session = Depends(get_db)):
+    if not db.get(BoardCard, card_id):
+        raise HTTPException(404, "Tarjeta no encontrada.")
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(422, "El título de la tarea es obligatorio.")
+    top = db.query(func.max(BoardSubtask.position)).filter(BoardSubtask.card_id == card_id).scalar()
+    pos = 0 if top is None else top + 1
+    sub = BoardSubtask(card_id=card_id, title=title, done=False, position=pos)
+    db.add(sub)
+    db.commit()
+    db.refresh(sub)
+    return {"id": sub.id, "title": sub.title, "done": sub.done, "position": sub.position}
+
+
+@router.patch("/subtasks/{subtask_id}")
+def update_subtask(subtask_id: int, body: SubtaskUpdate, db: Session = Depends(get_db)):
+    sub = db.get(BoardSubtask, subtask_id)
+    if not sub:
+        raise HTTPException(404, "Subtarea no encontrada.")
+    if body.title is not None:
+        title = body.title.strip()
+        if not title:
+            raise HTTPException(422, "El título de la tarea es obligatorio.")
+        sub.title = title
+    if body.done is not None:
+        sub.done = body.done
+    db.commit()
+    db.refresh(sub)
+    return {"id": sub.id, "title": sub.title, "done": sub.done, "position": sub.position}
+
+
+@router.put("/cards/{card_id}/subtasks/reorder")
+def reorder_subtasks(card_id: int, body: SubtaskReorder, db: Session = Depends(get_db)):
+    if not db.get(BoardCard, card_id):
+        raise HTTPException(404, "Tarjeta no encontrada.")
+    subs = {s.id: s for s in db.query(BoardSubtask).filter(BoardSubtask.card_id == card_id).all()}
+    seen: list[int] = []
+    for sid in body.subtask_ids:
+        if sid in subs and sid not in seen:
+            seen.append(sid)
+    for sid in subs:
+        if sid not in seen:
+            seen.append(sid)
+    for idx, sid in enumerate(seen):
+        subs[sid].position = idx
+    db.commit()
+    return {"ok": True}
+
+
+@router.delete("/subtasks/{subtask_id}")
+def delete_subtask(subtask_id: int, db: Session = Depends(get_db)):
+    sub = db.get(BoardSubtask, subtask_id)
+    if not sub:
+        raise HTTPException(404, "Subtarea no encontrada.")
+    db.delete(sub)
+    db.commit()
+    return {"ok": True}

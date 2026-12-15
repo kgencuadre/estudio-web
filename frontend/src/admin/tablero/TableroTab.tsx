@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, CheckSquare, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, CheckSquare, ListChecks, Pencil, Plus, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
 import {
   createCard,
@@ -12,6 +12,7 @@ import {
   reorderColumns,
   updateColumn,
 } from './api';
+import PlantillasServicio from './PlantillasServicio';
 import TarjetaDetalle, { deadlineBadge } from './TarjetaDetalle';
 import type { BoardCard, BoardColumn, BoardOptions } from './types';
 
@@ -35,9 +36,11 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [addingCardColId, setAddingCardColId] = useState<number | null>(null);
   const [newCardTitle, setNewCardTitle] = useState('');
   const [newCardClientId, setNewCardClientId] = useState<string>('');
+  const [newCardPackageId, setNewCardPackageId] = useState<string>('');
   const [newCardDueDate, setNewCardDueDate] = useState('');
   const [movingCard, setMovingCard] = useState<BoardCard | null>(null);
   const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [dragCardId, setDragCardId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -118,10 +121,12 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         column_id: columnId,
         title,
         client_id: newCardClientId ? Number(newCardClientId) : null,
+        package_id: newCardPackageId ? Number(newCardPackageId) : null,
         due_date: newCardDueDate,
       });
       setNewCardTitle('');
       setNewCardClientId('');
+      setNewCardPackageId('');
       setNewCardDueDate('');
       setAddingCardColId(null);
       await load();
@@ -352,6 +357,21 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               ))}
             </select>
           )}
+          {options.packages.length > 0 && (
+            <select
+              value={newCardPackageId}
+              onChange={(e) => setNewCardPackageId(e.target.value)}
+              aria-label={t('{Servicio} de la tarjeta')}
+              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            >
+              <option value="">{t('Sin {servicio}')}</option>
+              {options.packages.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             type="date"
             value={newCardDueDate}
@@ -430,14 +450,24 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             </button>
           </form>
         ) : (
-          <button
-            type="button"
-            onClick={() => setNewColOpen(true)}
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
-          >
-            <Plus className="h-4 w-4" />
-            Nueva columna
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setNewColOpen(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+            >
+              <Plus className="h-4 w-4" />
+              Nueva columna
+            </button>
+            <button
+              type="button"
+              onClick={() => setTemplatesOpen(true)}
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              <ListChecks className="h-4 w-4" />
+              Plantillas
+            </button>
+          </div>
         )}
       </div>
 
@@ -532,6 +562,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           }}
         />
       )}
+      {templatesOpen && <PlantillasServicio onClose={() => setTemplatesOpen(false)} />}
     </div>
   );
 }

@@ -4,8 +4,8 @@ import json
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import Appointment, BoardCard, BoardColumn, Client, Conversation, Gallery, Order, Package
-from backend.services import modules, terms
+from backend.models import Appointment, BoardCard, BoardColumn, BoardSubtask, Client, Conversation, Gallery, Order, Package
+from backend.services import catalog, modules, terms
 
 
 def ensure_columns(db: Session) -> list[BoardColumn]:
@@ -81,6 +81,10 @@ def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
         "package_id": card.package_id,
         "subtasks_done": sum(1 for s in subtasks if s.done),
         "subtasks_total": len(subtasks),
+        "subtasks": [
+            {"id": s.id, "title": s.title, "done": bool(s.done), "position": s.position}
+            for s in sorted(subtasks, key=lambda x: (x.position, x.id))
+        ],
         "comments_count": len(comments),
     }
 
@@ -143,6 +147,21 @@ def next_card_position(db: Session, column_id: int) -> int:
     return 0 if top is None else top + 1
 
 
+def apply_package_template(db: Session, card: BoardCard) -> None:
+    if not card.package_id:
+        return
+    pkg = db.get(Package, card.package_id)
+    if not pkg:
+        return
+    tasks = catalog.get_checklist_template(pkg)
+    if not tasks:
+        return
+    for idx, title in enumerate(tasks):
+        db.add(BoardSubtask(card_id=card.id, title=title, done=False, position=idx))
+    db.commit()
+    db.refresh(card)
+
+
 def _resolve_client_links(db: Session, client_id: int | None) -> tuple[int | None, int | None]:
     if not client_id:
         return None, None
@@ -185,6 +204,7 @@ def ensure_card_for_appointment(db: Session, appt: Appointment) -> BoardCard | N
     db.add(card)
     db.commit()
     db.refresh(card)
+    apply_package_template(db, card)
     return card
 
 
@@ -218,6 +238,7 @@ def ensure_card_for_order(db: Session, order: Order) -> BoardCard | None:
     db.add(card)
     db.commit()
     db.refresh(card)
+    apply_package_template(db, card)
     return card
 
 

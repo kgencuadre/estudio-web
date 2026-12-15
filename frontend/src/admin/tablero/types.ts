@@ -1,6 +1,13 @@
 export type CardPriority = 'baja' | 'normal' | 'alta' | 'urgente';
 export type DeadlineStatus = '' | 'vencida' | 'hoy' | 'proxima' | 'ok';
 
+export interface BoardSubtask {
+  id: number;
+  title: string;
+  done: boolean;
+  position: number;
+}
+
 export interface BoardCard {
   id: number;
   column_id: number;
@@ -26,7 +33,14 @@ export interface BoardCard {
   package_id: number | null;
   subtasks_done: number;
   subtasks_total: number;
+  subtasks: BoardSubtask[];
   comments_count: number;
+}
+
+export interface ServiceTemplate {
+  package_id: number;
+  name: string;
+  checklist_template: string[];
 }
 
 export interface BoardColumn {

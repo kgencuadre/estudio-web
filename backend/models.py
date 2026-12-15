@@ -49,6 +49,7 @@ class Package(Base):
     duration_minutes: Mapped[int] = mapped_column(Integer, default=0)  # 0: sin duración
     stock: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None: no se lleva existencias
     photo_file: Mapped[str] = mapped_column(String, default="")  # versión de la foto; "" sin foto
+    checklist_template_json: Mapped[str] = mapped_column(Text, default="[]")
 
     @property
     def photo_url(self) -> str:

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Calendar, ExternalLink, MessageSquare, User, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calendar, CheckSquare, ExternalLink, MessageSquare, Plus, Square, Trash2, User, X } from 'lucide-react';
 import { t } from '../../lib/terms';
-import { updateCard } from './api';
-import type { BoardCard, CardPriority, DeadlineStatus } from './types';
+import { addSubtask, deleteSubtask, reorderSubtasks, updateCard, updateSubtask } from './api';
+import type { BoardCard, BoardSubtask, CardPriority, DeadlineStatus } from './types';
 
 export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
   if (!dueDate) return null;
@@ -36,7 +36,45 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
   const [dueDate, setDueDate] = useState(card.due_date);
   const [assignedTo, setAssignedTo] = useState(card.assigned_to);
   const [priority, setPriority] = useState<CardPriority>(card.priority);
+  const [subtasks, setSubtasks] = useState<BoardSubtask[]>(card.subtasks ?? []);
+  const [newSubtask, setNewSubtask] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const doneCount = subtasks.filter((s) => s.done).length;
+
+  const handleToggleSubtask = async (sub: BoardSubtask) => {
+    const updated = await updateSubtask(sub.id, { done: !sub.done });
+    setSubtasks((prev) => prev.map((s) => (s.id === sub.id ? updated : s)));
+    await onSaved();
+  };
+
+  const handleAddSubtask = async () => {
+    const label = newSubtask.trim();
+    if (!label) return;
+    const created = await addSubtask(card.id, label);
+    setSubtasks((prev) => [...prev, created]);
+    setNewSubtask('');
+    await onSaved();
+  };
+
+  const handleShiftSubtask = async (idx: number, delta: -1 | 1) => {
+    const target = idx + delta;
+    if (target < 0 || target >= subtasks.length) return;
+    const next = [...subtasks];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    setSubtasks(next);
+    await reorderSubtasks(
+      card.id,
+      next.map((s) => s.id),
+    );
+    await onSaved();
+  };
+
+  const handleDeleteSubtask = async (subId: number) => {
+    await deleteSubtask(subId);
+    setSubtasks((prev) => prev.filter((s) => s.id !== subId));
+    await onSaved();
+  };
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,6 +229,76 @@ export default function TarjetaDetalle({ card, onClose, onSaved, onOpenChat, onO
             </button>
           </div>
         </form>
+
+        <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-semibold text-white">Lista de tareas</h4>
+            <span className="text-xs font-medium text-slate-300">
+              {doneCount}/{subtasks.length}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            {subtasks.map((sub, idx) => (
+              <div key={sub.id} className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1">
+                <button
+                  type="button"
+                  onClick={() => void handleToggleSubtask(sub)}
+                  aria-label={sub.done ? `Desmarcar ${sub.title}` : `Marcar ${sub.title}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800"
+                >
+                  {sub.done ? <CheckSquare className="h-4 w-4 text-emerald-400" /> : <Square className="h-4 w-4" />}
+                </button>
+                <span className={`flex-1 text-sm break-words ${sub.done ? 'line-through text-slate-400' : 'text-white'}`}>
+                  {sub.title}
+                </span>
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => void handleShiftSubtask(idx, -1)}
+                  aria-label={`Subir subtarea ${sub.title}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === subtasks.length - 1}
+                  onClick={() => void handleShiftSubtask(idx, 1)}
+                  aria-label={`Bajar subtarea ${sub.title}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                >
+                  <ArrowDown className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteSubtask(sub.id)}
+                  aria-label={`Eliminar subtarea ${sub.title}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-rose-300 hover:bg-slate-800"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={newSubtask}
+              onChange={(e) => setNewSubtask(e.target.value)}
+              placeholder="Añadir subtarea"
+              aria-label="Añadir subtarea"
+              className="min-h-[44px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+            />
+            <button
+              type="button"
+              onClick={() => void handleAddSubtask()}
+              aria-label="Agregar subtarea"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
