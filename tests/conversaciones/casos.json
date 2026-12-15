@@ -1,0 +1,53 @@
+{
+  "fotografia": {
+    "studio_name": "Luz Estudio",
+    "address": "Av. Italia 850",
+    "open_time": "10:00",
+    "close_time": "19:00",
+    "packages": [
+      {"name": "Retrato Express", "price": 40000, "duration_minutes": 45},
+      {"name": "Sesión Familiar", "price": 75000, "duration_minutes": 90}
+    ],
+    "cases": [
+      {"prompt": "¿Cuánto sale el Retrato Express?", "expect": "precio", "must_include": ["$40.000"]},
+      {"prompt": "¿Qué precios tienen las sesiones?", "expect": "precio", "must_include": ["$40.000", "$75.000"]},
+      {"prompt": "¿Cuál es el horario del estudio?", "expect": "horario", "must_include": ["10:00", "19:00"]},
+      {"prompt": "¿Dónde están ubicados?", "expect": "ubicacion", "must_include": ["Av. Italia 850"]},
+      {"prompt": "Quiero reservar una sesión para el viernes", "expect": "reservar", "must_include": ["reserv"]}
+    ]
+  },
+  "salon": {
+    "studio_name": "Salón Brisa",
+    "address": "Calle Las Urbinas 120",
+    "open_time": "09:00",
+    "close_time": "20:00",
+    "packages": [
+      {"name": "Corte y Brushing", "price": 18000, "duration_minutes": 45},
+      {"name": "Color Completo", "price": 42000, "duration_minutes": 120}
+    ],
+    "cases": [
+      {"prompt": "¿Cuánto cuesta el Corte y Brushing?", "expect": "precio", "must_include": ["$18.000"]},
+      {"prompt": "Me pasas los valores del salón", "expect": "precio", "must_include": ["$18.000", "$42.000"]},
+      {"prompt": "¿A qué hora abren?", "expect": "horario", "must_include": ["09:00", "20:00"]},
+      {"prompt": "¿Cuál es la dirección?", "expect": "ubicacion", "must_include": ["Calle Las Urbinas 120"]},
+      {"prompt": "Quiero agendar una cita", "expect": "reservar", "must_include": ["reserv"]}
+    ]
+  },
+  "tienda": {
+    "studio_name": "Tienda Norte",
+    "address": "Paseo Bulnes 340",
+    "open_time": "10:30",
+    "close_time": "18:30",
+    "packages": [
+      {"name": "Kit Regalo", "price": 15000, "duration_minutes": 0},
+      {"name": "Caja Premium", "price": 32000, "duration_minutes": 0}
+    ],
+    "cases": [
+      {"prompt": "¿Qué precio tiene el Kit Regalo?", "expect": "precio", "must_include": ["$15.000"]},
+      {"prompt": "¿Cuánto salen los productos?", "expect": "precio", "must_include": ["$15.000", "$32.000"]},
+      {"prompt": "¿En qué horario atienden?", "expect": "horario", "must_include": ["10:30", "18:30"]},
+      {"prompt": "¿Cómo llego al local?", "expect": "ubicacion", "must_include": ["Paseo Bulnes 340"]},
+      {"prompt": "¿Cuánto sale un producto que no existe llamado XYZ999?", "expect": "sin_inventar", "must_include": []}
+    ]
+  }
+}

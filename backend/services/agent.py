@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from datetime import datetime, timezone
 import json
+import re
 from pathlib import Path
 import unicodedata
 
@@ -177,10 +178,11 @@ def _price_reply(norm_text: str, db: Session, profile: business.Profile) -> str 
     packages = db.query(Package).filter(Package.is_active.is_(True)).order_by(Package.price).all()
     if not packages:
         return None
+    msg_words = set(re.findall(r"[a-z0-9]{4,}", norm_text))
     matched = [
         p for p in packages
         if _normalize_text(p.name) in norm_text
-        or any(len(tok) >= 4 and tok in norm_text for tok in _normalize_text(p.name).split())
+        or bool(msg_words & set(re.findall(r"[a-z0-9]{4,}", _normalize_text(p.name))))
     ]
     chosen = matched or packages[:5]
     lines = [
