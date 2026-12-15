@@ -16,8 +16,9 @@ from backend.config import BASE_DIR, settings
 from backend.database import SessionLocal, engine
 from backend.migrations import apply_migrations
 from backend.models import ExternalCalendarFeed, Package
-from backend.routers import admin, inbox, calendar, chat, instagram, passkeys, public, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care
+from backend.routers import admin, board, inbox, calendar, chat, instagram, passkeys, public, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care
 from backend.services.automations import ensure_default_workflows
+from backend.services.board import ensure_columns
 from backend.services.galleries import cleanup_expired_galleries, notify_expiring_galleries
 from backend.services.page_meta import render_page
 
@@ -46,6 +47,7 @@ def _seed_initial_data() -> None:
             db.commit()
 
         ensure_default_workflows(db)
+        ensure_columns(db)
     finally:
         db.close()
 
@@ -116,6 +118,7 @@ app.include_router(chat_care.router)
 app.include_router(admin.router)
 app.include_router(payments.router)
 app.include_router(orders.router)
+app.include_router(board.router)
 app.include_router(team.router)
 app.include_router(setup.router)
 app.include_router(calendar.router)

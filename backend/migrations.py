@@ -217,6 +217,11 @@ def _client_privacy_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE clients ADD COLUMN marketing_opt_in BOOLEAN DEFAULT FALSE"))
 
 
+def _board_tables(conn: Connection) -> None:
+    # Las tablas del tablero se crean con Base.metadata.create_all antes de correr las migraciones.
+    pass
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -235,6 +240,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (14, "no leídos, fijar, silenciar y bloquear chats", _chat_organize_columns),
     (15, "traspaso entre la IA y la persona", _handoff_columns),
     (16, "permiso de promociones del cliente", _client_privacy_column),
+    (17, "tablas del tablero de trabajo", _board_tables),
 )
 
 

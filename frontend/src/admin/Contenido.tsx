@@ -212,6 +212,10 @@ export function Contenido({ panel }: { panel: Panel }) {
           />
         )}
 
+        {tab === 'tablero' && (
+          <div className="p-6 text-sm text-slate-300">Tablero de trabajo</div>
+        )}
+
         {tab === 'messages' && <MessageContentTab
           settings={messageContent}
           setSettings={setMessageContent}

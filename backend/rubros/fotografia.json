@@ -74,8 +74,16 @@
     "blog": true,
     "agenda": true,
     "pedidos": false,
-    "portal": true
+    "portal": true,
+    "tablero": true
   },
+  "board_columns": [
+    "Por editar",
+    "En edición",
+    "Selección del cliente",
+    "Lista para entregar",
+    "Entregada"
+  ],
   "texts": {
     "public_description": "Explora mi trabajo, elige el paquete ideal para tu sesión o evento, y recibe tus fotografías en una galería privada lista para ver y descargar.",
     "location_text": "Santiago, Chile · Estudio fotográfico",

@@ -1,5 +1,5 @@
 /** Módulos del rubro que están encendidos. Llegan junto con las palabras (lib/terms.ts). */
-export type Module = 'galerias' | 'blog' | 'agenda' | 'pedidos' | 'portal';
+export type Module = 'galerias' | 'blog' | 'agenda' | 'pedidos' | 'portal' | 'tablero';
 
 const CACHE_KEY = 'rubro-modules';
 

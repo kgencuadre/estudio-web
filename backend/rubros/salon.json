@@ -87,8 +87,15 @@
     "blog": true,
     "agenda": true,
     "pedidos": false,
-    "portal": false
+    "portal": false,
+    "tablero": true
   },
+  "board_columns": [
+    "Confirmada",
+    "En preparación",
+    "En atención",
+    "Terminada"
+  ],
   "texts": {
     "popular_package_label": "Más elegido",
     "faq_title": "Preguntas frecuentes",

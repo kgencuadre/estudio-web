@@ -10,6 +10,7 @@ ADMIN = {
     "galerias": ["/api/admin/galleries", "/api/admin/drive-config"],
     "blog": ["/api/admin/blog-posts"],
     "agenda": ["/api/admin/appointments", "/api/admin/calendar/feeds"],
+    "tablero": ["/api/board"],
 }
 PUBLIC = {
     "galerias": ["/api/galleries/cualquiera"],
@@ -35,7 +36,7 @@ def _detalle(response):
     return response.json().get("detail") if response.status_code == 404 else None
 
 
-@pytest.mark.parametrize("modulo", ["galerias", "blog", "agenda", "portal"])
+@pytest.mark.parametrize("modulo", ["galerias", "blog", "agenda", "portal", "tablero"])
 def test_modulo_apagado_no_responde(client, auth, tmp_path, monkeypatch, modulo):
     _usar(tmp_path, monkeypatch, **{modulo: False})
 

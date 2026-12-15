@@ -733,3 +733,74 @@ class ClientReview(Base):
     comment: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String, default="pending")  # pending | approved | rejected
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class BoardColumn(Base):
+    """Columna del tablero visual de trabajos."""
+    __tablename__ = "board_columns"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    color: Mapped[str] = mapped_column(String(20), default="")
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    cards: Mapped[list["BoardCard"]] = relationship(
+        back_populates="column", cascade="all, delete-orphan", order_by="BoardCard.position, BoardCard.id"
+    )
+
+
+class BoardCard(Base):
+    """Tarjeta de trabajo dentro de una columna del tablero."""
+    __tablename__ = "board_cards"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    column_id: Mapped[int] = mapped_column(ForeignKey("board_columns.id", ondelete="CASCADE"), nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    conversation_id: Mapped[int | None] = mapped_column(ForeignKey("conversations.id", ondelete="SET NULL"), nullable=True, index=True)
+    appointment_id: Mapped[int | None] = mapped_column(ForeignKey("appointments.id", ondelete="SET NULL"), nullable=True, index=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"), nullable=True, index=True)
+    gallery_id: Mapped[int | None] = mapped_column(ForeignKey("galleries.id", ondelete="SET NULL"), nullable=True, index=True)
+    package_id: Mapped[int | None] = mapped_column(ForeignKey("packages.id", ondelete="SET NULL"), nullable=True, index=True)
+    assigned_to: Mapped[str] = mapped_column(String(120), default="")
+    priority: Mapped[str] = mapped_column(String(20), default="normal")
+    labels_json: Mapped[str] = mapped_column(Text, default="[]")
+    due_date: Mapped[str] = mapped_column(String(20), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    column: Mapped[BoardColumn] = relationship(back_populates="cards")
+    subtasks: Mapped[list["BoardSubtask"]] = relationship(
+        back_populates="card", cascade="all, delete-orphan", order_by="BoardSubtask.position, BoardSubtask.id"
+    )
+    comments: Mapped[list["BoardComment"]] = relationship(
+        back_populates="card", cascade="all, delete-orphan", order_by="BoardComment.created_at, BoardComment.id"
+    )
+
+
+class BoardSubtask(Base):
+    """Subtarea o punto de checklist dentro de una tarjeta."""
+    __tablename__ = "board_subtasks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    card_id: Mapped[int] = mapped_column(ForeignKey("board_cards.id", ondelete="CASCADE"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    done: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    card: Mapped[BoardCard] = relationship(back_populates="subtasks")
+
+
+class BoardComment(Base):
+    """Comentario interno o adjunto de trabajo en una tarjeta."""
+    __tablename__ = "board_comments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    card_id: Mapped[int] = mapped_column(ForeignKey("board_cards.id", ondelete="CASCADE"), nullable=False, index=True)
+    author: Mapped[str] = mapped_column(String(120), default="")
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    attachment_url: Mapped[str] = mapped_column(String(500), default="")
+    attachment_name: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    card: Mapped[BoardCard] = relationship(back_populates="comments")

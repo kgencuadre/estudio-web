@@ -80,8 +80,16 @@
     "blog": true,
     "agenda": false,
     "pedidos": true,
-    "portal": false
+    "portal": false,
+    "tablero": true
   },
+  "board_columns": [
+    "Por preparar",
+    "Empacando",
+    "Listo para envío",
+    "Enviado",
+    "Entregado"
+  ],
   "texts": {
     "popular_package_label": "Más elegido",
     "faq_title": "Preguntas frecuentes",
