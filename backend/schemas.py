@@ -764,3 +764,18 @@ class ReviewOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class SalesFunnelItem(BaseModel):
+    id: int
+    contact_name: str
+    phone: str
+    channel: str
+    sales_stage: str
+    updated_at: datetime
+    cold: bool
+
+
+class SalesFunnelOut(BaseModel):
+    items: list[SalesFunnelItem]
+    cold_chats: list[SalesFunnelItem]
+
+

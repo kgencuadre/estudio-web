@@ -12,6 +12,7 @@ import { PackagesTab } from './catalogo/PackagesTab';
 import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
 import { AjustesTab } from './ajustes/AjustesTab';
 import { PedidosTab } from './pedidos/PedidosTab';
+import { SeguimientoTab } from './seguimiento/SeguimientoTab';
 import { COLOR_OPTIONS } from './comun';
 import type { Panel } from './usePanel';
 
@@ -197,6 +198,14 @@ export function Contenido({ panel }: { panel: Panel }) {
             onConnectGmail={handleConnectGmail}
             onDisconnectGmail={handleDisconnectGmail}
             onSendEmail={handleSendEmail}
+          />
+        )}
+
+        {tab === 'seguimiento' && (
+          <SeguimientoTab
+            onOpenChat={() => {
+              setTab('chats');
+            }}
           />
         )}
 

@@ -9,7 +9,7 @@ import uuid
 import hashlib
 import secrets
 import unicodedata
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from html import escape as html_escape
 from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -97,6 +97,8 @@ from backend.schemas import (
     ReminderConfigOut,
     ReminderRunOut,
     ReviewOut,
+    SalesFunnelItem,
+    SalesFunnelOut,
     Testimonial,
     ProcessStep,
 )
@@ -2132,3 +2134,37 @@ def reject_admin_review(
     if not row:
         raise HTTPException(status_code=404, detail="Opinión no encontrada")
     return row
+
+
+@router.get("/sales-funnel", response_model=SalesFunnelOut)
+def get_sales_funnel(
+    cold_hours: int = 48,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=max(1, cold_hours))
+    convs = (
+        db.query(Conversation)
+        .filter(Conversation.blocked.is_(False))
+        .order_by(Conversation.updated_at.desc())
+        .all()
+    )
+    items: list[SalesFunnelItem] = []
+    cold_chats: list[SalesFunnelItem] = []
+    for c in convs:
+        stage = c.sales_stage or "nuevo"
+        updated = c.updated_at if c.updated_at.tzinfo else c.updated_at.replace(tzinfo=timezone.utc)
+        is_cold = stage in ("nuevo", "interesado", "cotizado") and updated <= cutoff
+        item = SalesFunnelItem(
+            id=c.id,
+            contact_name=c.contact_name or c.phone or f"Chat #{c.id}",
+            phone=c.phone or "",
+            channel=c.channel or "web",
+            sales_stage=stage,
+            updated_at=updated,
+            cold=is_cold,
+        )
+        items.append(item)
+        if is_cold:
+            cold_chats.append(item)
+    return SalesFunnelOut(items=items, cold_chats=cold_chats)

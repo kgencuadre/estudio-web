@@ -18,6 +18,7 @@ export function grupos(stats: DashboardStats | null, sinLeer: number, citas: num
       title: 'Ventas',
       items: [
         { id: 'bookings', label: 'Solicitudes', icon: Inbox, badge: stats?.bookings_new_count || undefined },
+        { id: 'seguimiento', label: 'Seguimiento', icon: Workflow },
         { id: 'clients', label: t('{Clientes}'), icon: Users, badge: stats?.clients_count },
         { id: 'pedidos', label: 'Pedidos', icon: ShoppingCart },
         { id: 'agenda', label: 'Agenda', icon: Calendar, badge: citas || undefined },
@@ -62,6 +63,7 @@ export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
   bookings: { title: 'Solicitudes y Ventas', subtitle: t('Consultas entrantes desde la web listas para convertir a {clientes}') },
   packages: { title: t('{Servicios} y Precios'), subtitle: 'Planes visibles en la web y usados por el chatbot para cotizar' },
   pedidos: { title: 'Pedidos y cotizaciones', subtitle: t('Cotiza, confirma y cobra en la ficha {del|de la cliente}') },
+  seguimiento: { title: 'Seguimiento de ventas', subtitle: 'Embudo por etapas y conversaciones que se enfriaron' },
   chats: { title: 'Bandeja', subtitle: 'Simulador local e historial unificado de conversaciones' },
   emails: { title: 'Correos Electrónicos', subtitle: on('galerias') ? 'Envía enlaces de galerías, seguimientos y políticas desde otro Gmail' : 'Envía seguimientos y políticas desde otro Gmail' },
   messages: { title: 'Mensajes y respuestas', subtitle: 'Plantillas automáticas de correo e instrucciones de respuesta del asistente' },
