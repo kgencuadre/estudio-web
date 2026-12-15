@@ -16,7 +16,7 @@ from backend.config import BASE_DIR, settings
 from backend.database import SessionLocal, engine
 from backend.migrations import apply_migrations
 from backend.models import ExternalCalendarFeed, Package
-from backend.routers import admin, board, calls, inbox, calendar, chat, contracts, coupons, expenses, instagram, passkeys, public, questionnaires, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care
+from backend.routers import admin, board, calls, inbox, calendar, chat, contracts, coupons, expenses, instagram, passkeys, public, questionnaires, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care, funnel
 from backend.services.automations import ensure_default_workflows
 from backend.services.board import ensure_columns
 from backend.services.galleries import cleanup_expired_galleries, notify_expiring_galleries
@@ -134,6 +134,7 @@ app.include_router(calendar.router)
 app.include_router(passkeys.router)
 app.include_router(client_portal.router)
 app.include_router(system.router)
+app.include_router(funnel.router)
 
 # uploads/ no se publica: las fotos salen solo por /api/photos con enlace firmado.
 # La excepción son las imágenes del chat (nombre al azar), en su propia carpeta.

@@ -6,6 +6,7 @@ import { Conexiones } from './Conexiones';
 import { ContratosPanel } from './ContratosPanel';
 import { CuestionariosPanel } from './CuestionariosPanel';
 import { CuponesPanel } from './CuponesPanel';
+import { FunnelPanel } from './FunnelPanel';
 import type { Sesion } from '../useSesion';
 import { t } from '../../lib/terms';
 
@@ -28,6 +29,7 @@ export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate:
       <ContratosPanel />
       <CuestionariosPanel />
       <CuponesPanel />
+      <FunnelPanel />
       <PasswordPanel />
       <UpdatePanel />
     </>

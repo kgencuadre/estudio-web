@@ -20,6 +20,31 @@ requisitos() {
   fi
 }
 
+tailscale_opcional() {
+  # Tailscale Funnel (opcional): da una dirección HTTPS pública desde Ajustes. Nada se instala sin preguntar.
+  command -v tailscale >/dev/null && return 0
+  if [ "$TERMUX" = 1 ]; then
+    # La app de Tailscale para Android no publica webs; en Termux se usa el tailscaled de este repositorio (sin root).
+    echo "Tailscale Funnel en Termux (opcional, sin probar en un móvil real): https://github.com/bropines/tailscale-termux-cli"
+    if [ -t 0 ] && command -v curl >/dev/null; then
+      read -rp "¿Instalarlo ahora (descarga y ejecuta el instalador de ese repositorio)? [s/N]: " si
+      if [ "$si" = "s" ] || [ "$si" = "S" ]; then
+        curl -fsSL https://raw.githubusercontent.com/bropines/tailscale-termux-cli/main/remote-install.sh | bash \
+          || echo "No se pudo instalar Tailscale; el resto sigue igual."
+        echo "Después ejecuta: tailscale up   (inicia sesión una vez)"
+      fi
+    fi
+  elif [ -t 0 ] && command -v curl >/dev/null; then
+    read -rp "Tailscale (dirección pública HTTPS desde Ajustes) no está instalado. ¿Instalarlo ahora? [s/N]: " si
+    if [ "$si" = "s" ] || [ "$si" = "S" ]; then
+      curl -fsSL https://tailscale.com/install.sh | sh || echo "No se pudo instalar Tailscale; el resto sigue igual."
+      echo "Después ejecuta: sudo tailscale up   (inicia sesión una vez)"
+    fi
+  else
+    echo "Tailscale Funnel (opcional): instala Tailscale desde https://tailscale.com/download e inicia sesión."
+  fi
+}
+
 adoptar() {
   local destino url respaldo
   destino="$(cd "$1" && pwd)" || error "la carpeta no existe"
@@ -41,6 +66,7 @@ adoptar() {
 }
 
 requisitos
+tailscale_opcional
 if [ "${1:-}" = "--adoptar" ]; then
   adoptar "${2:-$(systemctl --user show -p WorkingDirectory --value "$SERVICIO" 2>/dev/null || true)}"
 elif [ -n "${1:-}" ]; then

@@ -1,3 +1,10 @@
+# Programas del sistema (no se instalan con pip):
+#   - git y python3 con venv            (obligatorios; los comprueba instalar.sh)
+#   - Tailscale + sesión iniciada       (opcional: botón «Dirección pública» en Ajustes, usa Tailscale Funnel)
+#       Linux:  curl -fsSL https://tailscale.com/install.sh | sh  &&  sudo tailscale up
+#       Mac:    https://tailscale.com/download
+#       Termux: https://github.com/bropines/tailscale-termux-cli  (sin root; luego: tailscale up)
+#     En la consola de Tailscale hay que permitir Funnel para este equipo (la primera vez el panel muestra el enlace).
 fastapi
 uvicorn[standard]
 sqlalchemy
