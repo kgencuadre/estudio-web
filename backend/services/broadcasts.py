@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from backend.models import BroadcastCampaign, Conversation, WhatsAppOptOut, WhatsAppTemplate
+from backend.models import BroadcastCampaign, Client, Conversation, WhatsAppOptOut, WhatsAppTemplate
 from backend.services.inbox import reaches_meta
 from backend.services.templates import send_template_to_conversation
 
@@ -51,6 +51,7 @@ def audience_for_label(db: Session, label: str = "") -> tuple[list[Conversation]
         .filter(Conversation.channel == "whatsapp", Conversation.blocked.is_not(True))
         .all()
     )
+    consenting = {cid for (cid,) in db.query(Client.id).filter(Client.marketing_opt_in.is_(True)).all()}
     eligible: list[Conversation] = []
     skipped = 0
     for c in convs:
@@ -58,7 +59,8 @@ def audience_for_label(db: Session, label: str = "") -> tuple[list[Conversation]
             continue
         if target and target not in _parse_labels(c.labels_json):
             continue
-        if _phone_tail(c.phone) in opted_out:
+        # Solo reciben difusiones quienes dieron su consentimiento y no se han dado de baja.
+        if c.client_id not in consenting or _phone_tail(c.phone) in opted_out:
             skipped += 1
             continue
         eligible.append(c)

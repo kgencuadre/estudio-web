@@ -3,7 +3,7 @@ import json
 
 from backend.config import settings
 from backend.database import SessionLocal
-from backend.models import Conversation, WhatsAppTemplate
+from backend.models import Client, Conversation, WhatsAppTemplate
 from tests.fakes.meta import FakeMetaServer, build_whatsapp_webhook
 
 
@@ -15,8 +15,12 @@ def test_broadcast_respects_labels_and_opt_out_keyword(client, auth, monkeypatch
 
     with SessionLocal() as db:
         tpl = WhatsAppTemplate(name="promo_vip", category="MARKETING", language="es", body="Hola {{1}}, 20% off", status="APPROVED")
-        c1 = Conversation(channel="whatsapp", session_key="wa:56910000001", phone="56910000001", labels_json=json.dumps(["VIP"]))
-        c2 = Conversation(channel="whatsapp", session_key="wa:56910000002", phone="56910000002", labels_json=json.dumps(["VIP"]))
+        k1 = Client(name="Uno", phone="56910000001", marketing_opt_in=True)
+        k2 = Client(name="Dos", phone="56910000002", marketing_opt_in=True)
+        db.add_all([k1, k2])
+        db.flush()
+        c1 = Conversation(channel="whatsapp", session_key="wa:56910000001", phone="56910000001", labels_json=json.dumps(["VIP"]), client_id=k1.id)
+        c2 = Conversation(channel="whatsapp", session_key="wa:56910000002", phone="56910000002", labels_json=json.dumps(["VIP"]), client_id=k2.id)
         c3 = Conversation(channel="whatsapp", session_key="wa:56910000003", phone="56910000003", labels_json=json.dumps(["Otros"]))
         db.add_all([tpl, c1, c2, c3])
         db.commit()
