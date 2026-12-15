@@ -62,7 +62,7 @@ export function Shell({ standaloneChat, tab, setTab, menuOpen, setMenuOpen, side
         <button type="button" onClick={alternarMenu} aria-pressed={plegado}
           aria-label={plegado ? 'Mostrar el menú lateral' : 'Ocultar el menú lateral'}
           title={plegado ? 'Mostrar el menú' : 'Ocultar el menú'}
-          className={`fixed top-3 z-40 hidden h-9 w-9 items-center justify-center rounded-ui-sm border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white lg:flex ${plegado ? 'left-2' : 'left-[13.25rem]'}`}>
+          className={`fixed top-3 z-40 hidden h-11 w-11 items-center justify-center rounded-ui-sm border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white lg:flex ${plegado ? 'left-2' : 'left-[13.25rem]'}`}>
           {plegado ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
         </button>
       )}
