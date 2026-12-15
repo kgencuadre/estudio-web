@@ -122,6 +122,16 @@ UNIDAD
   systemctl --user restart "$SERVICIO"
   echo "Web en marcha: http://localhost:8000"
   echo "Para que arranque sin iniciar sesión: sudo loginctl enable-linger $USER"
+elif [ "$TERMUX" = 1 ]; then
+  mkdir -p "$HOME/.termux/boot"
+  cat > "$HOME/.termux/boot/estudio-servidor" <<BOOT
+#!/data/data/com.termux/files/usr/bin/sh
+termux-wake-lock
+bash "$AQUI/scripts/arrancar.sh" >> "$AQUI/servidor.log" 2>&1 &
+BOOT
+  chmod +x "$HOME/.termux/boot/estudio-servidor"
+  echo "Arranque automático configurado para Termux:Boot (~/.termux/boot/estudio-servidor)."
+  echo "Para arrancar la web ahora:  bash scripts/arrancar.sh"
 else
   echo "Para arrancar la web:  bash scripts/arrancar.sh"
 fi
