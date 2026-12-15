@@ -16,21 +16,30 @@ def _aware(dt: datetime) -> datetime:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
-def window_status(db: Session, conv: Conversation) -> dict[str, Any]:
+def window_status(
+    db: Session,
+    conv: Conversation,
+    *,
+    last_user_at: datetime | None = None,
+    has_last_user_hint: bool = False,
+) -> dict[str, Any]:
     """Calcula si la ventana de 24 h de WhatsApp está abierta y cuántos segundos quedan."""
     if not reaches_meta(conv.channel, conv.session_key, conv.phone):
         return {"open": True, "seconds_left": None, "requires_template": False}
 
-    last_user = (
-        db.query(Message)
-        .filter(Message.conversation_id == conv.id, Message.role == "user", Message.hidden.is_not(True))
-        .order_by(Message.created_at.desc(), Message.id.desc())
-        .first()
-    )
-    if not last_user or not last_user.created_at:
+    if not has_last_user_hint:
+        last_user = (
+            db.query(Message)
+            .filter(Message.conversation_id == conv.id, Message.role == "user", Message.hidden.is_not(True))
+            .order_by(Message.created_at.desc(), Message.id.desc())
+            .first()
+        )
+        last_user_at = last_user.created_at if last_user else None
+
+    if not last_user_at:
         return {"open": True, "seconds_left": None, "requires_template": False}
 
-    expires_at = _aware(last_user.created_at) + timedelta(hours=24)
+    expires_at = _aware(last_user_at) + timedelta(hours=24)
     remaining = int((expires_at - utcnow()).total_seconds())
     is_open = remaining > 0
     return {
@@ -71,12 +80,16 @@ async def create_template(
             "language": language,
             "components": [{"type": "BODY", "text": body.strip()}],
         }
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.post(url, headers=headers, json=payload)
-            if resp.is_success:
-                data = resp.json()
-                status = data.get("status", "PENDING")
-                meta_id = data.get("id", "")
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(url, headers=headers, json=payload)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"No se pudo conectar con Meta: {exc}") from exc
+        if not resp.is_success:
+            raise HTTPException(status_code=502, detail=f"Meta rechazó la plantilla ({resp.status_code}).")
+        data = resp.json()
+        status = data.get("status", "PENDING")
+        meta_id = data.get("id", "")
 
     tpl = WhatsAppTemplate(
         name=clean_name,
@@ -100,12 +113,16 @@ async def sync_templates(db: Session) -> list[WhatsAppTemplate]:
 
     url = f"https://graph.facebook.com/v21.0/{waba_id}/message_templates"
     headers = {"Authorization": f"Bearer {settings.WHATSAPP_ACCESS_TOKEN}"}
-    async with httpx.AsyncClient(timeout=15.0) as client:
-        resp = await client.get(url, headers=headers)
-        if not resp.is_success:
-            return list_templates(db)
-        items = (resp.json() or {}).get("data") or []
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get(url, headers=headers)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"No se pudo conectar con Meta: {exc}") from exc
+    if not resp.is_success:
+        raise HTTPException(status_code=502, detail=f"Meta no entregó las plantillas ({resp.status_code}).")
+    items = (resp.json() or {}).get("data") or []
 
+    existing_by_name = {t.name: t for t in list_templates(db)}
     for item in items:
         name = item.get("name", "")
         if not name:
@@ -115,7 +132,7 @@ async def sync_templates(db: Session) -> list[WhatsAppTemplate]:
             if comp.get("type") == "BODY":
                 body_text = comp.get("text", "")
                 break
-        tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.name == name).first()
+        tpl = existing_by_name.get(name)
         if tpl is None:
             tpl = WhatsAppTemplate(
                 name=name,
@@ -149,6 +166,8 @@ async def send_template_to_conversation(
     params: list[str] | None = None,
     author: str = "",
 ) -> Message:
+    if conv.channel != "whatsapp":
+        raise HTTPException(status_code=400, detail="Las plantillas solo aplican a conversaciones de WhatsApp.")
     tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.id == template_id).first()
     if not tpl:
         raise HTTPException(status_code=404, detail="Plantilla no encontrada.")

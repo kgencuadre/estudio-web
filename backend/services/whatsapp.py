@@ -83,36 +83,36 @@ async def _post_to_meta(payload: dict[str, Any], *, max_retries: int = 2, retry_
     }
 
     last_result: dict[str, Any] = {"sent": False, "permanent": False, "attempts": 0, "reason": "No se pudo conectar con WhatsApp."}
-    for attempt in range(1, max_retries + 2):
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        for attempt in range(1, max_retries + 2):
+            try:
                 resp = await client.post(url, headers=headers, json=payload)
-        except httpx.HTTPError as exc:
-            last_result = {"sent": False, "permanent": False, "attempts": attempt, "reason": f"Error de red con WhatsApp: {exc}"}
+            except httpx.HTTPError as exc:
+                last_result = {"sent": False, "permanent": False, "attempts": attempt, "reason": f"Error de red con WhatsApp: {exc}"}
+                if attempt <= max_retries and retry_delay > 0:
+                    await asyncio.sleep(retry_delay * attempt)
+                continue
+
+            if resp.is_success:
+                data = resp.json() if resp.content else {}
+                msg_id = ((data.get("messages") or [{}])[0]).get("id", "")
+                return {"sent": True, "status_code": resp.status_code, "message_id": msg_id, "attempts": attempt, "body": resp.text}
+
+            reason, code = _explain_meta_error(resp)
+            transient = resp.status_code in _TRANSIENT_STATUS
+            last_result = {
+                "sent": False,
+                "status_code": resp.status_code,
+                "error_code": code,
+                "permanent": not transient,
+                "attempts": attempt,
+                "reason": reason,
+                "body": resp.text,
+            }
+            if not transient:
+                return last_result
             if attempt <= max_retries and retry_delay > 0:
                 await asyncio.sleep(retry_delay * attempt)
-            continue
-
-        if resp.is_success:
-            data = resp.json() if resp.content else {}
-            msg_id = ((data.get("messages") or [{}])[0]).get("id", "")
-            return {"sent": True, "status_code": resp.status_code, "message_id": msg_id, "attempts": attempt, "body": resp.text}
-
-        reason, code = _explain_meta_error(resp)
-        transient = resp.status_code in _TRANSIENT_STATUS
-        last_result = {
-            "sent": False,
-            "status_code": resp.status_code,
-            "error_code": code,
-            "permanent": not transient,
-            "attempts": attempt,
-            "reason": reason,
-            "body": resp.text,
-        }
-        if not transient:
-            return last_result
-        if attempt <= max_retries and retry_delay > 0:
-            await asyncio.sleep(retry_delay * attempt)
 
     return last_result
 

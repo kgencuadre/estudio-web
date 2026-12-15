@@ -47,3 +47,7 @@ def test_broadcast_respects_labels_and_opt_out_keyword(client, auth, monkeypatch
     assert sent["skipped_opt_out"] == 1
     assert len(fake.sent_messages) == 1
     assert fake.sent_messages[0]["to"] == "56910000001"
+
+    # Reenviar la misma campaña devuelve 409 (idempotencia)
+    dup_send = client.post(f"/api/whatsapp/broadcasts/{created['id']}/send", headers=auth)
+    assert dup_send.status_code == 409

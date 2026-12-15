@@ -1,6 +1,4 @@
 """Mensajes interactivos con botones, listas y fichas del catálogo por WhatsApp (P088)."""
-from typing import Any
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -18,6 +16,8 @@ async def send_interactive_buttons(
     author: str = "",
 ) -> Message:
     """Envía un mensaje con hasta 3 botones de respuesta rápida."""
+    if conv.channel != "whatsapp":
+        raise HTTPException(status_code=400, detail="Solo disponible para conversaciones de WhatsApp.")
     clean_body = body.strip()
     if not clean_body or not buttons:
         raise HTTPException(status_code=400, detail="Texto y al menos un botón son obligatorios.")
@@ -57,6 +57,8 @@ async def send_interactive_list(
     author: str = "",
 ) -> Message:
     """Envía una lista desplegable de opciones (hasta 10 filas)."""
+    if conv.channel != "whatsapp":
+        raise HTTPException(status_code=400, detail="Solo disponible para conversaciones de WhatsApp.")
     clean_body = body.strip()
     if not clean_body or not rows:
         raise HTTPException(status_code=400, detail="Texto y opciones son obligatorios.")
@@ -69,6 +71,8 @@ async def send_interactive_list(
         for i, r in enumerate(rows[:10])
         if (r.get("title") or "").strip()
     ]
+    if not wa_rows:
+        raise HTTPException(status_code=400, detail="Las opciones deben tener título.")
     ext_id = ""
     if reaches_meta(conv.channel, conv.session_key, conv.phone):
         res = await send_whatsapp_message(

@@ -28,6 +28,15 @@ def test_interactive_buttons_lists_catalog_and_button_tap(client, auth, monkeypa
     assert fake.sent_messages[-1]["type"] == "interactive"
     assert fake.sent_messages[-1]["interactive"]["type"] == "button"
 
+    # Enviar mensaje con lista desplegable
+    res_list = client.post(
+        f"/api/whatsapp/conversations/{conv_id}/list",
+        headers=auth,
+        json={"body": "Elige un horario", "button_label": "Horarios", "rows": [{"id": "10", "title": "10:00 AM"}]},
+    )
+    assert res_list.status_code == 200
+    assert fake.sent_messages[-1]["interactive"]["type"] == "list"
+
     # Enviar ficha de un servicio del catálogo con lista/botón
     res_cat = client.post(
         f"/api/whatsapp/conversations/{conv_id}/catalog/{pkg_id}",

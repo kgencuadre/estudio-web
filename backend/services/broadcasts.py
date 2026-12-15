@@ -30,7 +30,7 @@ def _parse_labels(raw: str | None) -> list[str]:
     try:
         items = json.loads(raw or "[]")
         return [str(x).strip().lower() for x in items]
-    except Exception:
+    except (json.JSONDecodeError, TypeError):
         return []
 
 
@@ -104,6 +104,14 @@ async def send_broadcast(db: Session, campaign_id: int, *, author: str = "") -> 
     camp = db.query(BroadcastCampaign).filter(BroadcastCampaign.id == campaign_id).first()
     if not camp:
         raise HTTPException(status_code=404, detail="Difusión no encontrada.")
+    if camp.status == "enviada":
+        raise HTTPException(status_code=409, detail="Esta difusión ya fue enviada.")
+    tpl = db.query(WhatsAppTemplate).filter(WhatsAppTemplate.id == camp.template_id).first()
+    if not tpl:
+        raise HTTPException(status_code=404, detail="Plantilla no encontrada.")
+    if tpl.status != "APPROVED":
+        raise HTTPException(status_code=400, detail="Solo se pueden enviar plantillas aprobadas.")
+
     eligible, skipped = audience_for_label(db, camp.label_filter)
     params = json.loads(camp.params_json or "[]")
     sent = 0

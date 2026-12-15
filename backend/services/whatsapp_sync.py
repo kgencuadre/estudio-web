@@ -3,7 +3,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from backend.models import Client, Conversation, Message, utcnow
+from backend.models import Client, Conversation, utcnow
 from backend.services import handoff
 from backend.services.inbox import add_message, already_sent
 from backend.services.meta import parse_whatsapp_message

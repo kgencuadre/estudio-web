@@ -1,3 +1,6 @@
+import hmac
+import json
+
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
@@ -33,20 +36,31 @@ def verify_whatsapp_webhook(
     hub_challenge: str | None = Query(default=None, alias="hub.challenge"),
 ):
     """Meta WhatsApp Cloud API webhook verification."""
-    if hub_mode == "subscribe" and hub_verify_token == settings.WHATSAPP_VERIFY_TOKEN:
+    expected = settings.WHATSAPP_VERIFY_TOKEN.strip()
+    if expected and hub_mode == "subscribe" and hmac.compare_digest(hub_verify_token or "", expected):
         return PlainTextResponse(content=hub_challenge or "", status_code=200)
     raise HTTPException(status_code=403, detail="Token de verificación inválido")
+
+
+_MAX_WEBHOOK_BYTES = 2 * 1024 * 1024
 
 
 @router.post("/webhook")
 async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
     """Receive incoming WhatsApp messages, reactions and statuses from Meta Cloud API."""
     raw_body = await request.body()
+    if len(raw_body) > _MAX_WEBHOOK_BYTES:
+        raise HTTPException(status_code=413, detail="Payload demasiado grande")
     signature = request.headers.get("X-Hub-Signature-256", "")
     if not valid_meta_signature(raw_body, signature, settings.WHATSAPP_APP_SECRET):
         raise HTTPException(status_code=403, detail="Firma de webhook inválida")
 
-    body = await request.json()
+    try:
+        body = json.loads(raw_body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=400, detail="JSON de webhook inválido") from exc
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="JSON de webhook inválido")
     entries = body.get("entry", [])
     processed = 0
 
@@ -333,13 +347,22 @@ def get_whatsapp_link(
     _: str = Depends(verify_admin_token),
 ):
     url = build_wa_link(phone, text)
-    return {"url": url, "qr_svg": build_qr_svg(url)}
+    try:
+        qr_svg = build_qr_svg(url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"url": url, "qr_svg": qr_svg}
 
 
 @router.get("/qr.svg")
 def get_whatsapp_qr_svg(
     phone: str = Query(...),
     text: str = Query(default=""),
+    _: str = Depends(verify_admin_token),
 ):
     url = build_wa_link(phone, text)
-    return Response(content=build_qr_svg(url), media_type="image/svg+xml")
+    try:
+        svg = build_qr_svg(url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(content=svg, media_type="image/svg+xml")

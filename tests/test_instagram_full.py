@@ -53,6 +53,13 @@ def test_instagram_reactions_delivery_read_and_quick_reply(client, monkeypatch):
     assert fake.send_webhook(client, "/api/instagram/webhook", qr_payload).json()["processed"] == 1
     assert queued[0]["user_message"] == "Quiero reservar"
 
+    pb_payload = build_instagram_webhook(
+        sender_id="ig_900",
+        events=[{"postback": {"mid": "mid.pb_1", "title": "Ver precios", "payload": "prices"}}],
+    )
+    assert fake.send_webhook(client, "/api/instagram/webhook", pb_payload).json()["processed"] == 1
+    assert queued[1]["user_message"] == "Ver precios"
+
 
 def test_instagram_24h_window_blocks_late_reply(client, auth, monkeypatch):
     FakeMetaServer().install(monkeypatch)

@@ -35,7 +35,9 @@ export function EnlaceQR({ defaultPhone = '' }: { defaultPhone?: string }) {
       </div>
       {url && (
         <div className="flex flex-col items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-950 p-3 sm:flex-row sm:items-center">
-          <div className="rounded-lg bg-white p-2" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div className="rounded-lg bg-white p-2">
+            <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`} alt="Código QR de WhatsApp" className="h-44 w-44" />
+          </div>
           <div className="min-w-0 flex-1 space-y-2">
             <p className="break-all text-xs text-zinc-300">{url}</p>
             <div className="flex flex-wrap gap-2">

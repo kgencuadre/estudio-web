@@ -15,8 +15,17 @@ def test_whatsapp_link_and_qr_svg(client, auth):
 
     svg_res = client.get(
         "/api/whatsapp/qr.svg",
+        headers=auth,
         params={"phone": "56912345678", "text": "Hola"},
     )
     assert svg_res.status_code == 200
     assert svg_res.headers["content-type"].startswith("image/svg+xml")
     assert "<svg" in svg_res.text
+
+    # Enlace demasiado largo devuelve 400 controlado (no 500)
+    too_long = client.get(
+        "/api/whatsapp/link",
+        headers=auth,
+        params={"phone": "56912345678", "text": "x" * 150},
+    )
+    assert too_long.status_code == 400

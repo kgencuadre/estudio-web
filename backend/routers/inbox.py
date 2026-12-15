@@ -34,13 +34,18 @@ def conversation_out(
     total: int | None = None,
     unread: int = 0,
     db: Session | None = None,
+    last_user_at: object = None,
+    has_last_user_hint: bool = False,
 ) -> ConversationOut:
     """El chat como lo ve el panel: con sus últimos mensajes, no con todos."""
     if messages is None:
         visible = [m for m in c.messages if not m.hidden]
         messages = visible[-PAGE_MESSAGES:]
         total = len(visible)
-    win = window_status(db, c) if db is not None else {"open": True, "seconds_left": None}
+    if has_last_user_hint or db is not None:
+        win = window_status(db, c, last_user_at=last_user_at, has_last_user_hint=has_last_user_hint)
+    else:
+        win = {"open": True, "seconds_left": None}
     return ConversationOut(
         id=c.id,
         channel=c.channel,
@@ -86,6 +91,18 @@ def _last_messages(db: Session, ids: list[int]) -> tuple[dict[int, list[Message]
     return grouped, dict(totals.group_by(Message.conversation_id).all())
 
 
+def _last_user_timestamps(db: Session, ids: list[int]) -> dict[int, object]:
+    if not ids:
+        return {}
+    rows = (
+        db.query(Message.conversation_id, func.max(Message.created_at))
+        .filter(Message.conversation_id.in_(ids), Message.role == "user", Message.hidden.is_not(True))
+        .group_by(Message.conversation_id)
+        .all()
+    )
+    return dict(rows)
+
+
 @router.get("/conversations", response_model=list[ConversationOut])
 def list_conversations(
     limit: int = Query(PAGE_CHATS, ge=1, le=5000),
@@ -97,9 +114,22 @@ def list_conversations(
         .order_by(Conversation.pinned.is_(True).desc(), Conversation.updated_at.desc(), Conversation.id.desc())
         .limit(limit).all()
     )
-    messages, totals = _last_messages(db, [c.id for c in convs])
-    unread = organize.unread_counts(db, [c.id for c in convs])
-    return [conversation_out(c, messages.get(c.id, []), totals.get(c.id, 0), unread.get(c.id, 0), db=db) for c in convs]
+    ids = [c.id for c in convs]
+    messages, totals = _last_messages(db, ids)
+    unread = organize.unread_counts(db, ids)
+    last_users = _last_user_timestamps(db, ids)
+    return [
+        conversation_out(
+            c,
+            messages.get(c.id, []),
+            totals.get(c.id, 0),
+            unread.get(c.id, 0),
+            db=db,
+            last_user_at=last_users.get(c.id),
+            has_last_user_hint=True,
+        )
+        for c in convs
+    ]
 
 
 @router.get("/inbox/conversations/{conv_id}/messages", response_model=list[MessageOut])
