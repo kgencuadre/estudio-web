@@ -110,6 +110,11 @@ class Order(Base):
     items: Mapped[list] = mapped_column(JSON, default=list)
     total: Mapped[float] = mapped_column(Float, default=0.0)
     notes: Mapped[str] = mapped_column(Text, default="")
+    public_token: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    options_json: Mapped[str] = mapped_column(Text, default="[]")
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    coupon_code: Mapped[str] = mapped_column(String(40), default="")
+    discount_amount: Mapped[float] = mapped_column(Float, default=0.0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     client: Mapped["Client"] = relationship("Client", back_populates="orders")
 

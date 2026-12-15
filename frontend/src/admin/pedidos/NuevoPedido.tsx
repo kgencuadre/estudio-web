@@ -10,6 +10,7 @@ const CAMPO = 'min-h-11 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-
 export function NuevoPedido({ clients, products, onSaved }: { clients: Client[]; products: Package[]; onSaved: () => Promise<void> }) {
   const [clientId, setClientId] = useState('');
   const [cantidades, setCantidades] = useState<Record<number, number>>({});
+  const [options, setOptions] = useState<{ id: string; name: string; price: string }[]>([]);
   const [notes, setNotes] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -23,9 +24,13 @@ export function NuevoPedido({ clients, products, onSaved }: { clients: Client[];
     setError('');
     try {
       const items = elegidos.map((p) => ({ package_id: p.id, quantity: cantidades[p.id] }));
-      await apiFetch('/api/admin/orders', { method: 'POST', body: JSON.stringify({ client_id: Number(clientId), items, notes }) }, true);
+      const cleanOptions = options
+        .filter((o) => o.name.trim() && Number(o.price) >= 0)
+        .map((o, i) => ({ id: o.id || `opt-${i + 1}`, name: o.name.trim(), price: Number(o.price || 0) }));
+      await apiFetch('/api/admin/orders', { method: 'POST', body: JSON.stringify({ client_id: Number(clientId), items, options: cleanOptions, notes }) }, true);
       setClientId('');
       setCantidades({});
+      setOptions([]);
       setNotes('');
       await onSaved();
     } catch (e) {
@@ -56,6 +61,38 @@ export function NuevoPedido({ clients, products, onSaved }: { clients: Client[];
             </label>
           ))}
         </fieldset>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-zinc-400">Extras opcionales</span>
+            <button
+              type="button"
+              onClick={() => setOptions((prev) => [...prev, { id: `opt-${Date.now()}`, name: '', price: '' }])}
+              className="min-h-11 rounded-lg border border-zinc-700 px-3 text-xs font-semibold text-zinc-200 hover:bg-zinc-800"
+            >
+              + Añadir extra
+            </button>
+          </div>
+          {options.map((opt, idx) => (
+            <div key={opt.id} className="flex flex-wrap gap-2">
+              <input
+                aria-label={`Nombre del extra ${idx + 1}`}
+                placeholder="Ej. Álbum impreso"
+                value={opt.name}
+                onChange={(e) => setOptions((prev) => prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
+                className={`${CAMPO} flex-1`}
+              />
+              <input
+                type="number"
+                min="0"
+                aria-label={`Precio del extra ${idx + 1}`}
+                placeholder="Precio"
+                value={opt.price}
+                onChange={(e) => setOptions((prev) => prev.map((x, i) => (i === idx ? { ...x, price: e.target.value } : x)))}
+                className={`${CAMPO} !w-28 shrink-0`}
+              />
+            </div>
+          ))}
+        </div>
         <label className="block text-xs text-zinc-400">Nota
           <input value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} className={CAMPO} />
         </label>

@@ -239,6 +239,23 @@ def _contract_tables(conn: Connection) -> None:
     pass
 
 
+def _quote_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("orders"):
+        return
+    existing = {c["name"] for c in inspector.get_columns("orders")}
+    stamp = "TIMESTAMP WITH TIME ZONE" if conn.dialect.name == "postgresql" else "DATETIME"
+    for name, definition in (
+        ("public_token", "VARCHAR(64)"),
+        ("options_json", "TEXT DEFAULT '[]'"),
+        ("approved_at", stamp),
+        ("coupon_code", "VARCHAR(40) DEFAULT ''"),
+        ("discount_amount", "FLOAT DEFAULT 0"),
+    ):
+        if name not in existing:
+            conn.execute(text(f"ALTER TABLE orders ADD COLUMN {name} {definition}"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -261,6 +278,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (18, "plantillas de checklist por servicio", _package_checklist_column),
     (19, "reglas del tablero por columna", _board_rules_columns),
     (20, "contratos y acuerdos con firma digital", _contract_tables),
+    (21, "cotizaciones interactivas con token y extras", _quote_columns),
 )
 
 

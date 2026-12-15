@@ -4,6 +4,7 @@ import { AdminPage } from './pages/AdminPage';
 import { ChatPage } from './pages/ChatPage';
 import { GalleryPage } from './pages/GalleryPage';
 import { ContractPage } from './pages/ContractPage';
+import { QuotePage } from './pages/QuotePage';
 import { HomePage } from './pages/HomePage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 import { AboutPage } from './pages/AboutPage';
@@ -32,6 +33,7 @@ export default function App() {
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/cliente" element={on('portal') ? <ClientPortalPage /> : <NotFoundPage />} />
         <Route path="/contrato/:token" element={<ContractPage />} />
+        <Route path="/cotizacion/:token" element={on('pedidos') ? <QuotePage /> : <NotFoundPage />} />
         <Route path="/cliente/galeria/:slug" element={on('galerias') ? <GalleryPage /> : <NotFoundPage />} />
         <Route path="/galeria/:slug" element={<LegacyGalleryRedirect />} />
         <Route path="/muestra" element={<Suspense fallback={null}><SamplePage /></Suspense>} />

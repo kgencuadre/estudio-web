@@ -13,7 +13,7 @@ _ROUTES = (
     ("blog", re.compile(r"/api/(blog|admin/blog-posts)(/|$)")),
     ("agenda", re.compile(r"/(api/(availability|admin/(appointments|calendar))|calendar\.ics)(/|$)")),
     ("portal", re.compile(r"/api/(client-portal|admin/clients/\d+/portal-account)(/|$)")),
-    ("pedidos", re.compile(r"/api/admin/orders(/|$)")),
+    ("pedidos", re.compile(r"/api/(admin/orders|quotes)(/|$)")),
     ("tablero", re.compile(r"/api/(board|admin/board)(/|$)")),
 )
 

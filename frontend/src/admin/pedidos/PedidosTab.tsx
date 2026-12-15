@@ -11,6 +11,8 @@ export interface Pedido {
   client_name: string;
   status: 'cotizacion' | 'pedido' | 'entregado' | 'cancelado';
   items: { name: string; price: number; quantity: number }[];
+  options?: { id: string; name: string; price: number }[];
+  public_token?: string | null;
   total: number;
   balance: number;
   notes: string;
@@ -28,6 +30,7 @@ const mensaje = (e: unknown) => (e instanceof Error ? e.message : 'No se pudo co
 
 export function PedidosTab({ clients, products, onChanged }: { clients: Client[]; products: Package[]; onChanged: () => Promise<unknown> }) {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -53,6 +56,17 @@ export function PedidosTab({ clients, products, onChanged }: { clients: Client[]
     }
   };
 
+  const copyQuoteLink = async (orderId: number) => {
+    try {
+      const res = await apiFetch<{ url: string }>(`/api/admin/orders/${orderId}/share`, { method: 'POST' }, true);
+      await navigator.clipboard?.writeText(`${window.location.origin}${res.url}`).catch(() => {});
+      setCopiedId(orderId);
+      window.setTimeout(() => setCopiedId((c) => (c === orderId ? null : c)), 1800);
+    } catch (e) {
+      setError(mensaje(e));
+    }
+  };
+
   return (
     <div className="space-y-4">
       <NuevoPedido clients={clients} products={products} onSaved={changed} />
@@ -72,6 +86,15 @@ export function PedidosTab({ clients, products, onChanged }: { clients: Client[]
             <p className="text-zinc-300">Total <b className="text-white">{money(p.total)}</b></p>
             <p className="text-xs text-zinc-400">{t('Saldo {del|de la cliente}')}: {money(p.balance)}</p>
             <div className="flex flex-wrap gap-2">
+              {p.status === 'cotizacion' && (
+                <button
+                  type="button"
+                  onClick={() => void copyQuoteLink(p.id)}
+                  className={`${BOTON} bg-zinc-800 text-zinc-100`}
+                >
+                  {copiedId === p.id ? 'Enlace copiado' : 'Copiar enlace'}
+                </button>
+              )}
               {PASOS[p.status].map(([status, nombre]) => (
                 <button key={status} type="button" disabled={busy} onClick={() => pasar(p.id, status)}
                   className={`${BOTON} ${status === 'cancelado' ? 'bg-zinc-800 text-zinc-100' : 'bg-amber-400 text-zinc-950'}`}>{nombre}</button>
