@@ -234,6 +234,11 @@ def _board_rules_columns(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE board_cards ADD COLUMN last_notified_column_id INTEGER"))
 
 
+def _contract_tables(conn: Connection) -> None:
+    # Las tablas contract_templates y contracts se crean con Base.metadata.create_all.
+    pass
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -255,6 +260,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (17, "tablas del tablero de trabajo", _board_tables),
     (18, "plantillas de checklist por servicio", _package_checklist_column),
     (19, "reglas del tablero por columna", _board_rules_columns),
+    (20, "contratos y acuerdos con firma digital", _contract_tables),
 )
 
 

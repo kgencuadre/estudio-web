@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from '
 import { AdminPage } from './pages/AdminPage';
 import { ChatPage } from './pages/ChatPage';
 import { GalleryPage } from './pages/GalleryPage';
+import { ContractPage } from './pages/ContractPage';
 import { HomePage } from './pages/HomePage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 import { AboutPage } from './pages/AboutPage';
@@ -30,6 +31,7 @@ export default function App() {
         <Route path="/blog/:slug" element={on('blog') ? <BlogPage /> : <NotFoundPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/cliente" element={on('portal') ? <ClientPortalPage /> : <NotFoundPage />} />
+        <Route path="/contrato/:token" element={<ContractPage />} />
         <Route path="/cliente/galeria/:slug" element={on('galerias') ? <GalleryPage /> : <NotFoundPage />} />
         <Route path="/galeria/:slug" element={<LegacyGalleryRedirect />} />
         <Route path="/muestra" element={<Suspense fallback={null}><SamplePage /></Suspense>} />

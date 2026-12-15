@@ -218,3 +218,36 @@ export interface MessageContentSettingsData {
   appointment_email_enabled: boolean;
 }
 
+export interface ContractTemplate {
+  id: number;
+  name: string;
+  package_id: number | null;
+  body: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ContractItem {
+  id: number;
+  token: string;
+  template_id: number | null;
+  client_id: number;
+  client_name: string;
+  business_name: string;
+  currency: string;
+  package_id: number | null;
+  title: string;
+  rendered_body: string;
+  amount: number;
+  event_date: string;
+  deliverables: string;
+  status: 'borrador' | 'enviado' | 'firmado';
+  signer_name: string;
+  signature_data?: string;
+  signed_at: string | null;
+  content_hash: string;
+  created_at: string;
+  sign_url: string;
+}
+
