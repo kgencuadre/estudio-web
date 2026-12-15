@@ -210,7 +210,12 @@ def _work_status(db: Session, client_id: int) -> list[dict]:
 
 
 def _contracts(db: Session, client_id: int) -> list[dict]:
-    rows = db.query(Contract).filter(Contract.client_id == client_id).order_by(Contract.id.desc()).all()
+    rows = (
+        db.query(Contract)
+        .filter(Contract.client_id == client_id, Contract.status != "borrador")
+        .order_by(Contract.id.desc())
+        .all()
+    )
     return [
         {
             "id": c.id,

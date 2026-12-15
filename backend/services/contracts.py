@@ -1,11 +1,17 @@
 """Servicios para plantillas de contratos, acuerdos y firma digital con comprobante PDF."""
+import base64
 from datetime import datetime, timezone
 import hashlib
+import io
+import re
 import secrets
 import textwrap
 
 from fastapi import HTTPException
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
+
+_SIG_RE = re.compile(r"^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=\s]+)$")
 
 from backend.models import Client, Contract, ContractTemplate, Package
 from backend.services import business
@@ -124,6 +130,20 @@ def update_contract(db: Session, contract: Contract, **fields) -> Contract:
     return contract
 
 
+def _validate_signature_data(signature_data: str) -> str:
+    clean = (signature_data or "").strip()
+    m = _SIG_RE.match(clean)
+    if not m:
+        raise HTTPException(status_code=422, detail="La firma debe ser una imagen PNG, JPEG o WebP válida.")
+    try:
+        raw = base64.b64decode(m.group(2), validate=True)
+        with Image.open(io.BytesIO(raw)) as img:
+            img.verify()
+    except (ValueError, UnidentifiedImageError, OSError):
+        raise HTTPException(status_code=422, detail="La imagen de la firma está dañada o no es válida.")
+    return clean
+
+
 def sign_contract(
     db: Session,
     contract: Contract,
@@ -135,20 +155,36 @@ def sign_contract(
     if contract.status == "firmado":
         raise HTTPException(status_code=409, detail="Este acuerdo ya fue firmado.")
     clean_name = signer_name.strip()
-    clean_sig = signature_data.strip()
-    if not clean_name or not clean_sig:
+    if not clean_name or not (signature_data or "").strip():
         raise HTTPException(status_code=422, detail="Ingresa tu nombre y firma para aceptar el acuerdo.")
+    clean_sig = _validate_signature_data(signature_data)
 
     signed_at = utcnow()
-    digest_source = f"{contract.id}|{contract.token}|{contract.rendered_body}|{clean_name}|{signed_at.isoformat()}|{ip}"
+    sig_hash = hashlib.sha256(clean_sig.encode("utf-8")).hexdigest()
+    digest_source = (
+        f"{contract.id}|{contract.token}|{contract.client_id}|{contract.title}|"
+        f"{contract.amount:.2f}|{contract.event_date}|{contract.deliverables}|"
+        f"{contract.rendered_body}|{clean_name}|{sig_hash}|{signed_at.isoformat()}|{ip}"
+    )
     content_hash = hashlib.sha256(digest_source.encode("utf-8")).hexdigest()
 
-    contract.status = "firmado"
-    contract.signer_name = clean_name[:160]
-    contract.signature_data = clean_sig
-    contract.signed_at = signed_at
-    contract.signed_ip = (ip or "desconocida")[:80]
-    contract.content_hash = content_hash
+    updated = (
+        db.query(Contract)
+        .filter(Contract.id == contract.id, Contract.status != "firmado")
+        .update(
+            {
+                "status": "firmado",
+                "signer_name": clean_name[:160],
+                "signature_data": clean_sig,
+                "signed_at": signed_at,
+                "signed_ip": (ip or "desconocida")[:80],
+                "content_hash": content_hash,
+            }
+        )
+    )
+    if not updated:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Este acuerdo ya fue firmado.")
     db.commit()
     db.refresh(contract)
     return contract

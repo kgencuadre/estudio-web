@@ -357,6 +357,15 @@ def _web_call_log_outbound(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE web_call_logs ADD COLUMN direction VARCHAR(12) DEFAULT 'entrante'"))
 
 
+def _coupon_use_unique_index(conn: Connection) -> None:
+    if not inspect(conn).has_table("coupon_uses"):
+        return
+    conn.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS ix_coupon_uses_unique_customer "
+        "ON coupon_uses (coupon_id, customer_key) WHERE customer_key != ''"
+    ))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -387,6 +396,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (26, "cupones de descuento y referidos", _coupon_referral_tables),
     (27, "llamadas web apagables en ajustes", _web_calls_column),
     (28, "llamadas salientes y visitante en el registro", _web_call_log_outbound),
+    (29, "indice unico de uso de cupon por cliente", _coupon_use_unique_index),
 )
 
 

@@ -4,6 +4,7 @@ import secrets
 
 from fastapi import HTTPException
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.models import Client, Coupon, CouponUse, Referral
@@ -11,6 +12,21 @@ from backend.models import Client, Coupon, CouponUse, Referral
 
 def _normalize_code(code: str) -> str:
     return (code or "").strip().upper()
+
+
+def _normalize_key(raw: str) -> str:
+    clean = (raw or "").strip().lower()
+    if not clean:
+        return ""
+    if "@" not in clean:
+        digits = "".join(ch for ch in clean if ch.isdigit())
+        if len(digits) >= 6:
+            return digits
+    return clean
+
+
+def normalize_customer_key(phone: str = "", email: str = "", name: str = "") -> str:
+    return _normalize_key(phone) or _normalize_key(email) or _normalize_key(name)
 
 
 def compute_discount(coupon: Coupon, amount: float) -> float:
@@ -43,7 +59,7 @@ def validate_coupon(
     if coupon.max_uses > 0 and coupon.uses_count >= coupon.max_uses:
         raise HTTPException(status_code=400, detail="Este cupón ya alcanzó su límite de usos.")
 
-    clean_key = (customer_key or "").strip().lower()
+    clean_key = _normalize_key(customer_key)
     if clean_key:
         already_used = (
             db.query(CouponUse)
@@ -87,11 +103,15 @@ def redeem_coupon(
         client_id=client_id,
         booking_id=booking_id,
         order_id=order_id,
-        customer_key=(customer_key or "").strip().lower(),
+        customer_key=_normalize_key(customer_key),
         discount_amount=discount,
     )
     db.add(use)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya usaste este cupón anteriormente.")
     return coupon, discount
 
 

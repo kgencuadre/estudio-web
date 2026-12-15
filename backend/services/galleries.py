@@ -61,9 +61,20 @@ def submit_gallery_selection(db: Session, gallery: Gallery, notes: str = "") -> 
     if summary["selected_count"] == 0:
         raise HTTPException(status_code=422, detail="Selecciona al menos una foto favorita antes de enviar.")
 
-    gallery.selection_submitted_at = utcnow()
-    gallery.selection_locked = True
-    gallery.selection_notes = (notes or "").strip()[:2000]
+    updated = (
+        db.query(Gallery)
+        .filter(Gallery.id == gallery.id, Gallery.selection_locked.is_(False))
+        .update(
+            {
+                "selection_submitted_at": utcnow(),
+                "selection_locked": True,
+                "selection_notes": (notes or "").strip()[:2000],
+            }
+        )
+    )
+    if not updated:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="La selección ya fue enviada y está bloqueada.")
     db.commit()
     db.refresh(gallery)
 

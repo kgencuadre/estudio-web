@@ -165,11 +165,6 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
 
     clean_coupon = payload.coupon_code.strip().upper()
     discount = 0.0
-    if clean_coupon:
-        from backend.services.coupons import redeem_coupon
-        customer_key = payload.phone.strip() or payload.email.strip() or payload.name.strip()
-        _, discount = redeem_coupon(db, clean_coupon, base_price, customer_key=customer_key)
-
     booking = Booking(
         name=payload.name.strip(),
         phone=payload.phone.strip(),
@@ -179,12 +174,20 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
         preferred_date=payload.preferred_date.strip(),
         preferred_time=payload.preferred_time,
         message=payload.message.strip(),
-        coupon_code=clean_coupon if discount > 0 else "",
-        discount_amount=discount,
+        coupon_code="",
+        discount_amount=0.0,
         referral_code=payload.referral_code.strip().upper(),
         status="nuevo",
     )
     db.add(booking)
+    db.flush()
+    if clean_coupon:
+        from backend.services.coupons import normalize_customer_key, redeem_coupon
+        customer_key = normalize_customer_key(payload.phone, payload.email, payload.name)
+        _, discount = redeem_coupon(db, clean_coupon, base_price, customer_key=customer_key, booking_id=booking.id)
+        if discount > 0:
+            booking.coupon_code = clean_coupon
+            booking.discount_amount = discount
     db.commit()
     db.refresh(booking)
     if booking.referral_code:
@@ -307,7 +310,10 @@ def view_photo_proxy(
         raise HTTPException(status_code=404, detail="Foto no encontrada")
     gallery = photo.gallery
     if not photo.is_portfolio_featured and (
-        not gallery or is_gallery_expired(gallery) or not verify_photo_token(photo.id, gallery, pt)
+        not modules.enabled(db).get("galerias", True)
+        or not gallery
+        or is_gallery_expired(gallery)
+        or not verify_photo_token(photo.id, gallery, pt)
     ):
         raise HTTPException(status_code=404, detail="Foto no encontrada")
 
@@ -315,8 +321,14 @@ def view_photo_proxy(
         watermark = bool(not photo.is_portfolio_featured and gallery and should_watermark_preview(gallery))
         wm_text = (gallery.watermark_text if gallery else "") or business.profile(db).name
         return _photo_copy(db, photo, size, watermark=watermark, wm_text=wm_text)
-    if not photo.is_portfolio_featured and gallery and is_payment_locked(gallery):
-        raise HTTPException(status_code=402, detail="Completa el pago pendiente para descargar en calidad original.")
+    if not photo.is_portfolio_featured and gallery:
+        if not gallery.allow_download:
+            raise HTTPException(status_code=403, detail="Las descargas están deshabilitadas en esta galería.")
+        if is_payment_locked(gallery):
+            raise HTTPException(status_code=402, detail="Completa el pago pendiente para descargar en calidad original.")
+        if should_watermark_preview(gallery):
+            wm_text = gallery.watermark_text or business.profile(db).name
+            return _photo_copy(db, photo, "view", watermark=True, wm_text=wm_text)
     if photo.storage_type == "drive" and photo.drive_file_id:
         data, content_type = download_file_from_drive(db, photo.drive_file_id)
         return Response(content=data, media_type=content_type)

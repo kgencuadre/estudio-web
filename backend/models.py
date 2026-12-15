@@ -961,6 +961,16 @@ class Coupon(Base):
 class CouponUse(Base):
     """Registro de uso único de un cupón."""
     __tablename__ = "coupon_uses"
+    __table_args__ = (
+        Index(
+            "ix_coupon_uses_unique_customer",
+            "coupon_id",
+            "customer_key",
+            unique=True,
+            sqlite_where=text("customer_key != ''"),
+            postgresql_where=text("customer_key != ''"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     coupon_id: Mapped[int] = mapped_column(ForeignKey("coupons.id", ondelete="CASCADE"), nullable=False, index=True)

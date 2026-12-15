@@ -67,7 +67,7 @@ def _tpl_out(tpl: ContractTemplate) -> dict:
     }
 
 
-def _contract_out(db: Session, c: Contract, include_signature: bool = True) -> dict:
+def _contract_out(db: Session, c: Contract, include_signature: bool = True, include_ip: bool = True) -> dict:
     client = db.get(Client, c.client_id)
     profile = business.profile(db)
     data = {
@@ -93,7 +93,8 @@ def _contract_out(db: Session, c: Contract, include_signature: bool = True) -> d
     }
     if include_signature:
         data["signature_data"] = c.signature_data
-        data["signed_ip"] = c.signed_ip
+        if include_ip:
+            data["signed_ip"] = c.signed_ip
     return data
 
 
@@ -195,7 +196,7 @@ def download_admin_contract_pdf(contract_id: int, db: Session = Depends(get_db))
 
 
 def _by_token(db: Session, token: str) -> Contract:
-    c = db.query(Contract).filter(Contract.token == token.strip()).first()
+    c = db.query(Contract).filter(Contract.token == token.strip(), Contract.status != "borrador").first()
     if c is None:
         raise HTTPException(status_code=404, detail="Acuerdo no encontrado")
     return c
@@ -205,16 +206,16 @@ def _by_token(db: Session, token: str) -> Contract:
 def get_public_contract(token: str, request: Request, db: Session = Depends(get_db)):
     check_rate_limit(request, "contract_view", max_requests=60, window_seconds=60)
     c = _by_token(db, token)
-    return _contract_out(db, c, include_signature=True)
+    return _contract_out(db, c, include_signature=True, include_ip=False)
 
 
 @public_router.post("/{token}/sign")
 def sign_public_contract(token: str, payload: SignRequest, request: Request, db: Session = Depends(get_db)):
     check_rate_limit(request, "contract_sign", max_requests=20, window_seconds=300)
     c = _by_token(db, token)
-    ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "")
+    ip = request.client.host if request.client else ""
     signed = sign_contract(db, c, signer_name=payload.signer_name, signature_data=payload.signature_data, ip=ip)
-    return _contract_out(db, signed, include_signature=True)
+    return _contract_out(db, signed, include_signature=True, include_ip=False)
 
 
 @public_router.get("/{token}/pdf")

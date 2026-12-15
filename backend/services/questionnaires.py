@@ -124,9 +124,20 @@ def submit_questionnaire(db: Session, token: str, answers: dict) -> Questionnair
         if key:
             clean_answers[key] = text_val
 
-    row.answers_json = json.dumps(clean_answers, ensure_ascii=False)
-    row.status = "respondido"
-    row.submitted_at = utcnow()
+    updated = (
+        db.query(QuestionnaireResponse)
+        .filter(QuestionnaireResponse.id == row.id, QuestionnaireResponse.status != "respondido")
+        .update(
+            {
+                "answers_json": json.dumps(clean_answers, ensure_ascii=False),
+                "status": "respondido",
+                "submitted_at": utcnow(),
+            }
+        )
+    )
+    if not updated:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Este cuestionario ya fue enviado.")
     db.commit()
     db.refresh(row)
     return row

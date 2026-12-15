@@ -3,6 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -71,7 +72,11 @@ def create_coupon(payload: CouponCreate, db: Session = Depends(get_db)):
         is_active=payload.is_active,
     )
     db.add(row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe un cupón con ese código.")
     db.refresh(row)
     return _coupon_out(row)
 
