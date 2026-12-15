@@ -65,3 +65,17 @@ def booking_error(db: Session, iso_date: str, time: str) -> str:
     if day <= studio_today() or time not in times or taken:
         return "Esa hora ya no está disponible. Elige otra."
     return ""
+
+
+def free_times_for_date(db: Session, iso_date: str, duration_minutes: int = 60) -> list[str]:
+    """Horas libres reales para una fecha YYYY-MM-DD según horario, bloqueos y citas."""
+    try:
+        day = date.fromisoformat((iso_date or "").strip())
+    except ValueError:
+        return []
+    times, weekdays, blocked = _hours(db.get(SiteSettings, 1))
+    iso = day.isoformat()
+    if day < studio_today() or iso in blocked or str(day.isoweekday()) not in weekdays:
+        return []
+    busy = _appointments(db, day, day).get(iso, [])
+    return [t for t in times if not overlapping(busy, t, duration_minutes)]

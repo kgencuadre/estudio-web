@@ -10,7 +10,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from backend.services import business, modules
+from backend.services import availability, business, modules
 from backend.models import Appointment, Client, Conversation, Package
 from backend.services import push_notifications
 from backend.services.agenda import find_appointment_conflict
@@ -116,24 +116,37 @@ def _notify(db: Session, trigger: str, appt: Appointment, verified: str, previou
 
 
 def build_tools(db: Session, conv: Conversation) -> list:
-    def consultar_agenda(fecha: str = "") -> str:
-        """Consulta los horarios ocupados de una fecha (YYYY-MM-DD) o las próximas fechas."""
+    def consultar_agenda(fecha: str = "", duracion_minutos: int = 60) -> str:
+        """Consulta las horas libres reales de una fecha (YYYY-MM-DD) o los próximos días."""
         day = fecha.strip()
-        query = db.query(Appointment).filter(Appointment.status != "cancelada")
-        if day:
-            query = query.filter(Appointment.date == day)
-        else:
-            query = query.filter(Appointment.date >= business.today().isoformat())
-        items = query.order_by(Appointment.date.asc(), Appointment.time.asc()).all()
-        if not items:
-            return f"La agenda está libre para '{day or 'las próximas fechas'}'."
-
-        lines = [f"- {a.date} {a.time} ocupado" for a in items[:AGENDA_PREVIEW]]
+        duration = duracion_minutos or 60
         phone = verified_phone(conv)
-        own = [a for a in items if _owns(a, phone)]
+        lines: list[str] = []
+
+        if day:
+            free = availability.free_times_for_date(db, day, duration_minutes=duration)
+            if free:
+                lines.append(f"Horas libres para {day}: {', '.join(free)}")
+            else:
+                lines.append(f"No hay horas libres para {day}.")
+            own_query = db.query(Appointment).filter(
+                Appointment.date == day, Appointment.status != "cancelada"
+            )
+        else:
+            upcoming = availability.available_days(db, days_ahead=14)[:5]
+            if upcoming:
+                lines.append("Próximas horas libres:")
+                lines.extend(f"- {d['date']}: {', '.join(d['times'])}" for d in upcoming)
+            else:
+                lines.append("No hay horas libres en los próximos 14 días.")
+            own_query = db.query(Appointment).filter(
+                Appointment.date >= business.today().isoformat(), Appointment.status != "cancelada"
+            )
+
+        own = [a for a in own_query.order_by(Appointment.date.asc(), Appointment.time.asc()).all() if _owns(a, phone)]
         if own:
-            lines.append("Citas de este contacto (las únicas que puedes modificar):")
-            lines.extend(f"- ID {a.id}: {a.date} {a.time} ({a.status})" for a in own)
+            lines.append("Citas de este contacto (las únicas que puedes modificar o cancelar):")
+            lines.extend(f"- ID {a.id}: {a.date} {a.time} ({a.status})" for a in own[:AGENDA_PREVIEW])
         return "\n".join(lines)
 
     def agendar_o_editar_cita(
