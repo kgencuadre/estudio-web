@@ -7,7 +7,12 @@ from backend.database import get_db
 from backend.schemas import WhatsAppSimRequest
 from backend.services.agent import process_chat_message
 from backend.services.auth import verify_admin_token
-from backend.services.meta import valid_meta_signature
+from backend.services.meta import (
+    apply_whatsapp_reaction,
+    apply_whatsapp_status,
+    parse_whatsapp_message,
+    valid_meta_signature,
+)
 from backend.services.message_buffer import buffer_and_dispatch_webhook
 from backend.services.whatsapp import send_whatsapp_text
 
@@ -28,7 +33,7 @@ def verify_whatsapp_webhook(
 
 @router.post("/webhook")
 async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_db)):
-    """Receive incoming WhatsApp messages from Meta Cloud API and reply with AI."""
+    """Receive incoming WhatsApp messages, reactions and statuses from Meta Cloud API."""
     raw_body = await request.body()
     signature = request.headers.get("X-Hub-Signature-256", "")
     if not valid_meta_signature(raw_body, signature, settings.WHATSAPP_APP_SECRET):
@@ -41,23 +46,25 @@ async def receive_whatsapp_webhook(request: Request, db: Session = Depends(get_d
     for entry in entries:
         for change in entry.get("changes", []):
             value = change.get("value", {})
+            for status_obj in value.get("statuses", []):
+                if apply_whatsapp_status(db, status_obj):
+                    processed += 1
+
             contacts = {c.get("wa_id"): c.get("profile", {}).get("name", "") for c in value.get("contacts", [])}
             for msg in value.get("messages", []):
                 from_phone = msg.get("from", "")
                 msg_id = msg.get("id", "")
-                msg_type = msg.get("type", "")
                 if not from_phone:
                     continue
-                if msg_type == "text":
-                    text_body = msg.get("text", {}).get("body", "").strip()
-                elif msg_type == "image":
-                    text_body = "[El cliente envió una imagen o comprobante]"
-                elif msg_type == "audio":
-                    text_body = "[El cliente envió una nota de voz; pídele amablemente si puede escribirlo]"
-                else:
+                if msg.get("type") == "reaction":
+                    if apply_whatsapp_reaction(db, msg):
+                        processed += 1
                     continue
-                if not text_body:
+
+                parsed = parse_whatsapp_message(msg)
+                if not parsed:
                     continue
+                text_body, _kind, _extra = parsed
                 contact_name = contacts.get(from_phone, "")
                 queued = await buffer_and_dispatch_webhook(
                     channel="whatsapp",
