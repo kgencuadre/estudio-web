@@ -44,6 +44,6 @@ def test_fake_meta_intercepts_outbound_whatsapp_and_can_simulate_failures(monkey
     assert fake.sent_messages[0]["text"]["body"] == "Hola desde el panel"
 
     fake.queue_error(status_code=429, code=130429, message="Rate limit hit")
-    fail = asyncio.run(send_whatsapp_text("56933334444", "Segundo intento"))
+    fail = asyncio.run(send_whatsapp_text("56933334444", "Segundo intento", max_retries=0))
     assert fail["sent"] is False
     assert fail["status_code"] == 429
