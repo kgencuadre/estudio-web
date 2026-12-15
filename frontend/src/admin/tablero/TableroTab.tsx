@@ -1,0 +1,450 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import {
+  createCard,
+  createColumn,
+  deleteCard,
+  deleteColumn,
+  getBoard,
+  moveCard,
+  reorderColumns,
+  updateColumn,
+} from './api';
+import type { BoardCard, BoardColumn } from './types';
+
+export default function TableroTab() {
+  const [columns, setColumns] = useState<BoardColumn[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [activeColId, setActiveColId] = useState<number | null>(null);
+
+  const [newColOpen, setNewColOpen] = useState(false);
+  const [newColName, setNewColName] = useState('');
+  const [editingColId, setEditingColId] = useState<number | null>(null);
+  const [editingColName, setEditingColName] = useState('');
+
+  const [addingCardColId, setAddingCardColId] = useState<number | null>(null);
+  const [newCardTitle, setNewCardTitle] = useState('');
+  const [movingCard, setMovingCard] = useState<BoardCard | null>(null);
+  const [dragCardId, setDragCardId] = useState<number | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await getBoard();
+      setColumns(data.columns);
+      setActiveColId((prev) =>
+        prev && data.columns.some((c) => c.id === prev) ? prev : (data.columns[0]?.id ?? null),
+      );
+      setError('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo cargar el tablero.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const handleCreateColumn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newColName.trim();
+    if (!name) return;
+    try {
+      const col = await createColumn(name);
+      setNewColName('');
+      setNewColOpen(false);
+      setActiveColId(col.id);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo crear la columna.');
+    }
+  };
+
+  const handleRenameColumn = async (colId: number) => {
+    const name = editingColName.trim();
+    if (!name) return;
+    try {
+      await updateColumn(colId, { name });
+      setEditingColId(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo renombrar la columna.');
+    }
+  };
+
+  const handleDeleteColumn = async (colId: number) => {
+    try {
+      await deleteColumn(colId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar la columna.');
+    }
+  };
+
+  const handleShiftColumn = async (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= columns.length) return;
+    const ids = columns.map((c) => c.id);
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    try {
+      await reorderColumns(ids);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo reordenar las columnas.');
+    }
+  };
+
+  const handleCreateCard = async (e: React.FormEvent, columnId: number) => {
+    e.preventDefault();
+    const title = newCardTitle.trim();
+    if (!title) return;
+    try {
+      await createCard({ column_id: columnId, title });
+      setNewCardTitle('');
+      setAddingCardColId(null);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo crear la tarjeta.');
+    }
+  };
+
+  const handleMoveCard = async (cardId: number, targetColumnId: number, position?: number) => {
+    try {
+      await moveCard(cardId, targetColumnId, position);
+      setMovingCard(null);
+      setActiveColId(targetColumnId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo mover la tarjeta.');
+    }
+  };
+
+  const handleDeleteCard = async (cardId: number) => {
+    try {
+      await deleteCard(cardId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo borrar la tarjeta.');
+    }
+  };
+
+  if (loading) {
+    return <div className="p-6 text-sm text-slate-300">Cargando tablero…</div>;
+  }
+
+  const renderColumn = (col: BoardColumn, index: number, isMobileView: boolean) => (
+    <section
+      key={col.id}
+      data-columna={col.id}
+      aria-label={col.name}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        if (dragCardId !== null) {
+          void handleMoveCard(dragCardId, col.id);
+          setDragCardId(null);
+        }
+      }}
+      className={
+        isMobileView
+          ? 'w-full rounded-xl border border-slate-800 bg-slate-900/90 p-3 flex flex-col gap-3'
+          : 'w-72 shrink-0 rounded-xl border border-slate-800 bg-slate-900/90 p-3 flex flex-col gap-3'
+      }
+    >
+      <div className="flex items-center justify-between gap-2">
+        {editingColId === col.id ? (
+          <div className="flex flex-1 items-center gap-1">
+            <input
+              type="text"
+              value={editingColName}
+              onChange={(e) => setEditingColName(e.target.value)}
+              aria-label="Nombre de columna"
+              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            />
+            <button
+              type="button"
+              onClick={() => void handleRenameColumn(col.id)}
+              aria-label="Guardar nombre de columna"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-500"
+            >
+              <Check className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditingColId(null)}
+              aria-label="Cancelar edición"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="truncate text-sm font-semibold text-white">{col.name}</h3>
+              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200">
+                {col.cards.length}
+              </span>
+            </div>
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => void handleShiftColumn(index, -1)}
+                aria-label={`Mover columna ${col.name} a la izquierda`}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={index === columns.length - 1}
+                onClick={() => void handleShiftColumn(index, 1)}
+                aria-label={`Mover columna ${col.name} a la derecha`}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+              >
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingColId(col.id);
+                  setEditingColName(col.name);
+                }}
+                aria-label={`Renombrar columna ${col.name}`}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+              >
+                <Pencil className="h-4 w-4" />
+              </button>
+              {col.cards.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteColumn(col.id)}
+                  aria-label={`Eliminar columna ${col.name}`}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-rose-300 hover:bg-slate-800"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        {col.cards.map((card, cardIdx) => (
+          <article
+            key={card.id}
+            data-tarjeta={card.id}
+            draggable
+            onDragStart={() => setDragCardId(card.id)}
+            onDragEnd={() => setDragCardId(null)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (dragCardId !== null && dragCardId !== card.id) {
+                void handleMoveCard(dragCardId, col.id, cardIdx);
+                setDragCardId(null);
+              }
+            }}
+            className="rounded-lg border border-slate-700/80 bg-slate-800/90 p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-sm font-medium text-white break-words">{card.title}</p>
+              <button
+                type="button"
+                onClick={() => void handleDeleteCard(card.id)}
+                aria-label={`Eliminar tarjeta ${card.title}`}
+                className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-rose-300"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+            {card.description && <p className="text-xs text-slate-300 break-words">{card.description}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setMovingCard(card)}
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 text-xs font-medium text-slate-100 hover:bg-slate-700"
+              >
+                <ArrowRightLeft className="h-3.5 w-3.5" />
+                Mover a…
+              </button>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {addingCardColId === col.id ? (
+        <form onSubmit={(e) => void handleCreateCard(e, col.id)} className="flex flex-col gap-2">
+          <input
+            type="text"
+            value={newCardTitle}
+            onChange={(e) => setNewCardTitle(e.target.value)}
+            placeholder="Título del trabajo"
+            aria-label="Título de la tarjeta"
+            className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+          />
+          <div className="flex items-center gap-2">
+            <button
+              type="submit"
+              className="min-h-[44px] flex-1 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+            >
+              Añadir tarjeta
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAddingCardColId(null);
+                setNewCardTitle('');
+              }}
+              aria-label="Cancelar tarjeta"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </form>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setAddingCardColId(col.id);
+            setNewCardTitle('');
+          }}
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 px-3 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/60"
+        >
+          <Plus className="h-4 w-4" />
+          Nueva tarjeta
+        </button>
+      )}
+    </section>
+  );
+
+  const activeColIndex = Math.max(0, columns.findIndex((c) => c.id === activeColId));
+  const activeCol = columns[activeColIndex];
+
+  return (
+    <div className="p-4 sm:p-6 flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {newColOpen ? (
+          <form onSubmit={(e) => void handleCreateColumn(e)} className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={newColName}
+              onChange={(e) => setNewColName(e.target.value)}
+              placeholder="Nombre de la columna"
+              aria-label="Nombre de la nueva columna"
+              className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+            />
+            <button
+              type="submit"
+              className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+            >
+              Crear columna
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setNewColOpen(false);
+                setNewColName('');
+              }}
+              aria-label="Cancelar nueva columna"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setNewColOpen(true)}
+            className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+          >
+            <Plus className="h-4 w-4" />
+            Nueva columna
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-sm text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {/* Vista móvil (< 768px): selector de columnas + columna activa */}
+      <div className="flex flex-col gap-3 md:hidden">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Columnas del tablero">
+          {columns.map((col) => {
+            const selected = col.id === activeCol?.id;
+            return (
+              <button
+                key={col.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveColId(col.id)}
+                className={
+                  selected
+                    ? 'min-h-[44px] shrink-0 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950'
+                    : 'min-h-[44px] shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200'
+                }
+              >
+                {col.name} ({col.cards.length})
+              </button>
+            );
+          })}
+        </div>
+        {activeCol && renderColumn(activeCol, activeColIndex, true)}
+      </div>
+
+      {/* Vista computador (>= 768px): columnas en fila */}
+      <div className="hidden md:flex items-start gap-4 overflow-x-auto pb-4">
+        {columns.map((col, idx) => renderColumn(col, idx, false))}
+      </div>
+
+      {/* Hoja rápida «Mover a…» */}
+      {movingCard && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Mover ${movingCard.title}`}
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-base font-semibold text-white">Mover tarjeta a…</h4>
+              <button
+                type="button"
+                onClick={() => setMovingCard(null)}
+                aria-label="Cerrar diálogo de mover"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-sm text-slate-300 truncate">{movingCard.title}</p>
+            <div className="flex flex-col gap-2">
+              {columns.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  disabled={col.id === movingCard.column_id}
+                  onClick={() => void handleMoveCard(movingCard.id, col.id)}
+                  className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-800 px-4 text-left text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40"
+                >
+                  {col.name}
+                  {col.id === movingCard.column_id ? ' (actual)' : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

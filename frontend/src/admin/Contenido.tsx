@@ -13,6 +13,7 @@ import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
 import { AjustesTab } from './ajustes/AjustesTab';
 import { PedidosTab } from './pedidos/PedidosTab';
 import { SeguimientoTab } from './seguimiento/SeguimientoTab';
+import TableroTab from './tablero/TableroTab';
 import { EstadisticasTab } from './estadisticas/EstadisticasTab';
 import { COLOR_OPTIONS } from './comun';
 import type { Panel } from './usePanel';
@@ -212,9 +213,7 @@ export function Contenido({ panel }: { panel: Panel }) {
           />
         )}
 
-        {tab === 'tablero' && (
-          <div className="p-6 text-sm text-slate-300">Tablero de trabajo</div>
-        )}
+        {tab === 'tablero' && <TableroTab />}
 
         {tab === 'messages' && <MessageContentTab
           settings={messageContent}
