@@ -19,6 +19,7 @@ from backend.services.meta import (
 from backend.services.message_buffer import buffer_and_dispatch_webhook
 from backend.services.templates import create_template, list_templates, send_template_to_conversation, sync_templates
 from backend.services.whatsapp import send_whatsapp_text
+from backend.services.whatsapp_catalog import send_catalog_package, send_interactive_buttons, send_interactive_list
 from backend.services.whatsapp_sync import process_history_sync, process_phone_echoes, process_state_sync
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"])
@@ -255,3 +256,70 @@ async def send_whatsapp_broadcast(
 ):
     camp = await send_broadcast(db, campaign_id, author=getattr(request.state, "author", ""))
     return _broadcast_out(camp)
+
+
+class InteractiveButtonsRequest(BaseModel):
+    body: str
+    buttons: list[dict[str, str]]
+
+
+class InteractiveListRequest(BaseModel):
+    body: str
+    button_label: str = "Ver opciones"
+    rows: list[dict[str, str]]
+
+
+@router.post("/conversations/{conv_id}/buttons")
+async def send_whatsapp_buttons(
+    conv_id: int,
+    payload: InteractiveButtonsRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversación no encontrada")
+    msg = await send_interactive_buttons(
+        db, conv, body=payload.body, buttons=payload.buttons, author=getattr(request.state, "author", "")
+    )
+    return {"ok": True, "message_id": msg.id}
+
+
+@router.post("/conversations/{conv_id}/list")
+async def send_whatsapp_list(
+    conv_id: int,
+    payload: InteractiveListRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversación no encontrada")
+    msg = await send_interactive_list(
+        db,
+        conv,
+        body=payload.body,
+        button_label=payload.button_label,
+        rows=payload.rows,
+        author=getattr(request.state, "author", ""),
+    )
+    return {"ok": True, "message_id": msg.id}
+
+
+@router.post("/conversations/{conv_id}/catalog/{package_id}")
+async def send_whatsapp_catalog_item(
+    conv_id: int,
+    package_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    conv = db.query(Conversation).filter(Conversation.id == conv_id).first()
+    if not conv:
+        raise HTTPException(status_code=404, detail="Conversación no encontrada")
+    msg = await send_catalog_package(
+        db, conv, package_id=package_id, author=getattr(request.state, "author", "")
+    )
+    return {"ok": True, "message_id": msg.id}
