@@ -74,6 +74,8 @@ class Client(Base):
     # Campos propios del rubro: {clave: valor}.
     extra: Mapped[dict] = mapped_column(JSON, default=dict)
     marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
+    referral_code: Mapped[str | None] = mapped_column(String(40), unique=True, index=True, nullable=True)
+    referred_by_client_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     portal_account: Mapped["ClientPortalAccount | None"] = relationship("ClientPortalAccount", back_populates="client", cascade="all, delete-orphan", uselist=False)
 
@@ -217,6 +219,9 @@ class Booking(Base):
     message: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String, default="nuevo")
     client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    coupon_code: Mapped[str] = mapped_column(String(40), default="")
+    discount_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    referral_code: Mapped[str] = mapped_column(String(40), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -914,4 +919,47 @@ class Expense(Base):
     client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
     board_card_id: Mapped[int | None] = mapped_column(ForeignKey("board_cards.id", ondelete="SET NULL"), nullable=True, index=True)
     notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Coupon(Base):
+    """Cupón de descuento por porcentaje o monto fijo."""
+    __tablename__ = "coupons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, index=True, nullable=False)
+    discount_type: Mapped[str] = mapped_column(String(20), default="porcentaje")
+    discount_value: Mapped[float] = mapped_column(Float, nullable=False)
+    expires_at: Mapped[str] = mapped_column(String(20), default="")
+    max_uses: Mapped[int] = mapped_column(Integer, default=0)
+    uses_count: Mapped[int] = mapped_column(Integer, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CouponUse(Base):
+    """Registro de uso único de un cupón."""
+    __tablename__ = "coupon_uses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    coupon_id: Mapped[int] = mapped_column(ForeignKey("coupons.id", ondelete="CASCADE"), nullable=False, index=True)
+    client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"), nullable=True, index=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"), nullable=True, index=True)
+    customer_key: Mapped[str] = mapped_column(String(160), default="", index=True)
+    discount_amount: Mapped[float] = mapped_column(Float, default=0.0)
+    used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class Referral(Base):
+    """Referido asociado a un cliente existente."""
+    __tablename__ = "referrals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    referrer_client_id: Mapped[int] = mapped_column(ForeignKey("clients.id", ondelete="CASCADE"), nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), index=True, nullable=False)
+    referred_name: Mapped[str] = mapped_column(String(120), default="")
+    referred_contact: Mapped[str] = mapped_column(String(160), default="")
+    booking_id: Mapped[int | None] = mapped_column(ForeignKey("bookings.id", ondelete="SET NULL"), nullable=True, index=True)
+    converted_client_id: Mapped[int | None] = mapped_column(ForeignKey("clients.id", ondelete="SET NULL"), nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -17,9 +17,15 @@ const TITLES: Record<BookingStep, string> = { service: 'Elige el servicio', when
 async function sendBooking(form: BookingForm, studio: StudioData) {
   const chosen = chosenPackage(form, studio);
   const { step: _step, ...fields } = form;
+  const refFromUrl = new URLSearchParams(window.location.search).get('ref') || '';
   await apiFetch('/api/bookings', {
     method: 'POST',
-    body: JSON.stringify({ ...fields, package_id: chosen?.id ?? null, package_name: chosen?.name ?? '' }),
+    body: JSON.stringify({
+      ...fields,
+      referral_code: fields.referral_code || refFromUrl,
+      package_id: chosen?.id ?? null,
+      package_name: chosen?.name ?? '',
+    }),
   });
 }
 

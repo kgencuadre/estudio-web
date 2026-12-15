@@ -40,6 +40,10 @@ export function QuotePage() {
   const studio = usePublicStudio();
   const [quote, setQuote] = useState<QuoteData | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [couponCode, setCouponCode] = useState('');
+  const [discountAmount, setDiscountAmount] = useState(0);
+  const [couponMsg, setCouponMsg] = useState('');
+  const [couponErr, setCouponErr] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [approveError, setApproveError] = useState('');
@@ -66,7 +70,26 @@ export function QuotePage() {
   const extrasSum = quote
     ? quote.options.filter((opt) => selected.includes(opt.id)).reduce((acc, opt) => acc + opt.price, 0)
     : 0;
-  const liveTotal = quote ? (quote.status === 'cotizacion' ? quote.base_total + extrasSum : quote.total) : 0;
+  const subtotal = quote ? quote.base_total + extrasSum : 0;
+  const liveTotal = quote ? (quote.status === 'cotizacion' ? Math.max(subtotal - discountAmount, 0) : quote.total) : 0;
+
+  const applyCoupon = async () => {
+    setCouponMsg('');
+    setCouponErr('');
+    if (!couponCode.trim()) return;
+    try {
+      const res = await apiFetch<{ code: string; discount_amount: number }>('/api/coupons/validate', {
+        method: 'POST',
+        body: JSON.stringify({ code: couponCode.trim(), amount: subtotal }),
+      });
+      setDiscountAmount(res.discount_amount);
+      setCouponCode(res.code);
+      setCouponMsg(`Cupón ${res.code} aplicado (-${formatMoney(quote?.currency || '$', res.discount_amount)})`);
+    } catch (err) {
+      setDiscountAmount(0);
+      setCouponErr(err instanceof Error ? err.message : 'Cupón no válido');
+    }
+  };
 
   const approve = async () => {
     if (!quote) return;
@@ -75,7 +98,7 @@ export function QuotePage() {
     try {
       const updated = await apiFetch<QuoteData>(`/api/quotes/${encodeURIComponent(token)}/approve`, {
         method: 'POST',
-        body: JSON.stringify({ selected_option_ids: selected }),
+        body: JSON.stringify({ selected_option_ids: selected, coupon_code: couponCode.trim() }),
       });
       setQuote(updated);
     } catch (err) {
@@ -156,7 +179,19 @@ export function QuotePage() {
             </div>
 
             {quote.status === 'cotizacion' ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    aria-label="Código de cupón"
+                    placeholder="Cupón de descuento (opcional)"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                    className="min-h-11 flex-1 rounded-ui-sm border border-ui-border-strong bg-ui-bg px-3 text-sm"
+                  />
+                  <Button variant="secondary" onClick={applyCoupon}>Aplicar</Button>
+                </div>
+                {couponMsg && <p className="text-xs text-emerald-600 dark:text-emerald-400">{couponMsg}</p>}
+                {couponErr && <p role="alert" className="text-xs text-ui-danger">{couponErr}</p>}
                 {approveError && <p role="alert" className="text-sm text-ui-danger">{approveError}</p>}
                 <Button onClick={approve} loading={busy} className="w-full">
                   Aprobar cotización

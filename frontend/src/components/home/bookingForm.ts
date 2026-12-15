@@ -4,8 +4,12 @@ export type BookingStep = 'service' | 'when' | 'data';
 export interface BookingForm {
   step: BookingStep; name: string; phone: string; email: string; package_id: string;
   preferred_date: string; preferred_time: string; message: string;
+  coupon_code?: string; referral_code?: string;
 }
-export const EMPTY_BOOKING: BookingForm = { step: 'service', name: '', phone: '', email: '', package_id: '', preferred_date: '', preferred_time: '', message: '' };
+export const EMPTY_BOOKING: BookingForm = {
+  step: 'service', name: '', phone: '', email: '', package_id: '', preferred_date: '', preferred_time: '', message: '',
+  coupon_code: '', referral_code: '',
+};
 export interface FreeDay { date: string; times: string[] }
 
 // La fecha llega como AAAA-MM-DD: se lee al mediodía para que la zona horaria no la mueva de día.

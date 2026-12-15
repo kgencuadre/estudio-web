@@ -3,7 +3,9 @@ import { t } from '../../lib/terms';
 import { on } from '../../lib/modules';
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Copy, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Copy, ExternalLink, Pencil, Share2, Trash2 } from 'lucide-react';
+import { apiFetch } from '../../api';
 import type { Appointment, Client } from '../../types';
 import { longDate } from '../../components/portal/format';
 import { AccesoCliente } from './AccesoCliente';
@@ -91,14 +93,30 @@ function Galerias({ client, copiedSlug, onCopyGalleryLink }: Pick<FichaProps, 'c
 
 /** Historia completa de un cliente. */
 export function Ficha({ client, appointments, onEdit, onDelete, onPaid, copiedSlug, onCopyGalleryLink }: FichaProps) {
+  const [referralCopied, setReferralCopied] = useState(false);
   const citas = appointments
     .filter((a) => a.client_id === client.id)
     .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+  const copyReferral = async () => {
+    try {
+      const res = await apiFetch<{ url: string }>(`/api/admin/clients/${client.id}/referral-link`, { method: 'POST' }, true);
+      await navigator.clipboard?.writeText(`${window.location.origin}${res.url}`).catch(() => {});
+      setReferralCopied(true);
+      window.setTimeout(() => setReferralCopied(false), 1800);
+    } catch {
+      // ignora
+    }
+  };
   return (
     <div className="mt-3 space-y-3 border-t border-zinc-800 pt-3">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onEdit(client)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-zinc-800 px-4 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
           <Pencil className="h-4 w-4" aria-hidden="true" /> {t('Editar {cliente}')}
+        </button>
+        <button type="button" onClick={() => void copyReferral()} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-zinc-800 px-4 text-sm font-semibold text-zinc-100 hover:bg-zinc-700">
+          {referralCopied ? <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" /> : <Share2 className="h-4 w-4" aria-hidden="true" />}
+          {referralCopied ? 'Enlace de referido copiado' : 'Enlace de referido'}
         </button>
         <button type="button" onClick={() => onDelete(client.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-sm text-red-300 hover:bg-red-500/10">
           <Trash2 className="h-4 w-4" aria-hidden="true" /> Eliminar

@@ -159,7 +159,17 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
             pkg_name = pkg.name
 
     # Un paquete borrado o inventado no debe hacer perder la reserva.
-    package_id = payload.package_id if payload.package_id and db.get(Package, payload.package_id) else None
+    package = db.get(Package, payload.package_id) if payload.package_id else None
+    package_id = package.id if package else None
+    base_price = float(package.price) if package else 0.0
+
+    clean_coupon = payload.coupon_code.strip().upper()
+    discount = 0.0
+    if clean_coupon:
+        from backend.services.coupons import redeem_coupon
+        customer_key = payload.phone.strip() or payload.email.strip() or payload.name.strip()
+        _, discount = redeem_coupon(db, clean_coupon, base_price, customer_key=customer_key)
+
     booking = Booking(
         name=payload.name.strip(),
         phone=payload.phone.strip(),
@@ -169,11 +179,23 @@ def create_booking(payload: BookingCreate, request: Request, db: Session = Depen
         preferred_date=payload.preferred_date.strip(),
         preferred_time=payload.preferred_time,
         message=payload.message.strip(),
+        coupon_code=clean_coupon if discount > 0 else "",
+        discount_amount=discount,
+        referral_code=payload.referral_code.strip().upper(),
         status="nuevo",
     )
     db.add(booking)
     db.commit()
     db.refresh(booking)
+    if booking.referral_code:
+        from backend.services.coupons import record_referral
+        record_referral(
+            db,
+            booking.referral_code,
+            booking.name,
+            booking.phone or booking.email,
+            booking_id=booking.id,
+        )
     push_notifications.notify_safely(
         push_notifications.notify_admins, db, title=f"Nueva reserva · {booking.name}",
         body=booking.preferred_date or "Sin fecha preferida", url="/admin?tab=bookings",

@@ -16,7 +16,7 @@ from backend.config import BASE_DIR, settings
 from backend.database import SessionLocal, engine
 from backend.migrations import apply_migrations
 from backend.models import ExternalCalendarFeed, Package
-from backend.routers import admin, board, inbox, calendar, chat, contracts, expenses, instagram, passkeys, public, questionnaires, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care
+from backend.routers import admin, board, inbox, calendar, chat, contracts, coupons, expenses, instagram, passkeys, public, questionnaires, whatsapp, client_portal, system, payments, orders, team, setup, quick_replies, auto_messages, chat_care
 from backend.services.automations import ensure_default_workflows
 from backend.services.board import ensure_columns
 from backend.services.galleries import cleanup_expired_galleries, notify_expiring_galleries
@@ -118,6 +118,8 @@ app.include_router(chat_care.router)
 app.include_router(admin.router)
 app.include_router(payments.router)
 app.include_router(expenses.router)
+app.include_router(coupons.admin_router)
+app.include_router(coupons.public_router)
 app.include_router(orders.router)
 app.include_router(orders.public_router)
 app.include_router(contracts.admin_router)

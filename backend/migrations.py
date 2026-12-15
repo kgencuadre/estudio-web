@@ -283,6 +283,25 @@ def _expense_tables(conn: Connection) -> None:
     pass
 
 
+def _coupon_referral_tables(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("clients"):
+        existing = {c["name"] for c in inspector.get_columns("clients")}
+        if "referral_code" not in existing:
+            conn.execute(text("ALTER TABLE clients ADD COLUMN referral_code VARCHAR(40)"))
+        if "referred_by_client_id" not in existing:
+            conn.execute(text("ALTER TABLE clients ADD COLUMN referred_by_client_id INTEGER"))
+    if inspector.has_table("bookings"):
+        existing_b = {c["name"] for c in inspector.get_columns("bookings")}
+        for name, definition in (
+            ("coupon_code", "VARCHAR(40) DEFAULT ''"),
+            ("discount_amount", "FLOAT DEFAULT 0"),
+            ("referral_code", "VARCHAR(40) DEFAULT ''"),
+        ):
+            if name not in existing_b:
+                conn.execute(text(f"ALTER TABLE bookings ADD COLUMN {name} {definition}"))
+
+
 def _gallery_payment_columns(conn: Connection) -> None:
     inspector = inspect(conn)
     if not inspector.has_table("galleries"):
@@ -300,6 +319,25 @@ def _gallery_payment_columns(conn: Connection) -> None:
 def _expense_tables(conn: Connection) -> None:
     # La tabla expenses se crea con Base.metadata.create_all.
     pass
+
+
+def _coupon_referral_tables(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("clients"):
+        existing = {c["name"] for c in inspector.get_columns("clients")}
+        if "referral_code" not in existing:
+            conn.execute(text("ALTER TABLE clients ADD COLUMN referral_code VARCHAR(40)"))
+        if "referred_by_client_id" not in existing:
+            conn.execute(text("ALTER TABLE clients ADD COLUMN referred_by_client_id INTEGER"))
+    if inspector.has_table("bookings"):
+        existing_b = {c["name"] for c in inspector.get_columns("bookings")}
+        for name, definition in (
+            ("coupon_code", "VARCHAR(40) DEFAULT ''"),
+            ("discount_amount", "FLOAT DEFAULT 0"),
+            ("referral_code", "VARCHAR(40) DEFAULT ''"),
+        ):
+            if name not in existing_b:
+                conn.execute(text(f"ALTER TABLE bookings ADD COLUMN {name} {definition}"))
 
 
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
@@ -329,6 +367,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (23, "selección de favoritas y extras en galerías", _gallery_selection_columns),
     (24, "entrega condicionada al pago y marca de agua", _gallery_payment_columns),
     (25, "registro de gastos y finanzas reales", _expense_tables),
+    (26, "cupones de descuento y referidos", _coupon_referral_tables),
 )
 
 

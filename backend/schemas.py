@@ -410,6 +410,8 @@ class BookingCreate(BookingBase):
     preferred_date: FutureDate = ""
     preferred_time: OptionalHour = ""
     message: Message = ""
+    coupon_code: str = Field(default="", max_length=40)
+    referral_code: str = Field(default="", max_length=40)
 
     @model_validator(mode="after")
     def _time_needs_date(self):
@@ -422,6 +424,9 @@ class BookingOut(BookingBase):
     id: int
     status: str
     client_id: int | None
+    coupon_code: str = ""
+    discount_amount: float = 0.0
+    referral_code: str = ""
     created_at: datetime
     model_config = ConfigDict(from_attributes=True)
 

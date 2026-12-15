@@ -283,6 +283,20 @@ def build_tools(db: Session, conv: Conversation) -> list:
     return [consultar_agenda, agendar_o_editar_cita, registrar_venta_cerrada]
 
 
+def check_coupon(db: Session, code: str, amount: float = 0.0) -> str:
+    """Valida un código de cupón desde el chat sin inventar descuentos."""
+    from fastapi import HTTPException
+    from backend.services.coupons import validate_coupon
+
+    try:
+        coupon, discount = validate_coupon(db, code, amount)
+    except HTTPException as exc:
+        return exc.detail
+    if coupon.discount_type == "porcentaje":
+        return f"Cupón {coupon.code} válido: {coupon.discount_value:g}% de descuento."
+    return f"Cupón {coupon.code} válido: descuento fijo de {discount:g}."
+
+
 TOOL_SPECS = [
     {
         "name": "consultar_agenda",
