@@ -51,10 +51,17 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [noteFor, setNoteFor] = useState<Photo | null>(null);
+  const [selectionNotes, setSelectionNotes] = useState(gallery.selection_notes ?? '');
+  const [submittingSelection, setSubmittingSelection] = useState(false);
+  const [selectionError, setSelectionError] = useState('');
   const selected = gallery.photos.filter((photo) => photo.is_client_favorite);
   const photos = onlyFavorites ? selected : gallery.photos;
+  const includedLimit = gallery.included_favorites ?? 0;
+  const extraCount = includedLimit > 0 ? Math.max(selected.length - includedLimit, 0) : 0;
+  const extraCost = extraCount * (gallery.extra_photo_price ?? 0);
+  const selectionLocked = Boolean(gallery.selection_locked);
   const actions: ActionProps = {
-    canFavorite: gallery.slug !== PORTFOLIO_SLUG,
+    canFavorite: gallery.slug !== PORTFOLIO_SLUG && !selectionLocked,
     canDownload: gallery.allow_download,
     busy: state.busy,
     onFavorite: state.toggleFavorite,
@@ -62,11 +69,23 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
     downloadUrl: state.downloadUrl,
   };
 
+  const handleSubmitSelection = async () => {
+    setSelectionError('');
+    setSubmittingSelection(true);
+    try {
+      await state.submitSelection(selectionNotes);
+    } catch (err) {
+      setSelectionError(err instanceof Error ? err.message : 'No se pudo enviar la selección.');
+    } finally {
+      setSubmittingSelection(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-ui-bg pb-10 font-ui text-ui-text">
       <GalleryHeader gallery={gallery} studio={studio?.studio_name ?? ''} showCover={!onlyFavorites} />
       <div className="mx-auto flex max-w-6xl flex-wrap gap-2 px-4 py-4 sm:px-6">
-        {actions.canFavorite && (
+        {gallery.slug !== PORTFOLIO_SLUG && (
           <Button variant="secondary" aria-pressed={onlyFavorites} onClick={() => { setOnlyFavorites(!onlyFavorites); setIndex(null); }}>
             <Heart className="h-4 w-4" aria-hidden="true" /> {onlyFavorites ? 'Ver todas' : `Favoritas${selected.length ? ` (${selected.length})` : ''}`}
           </Button>
@@ -76,6 +95,47 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
           <a href={state.zipUrl} className={buttonClass()}><Download className="h-4 w-4" aria-hidden="true" /> Descargar todas (ZIP)</a>
         )}
       </div>
+      {gallery.slug !== PORTFOLIO_SLUG && (includedLimit > 0 || selected.length > 0 || selectionLocked) && (
+        <section aria-label="Resumen de selección" className="mx-auto mb-4 max-w-6xl px-4 sm:px-6">
+          <div className="space-y-3 rounded-ui border border-ui-border bg-ui-surface p-4 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-semibold">
+                {includedLimit > 0
+                  ? `Favoritas elegidas: ${selected.length} de ${includedLimit} incluidas`
+                  : `Favoritas elegidas: ${selected.length}`}
+              </p>
+              {extraCount > 0 && (
+                <span className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  {extraCount} {extraCount === 1 ? 'foto extra' : 'fotos extra'}
+                  {(gallery.extra_photo_price ?? 0) > 0
+                    ? ` (+$${Math.round(extraCost).toLocaleString('es-CL')})`
+                    : ''}
+                </span>
+              )}
+            </div>
+            {selectionLocked ? (
+              <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
+                Selección final enviada{gallery.selection_notes ? ` · Nota: ${gallery.selection_notes}` : '.'}
+              </p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  aria-label="Nota para tu selección"
+                  placeholder="Nota opcional (ej. retoques o pedidos)"
+                  value={selectionNotes}
+                  onChange={(e) => setSelectionNotes(e.target.value)}
+                  className="min-h-11 flex-1 rounded-ui-sm border border-ui-border-strong bg-ui-bg px-3 text-sm"
+                />
+                <Button onClick={handleSubmitSelection} loading={submittingSelection} disabled={selected.length === 0}>
+                  Enviar selección final
+                </Button>
+              </div>
+            )}
+            {selectionError && <p role="alert" className="text-sm text-ui-danger">{selectionError}</p>}
+          </div>
+        </section>
+      )}
       <p role="status" className="mx-auto max-w-6xl px-4 text-sm text-ui-muted sm:px-6">{state.status}</p>
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         <h2 className="mb-3 font-ui-display text-(length:--ui-text-xl)">{onlyFavorites ? 'Tus favoritas' : 'Todas las fotos'}</h2>

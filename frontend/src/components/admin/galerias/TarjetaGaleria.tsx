@@ -12,7 +12,7 @@ import type { useSubida } from './useSubida';
 
 type Props = Pick<
   GalleriesTabProps,
-  'driveCfg' | 'onUpdateGalleryDownloads' | 'onUpdateGalleryExpiry' | 'onUpdateGalleryPin' | 'onSyncGalleryDrive' | 'onToggleFeatured' | 'onDeletePhoto' | 'onDeleteGallery' | 'copiedSlug' | 'onCopyLink'
+  'driveCfg' | 'onUpdateGalleryDownloads' | 'onPatchGallery' | 'onUpdateGalleryExpiry' | 'onUpdateGalleryPin' | 'onSyncGalleryDrive' | 'onToggleFeatured' | 'onDeletePhoto' | 'onDeleteGallery' | 'copiedSlug' | 'onCopyLink'
 > &
   ReturnType<typeof useSubida> & {
     g: Gallery;
@@ -45,7 +45,7 @@ export function TarjetaGaleria({
   g, nowMs, isExpanded, toggleExpand, isDragging, setDragOverId, uploads, uploadWithProgress, retryUpload, cancelUpload, clientPhone,
   driveCfg, syncingDriveId, setSyncingDriveId, downloadSavingId, setDownloadSavingId, editingPinId, setEditingPinId,
   editPinVal, setEditPinVal, editingExpiryId, setEditingExpiryId, editExpiryVal, setEditExpiryVal, editExpiryUnit,
-  setEditExpiryUnit, onShowFavorites, onUpdateGalleryDownloads, onUpdateGalleryExpiry, onUpdateGalleryPin,
+  setEditExpiryUnit, onShowFavorites, onUpdateGalleryDownloads, onPatchGallery, onUpdateGalleryExpiry, onUpdateGalleryPin,
   onSyncGalleryDrive, onToggleFeatured, onDeletePhoto, onDeleteGallery, copiedSlug, onCopyLink,
 }: Props) {
   const countdown = g.expires_at ? formatCountdown(g.expires_at, nowMs) : null;
@@ -134,6 +134,24 @@ export function TarjetaGaleria({
             {g.event_date ? `${g.event_date} • ` : ''}
             <code className="text-amber-300/90">/cliente/galeria/{g.slug}</code>
           </p>
+          {(g.selection_locked || (g.included_favorites ?? 0) > 0) && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+              <span>
+                Selección: {g.selected_count ?? g.photos.filter((p) => p.is_client_favorite).length}
+                {(g.included_favorites ?? 0) > 0 ? ` / ${g.included_favorites} incluidas` : ''}
+                {(g.extra_count ?? 0) > 0 ? ` (${g.extra_count} extra)` : ''}
+              </span>
+              {g.selection_locked && onPatchGallery && (
+                <button
+                  type="button"
+                  onClick={() => void onPatchGallery(g.id, { selection_locked: false }, 'Selección reabierta')}
+                  className="min-h-11 rounded-lg border border-zinc-700 px-3 text-xs font-medium text-amber-300 hover:bg-zinc-800"
+                >
+                  Reabrir selección
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid min-w-0 grid-cols-2 items-stretch gap-1.5 sm:flex sm:flex-wrap sm:justify-end">

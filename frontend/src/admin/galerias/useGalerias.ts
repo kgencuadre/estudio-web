@@ -28,6 +28,10 @@ export function useGalerias(datos: Datos, avisos: Avisos) {
     expires_value: number | null;
     expires_unit: ExpiryUnit;
     allow_download: boolean;
+    included_favorites?: number;
+    extra_photo_price?: number;
+    require_full_payment?: boolean;
+    watermark_text?: string;
   }) => {
     await runAction(async () => {
       await apiFetch(
@@ -43,12 +47,23 @@ export function useGalerias(datos: Datos, avisos: Avisos) {
             access_pin: payload.access_pin || null,
             expires_value: payload.expires_value,
             expires_unit: payload.expires_unit || null,
+            included_favorites: payload.included_favorites ?? 0,
+            extra_photo_price: payload.extra_photo_price ?? 0,
+            require_full_payment: payload.require_full_payment ?? false,
+            watermark_text: payload.watermark_text ?? '',
           }),
         },
         true
       );
       await Promise.all([refreshGalleries(), refreshDashboard()]);
     }, 'Galería creada');
+  };
+
+  const handlePatchGallery = async (galleryId: number, patch: Record<string, unknown>, toast = 'Galería actualizada') => {
+    await runAction(async () => {
+      await apiFetch(`/api/admin/galleries/${galleryId}`, { method: 'PATCH', body: JSON.stringify(patch) }, true);
+      await refreshGalleries();
+    }, toast);
   };
 
   const handleUpdateGalleryDownloads = async (galleryId: number, allowDownload: boolean) => {
@@ -176,7 +191,7 @@ export function useGalerias(datos: Datos, avisos: Avisos) {
 
   return {
     driveSecret, setDriveSecret, driveSaved, copiedSlug, copyGalleryLink, handleCreateGallery, handleUpdateGalleryDownloads,
-    handleUpdateGalleryExpiry, handleUpdateGalleryPin, handleToggleFeatured, handleDeletePhoto, handleDeleteGallery,
+    handlePatchGallery, handleUpdateGalleryExpiry, handleUpdateGalleryPin, handleToggleFeatured, handleDeletePhoto, handleDeleteGallery,
     handleEnsurePortfolio, handleSyncGalleryDrive, handleSaveDriveConfig, handleConnectDrive, handleDisconnectDrive,
   };
 }

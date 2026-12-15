@@ -38,6 +38,14 @@ export interface Gallery {
   locked?: boolean;
   access_pin?: string;
   expires_at?: string | null;
+  included_favorites?: number;
+  extra_photo_price?: number;
+  selection_submitted_at?: string | null;
+  selection_locked?: boolean;
+  selection_notes?: string;
+  selected_count?: number;
+  extra_count?: number;
+  extra_cost?: number;
   created_at: string;
   client_name?: string | null;
   photos: Photo[];

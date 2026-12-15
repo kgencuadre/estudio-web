@@ -17,6 +17,53 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def selection_summary(gallery: Gallery) -> dict:
+    selected_ids = [p.id for p in gallery.photos if p.is_client_favorite]
+    selected_count = len(selected_ids)
+    included = max(int(gallery.included_favorites or 0), 0)
+    extra_price = round(float(gallery.extra_photo_price or 0.0), 2)
+    extra_count = max(selected_count - included, 0) if included > 0 else 0
+    extra_cost = round(extra_count * extra_price, 2)
+    return {
+        "selected_count": selected_count,
+        "included_favorites": included,
+        "extra_count": extra_count,
+        "extra_photo_price": extra_price,
+        "extra_cost": extra_cost,
+        "selection_locked": bool(gallery.selection_locked),
+        "selection_submitted_at": gallery.selection_submitted_at,
+        "selection_notes": gallery.selection_notes or "",
+        "selected_photo_ids": selected_ids,
+    }
+
+
+def submit_gallery_selection(db: Session, gallery: Gallery, notes: str = "") -> dict:
+    from fastapi import HTTPException
+    from backend.services import push_notifications
+    from backend.services.board import sync_gallery_favorites_to_board
+
+    summary = selection_summary(gallery)
+    if summary["selected_count"] == 0:
+        raise HTTPException(status_code=422, detail="Selecciona al menos una foto favorita antes de enviar.")
+
+    gallery.selection_submitted_at = utcnow()
+    gallery.selection_locked = True
+    gallery.selection_notes = (notes or "").strip()[:2000]
+    db.commit()
+    db.refresh(gallery)
+
+    sync_gallery_favorites_to_board(db, gallery)
+    extra_txt = f" ({summary['extra_count']} extra)" if summary["extra_count"] > 0 else ""
+    push_notifications.notify_safely(
+        push_notifications.notify_admins,
+        db,
+        title=f"Selección recibida · {gallery.title}",
+        body=f"{summary['selected_count']} favoritas{extra_txt}",
+        url="/admin?tab=galleries",
+    )
+    return selection_summary(gallery)
+
+
 def _add_months(dt: datetime, months: int) -> datetime:
     total_months = dt.month - 1 + months
     year = dt.year + total_months // 12

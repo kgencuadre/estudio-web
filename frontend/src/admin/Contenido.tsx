@@ -33,7 +33,7 @@ export function Contenido({ panel }: { panel: Panel }) {
   const { openNewAppt, openEditAppt, handleDeleteAppt, handleQuickApptStatus } = citas;
   const {
     driveSecret, setDriveSecret, driveSaved, copiedSlug, copyGalleryLink, handleCreateGallery, handleUpdateGalleryDownloads,
-    handleUpdateGalleryExpiry, handleUpdateGalleryPin, handleToggleFeatured, handleDeletePhoto, handleDeleteGallery,
+    handlePatchGallery, handleUpdateGalleryExpiry, handleUpdateGalleryPin, handleToggleFeatured, handleDeletePhoto, handleDeleteGallery,
     handleEnsurePortfolio, handleSyncGalleryDrive, handleSaveDriveConfig, handleConnectDrive, handleDisconnectDrive,
   } = galerias;
   const {
@@ -131,6 +131,7 @@ export function Contenido({ panel }: { panel: Panel }) {
             onDisconnectDrive={handleDisconnectDrive}
             onCreateGallery={handleCreateGallery}
             onUpdateGalleryDownloads={handleUpdateGalleryDownloads}
+            onPatchGallery={handlePatchGallery}
             onUpdateGalleryExpiry={handleUpdateGalleryExpiry}
             onUpdateGalleryPin={handleUpdateGalleryPin}
             onEnsurePortfolio={handleEnsurePortfolio}

@@ -142,6 +142,7 @@ from backend.services.galleries import (
     cleanup_expired_galleries,
     compute_expires_at,
     delete_gallery_and_files,
+    selection_summary,
 )
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
 from backend.services.mailer import get_or_create_email_config, draft_email_config, send_email_smtp
@@ -413,6 +414,7 @@ def _link_conversations_to_client(db: Session, client: Client) -> None:
 
 
 def _gallery_to_out(g: Gallery) -> GalleryOut:
+    sel = selection_summary(g)
     return GalleryOut(
         id=g.id,
         client_id=g.client_id,
@@ -424,6 +426,14 @@ def _gallery_to_out(g: Gallery) -> GalleryOut:
         has_pin=bool(g.access_pin),
         access_pin=g.access_pin or "",
         expires_at=g.expires_at,
+        included_favorites=sel["included_favorites"],
+        extra_photo_price=sel["extra_photo_price"],
+        selection_submitted_at=sel["selection_submitted_at"],
+        selection_locked=sel["selection_locked"],
+        selection_notes=sel["selection_notes"],
+        selected_count=sel["selected_count"],
+        extra_count=sel["extra_count"],
+        extra_cost=sel["extra_cost"],
         created_at=g.created_at,
         client_name=g.client.name if g.client else None,
         photos=[_photo_to_out(p) for p in g.photos],
@@ -836,6 +846,8 @@ def create_gallery(payload: GalleryCreate, db: Session = Depends(get_db), _: str
         is_public=payload.is_public,
         access_pin=(payload.access_pin or "").strip(),
         expires_at=compute_expires_at(payload.expires_value, payload.expires_unit),
+        included_favorites=payload.included_favorites,
+        extra_photo_price=round(float(payload.extra_photo_price or 0.0), 2),
     )
     db.add(gallery)
     db.commit()
@@ -869,6 +881,12 @@ def update_gallery(
     elif payload.expires_value is not None and payload.expires_unit:
         gallery.expires_at = compute_expires_at(payload.expires_value, payload.expires_unit)
         gallery.expiry_notified_at = None
+    if payload.included_favorites is not None:
+        gallery.included_favorites = payload.included_favorites
+    if payload.extra_photo_price is not None:
+        gallery.extra_photo_price = round(float(payload.extra_photo_price), 2)
+    if payload.selection_locked is not None:
+        gallery.selection_locked = payload.selection_locked
     db.commit()
     db.refresh(gallery)
     return _gallery_to_out(gallery)

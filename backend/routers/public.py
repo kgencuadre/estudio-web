@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.services import business, catalog, followup, modules
@@ -21,7 +22,12 @@ from backend.services.auth import (
     verify_photo_token,
 )
 from backend.services.drive import download_file_from_drive
-from backend.services.galleries import delete_gallery_and_files, is_gallery_expired
+from backend.services.galleries import (
+    delete_gallery_and_files,
+    is_gallery_expired,
+    selection_summary,
+    submit_gallery_selection,
+)
 from backend.services.rate_limit import check_rate_limit
 from backend.services.automations import execute_trigger
 from backend.services.availability import available_days, booking_error
@@ -235,6 +241,7 @@ def get_public_gallery(slug: str, pt: str = "", db: Session = Depends(get_db)):
             photos=[],
         )
 
+    sel = selection_summary(gallery)
     return GalleryOut(
         id=gallery.id,
         client_id=gallery.client_id,
@@ -246,6 +253,14 @@ def get_public_gallery(slug: str, pt: str = "", db: Session = Depends(get_db)):
         has_pin=has_pin,
         locked=False,
         expires_at=gallery.expires_at,
+        included_favorites=sel["included_favorites"],
+        extra_photo_price=sel["extra_photo_price"],
+        selection_submitted_at=sel["selection_submitted_at"],
+        selection_locked=sel["selection_locked"],
+        selection_notes=sel["selection_notes"],
+        selected_count=sel["selected_count"],
+        extra_count=sel["extra_count"],
+        extra_cost=sel["extra_cost"],
         created_at=gallery.created_at,
         client_name=gallery.client.name if gallery.client else None,
         photos=[_photo_to_out(ph) for ph in gallery.photos],
@@ -335,18 +350,43 @@ def toggle_client_favorite(slug: str, photo_id: int, pt: str = "", db: Session =
         raise HTTPException(status_code=403, detail="El portafolio solo se edita desde el panel")
     if gallery.access_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
         raise HTTPException(status_code=401, detail="PIN requerido")
+    if gallery.selection_locked:
+        raise HTTPException(status_code=409, detail="Tu selección ya fue enviada y está cerrada.")
     photo = db.query(Photo).filter(Photo.id == photo_id, Photo.gallery_id == gallery.id).first()
     if not photo:
         raise HTTPException(status_code=404, detail="Foto no encontrada")
     photo.is_client_favorite = not bool(photo.is_client_favorite)
     db.commit()
+    db.refresh(gallery)
     from backend.services.board import sync_gallery_favorites_to_board
     sync_gallery_favorites_to_board(db, gallery)
     return {
         "id": photo.id,
         "is_client_favorite": photo.is_client_favorite,
         "is_portfolio_featured": bool(photo.is_portfolio_featured),
+        "selection": selection_summary(gallery),
     }
+
+
+class SelectionSubmitIn(BaseModel):
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.post("/galleries/{slug}/submit-selection")
+def submit_public_gallery_selection(
+    slug: str,
+    payload: SelectionSubmitIn,
+    pt: str = "",
+    db: Session = Depends(get_db),
+):
+    gallery = db.query(Gallery).filter(Gallery.slug == slug, Gallery.is_public.is_(True)).first()
+    if not gallery:
+        raise HTTPException(status_code=404, detail="Galería no encontrada o privada")
+    if gallery.slug == PORTFOLIO_SLUG:
+        raise HTTPException(status_code=403, detail="El portafolio no admite selección")
+    if gallery.access_pin and not verify_gallery_token(slug, gallery.access_pin, pt):
+        raise HTTPException(status_code=401, detail="PIN requerido")
+    return submit_gallery_selection(db, gallery, notes=payload.notes)
 
 
 @router.get("/galleries/{slug}/download-zip")

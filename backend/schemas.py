@@ -181,6 +181,8 @@ class GalleryCreate(BaseModel):
     access_pin: str | None = Field(default=None, max_length=MAX_PIN)
     expires_value: int | None = Field(default=None, ge=1, le=MAX_EXPIRY)
     expires_unit: ExpiryUnit | None = None
+    included_favorites: int = Field(default=0, ge=0, le=5000)
+    extra_photo_price: Money = 0.0
 
 
 class GalleryUpdate(BaseModel):
@@ -194,6 +196,9 @@ class GalleryUpdate(BaseModel):
     expires_value: int | None = Field(default=None, ge=1, le=MAX_EXPIRY)
     expires_unit: ExpiryUnit | None = None
     clear_expiration: bool = False
+    included_favorites: int | None = Field(default=None, ge=0, le=5000)
+    extra_photo_price: Money | None = None
+    selection_locked: bool | None = None
 
 
 class GalleryPinVerify(BaseModel):
@@ -212,6 +217,14 @@ class GalleryOut(BaseModel):
     locked: bool = False
     access_pin: str = ""
     expires_at: datetime | None = None
+    included_favorites: int = 0
+    extra_photo_price: float = 0.0
+    selection_submitted_at: datetime | None = None
+    selection_locked: bool = False
+    selection_notes: str = ""
+    selected_count: int = 0
+    extra_count: int = 0
+    extra_cost: float = 0.0
     created_at: datetime
     photos: list[PhotoOut] = []
     client_name: str | None = None

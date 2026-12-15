@@ -159,6 +159,11 @@ class Gallery(Base):
     drive_folder_id: Mapped[str] = mapped_column(String, default="")
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expiry_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    included_favorites: Mapped[int] = mapped_column(Integer, default=0)
+    extra_photo_price: Mapped[float] = mapped_column(Float, default=0.0)
+    selection_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    selection_locked: Mapped[bool] = mapped_column(Boolean, default=False)
+    selection_notes: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     client: Mapped["Client | None"] = relationship("Client", back_populates="galleries")

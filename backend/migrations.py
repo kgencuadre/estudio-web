@@ -261,6 +261,23 @@ def _questionnaire_tables(conn: Connection) -> None:
     pass
 
 
+def _gallery_selection_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("galleries"):
+        return
+    existing = {c["name"] for c in inspector.get_columns("galleries")}
+    stamp = "TIMESTAMP WITH TIME ZONE" if conn.dialect.name == "postgresql" else "DATETIME"
+    for name, definition in (
+        ("included_favorites", "INTEGER DEFAULT 0"),
+        ("extra_photo_price", "FLOAT DEFAULT 0"),
+        ("selection_submitted_at", stamp),
+        ("selection_locked", "BOOLEAN DEFAULT FALSE"),
+        ("selection_notes", "TEXT DEFAULT ''"),
+    ):
+        if name not in existing:
+            conn.execute(text(f"ALTER TABLE galleries ADD COLUMN {name} {definition}"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -285,6 +302,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (20, "contratos y acuerdos con firma digital", _contract_tables),
     (21, "cotizaciones interactivas con token y extras", _quote_columns),
     (22, "cuestionarios previos al servicio", _questionnaire_tables),
+    (23, "selección de favoritas y extras en galerías", _gallery_selection_columns),
 )
 
 

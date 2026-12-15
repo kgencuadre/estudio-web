@@ -33,8 +33,13 @@ export interface GalleriesTabProps {
     expires_value: number | null;
     expires_unit: ExpiryUnit;
     allow_download: boolean;
+    included_favorites?: number;
+    extra_photo_price?: number;
+    require_full_payment?: boolean;
+    watermark_text?: string;
   }) => Promise<void>;
   onUpdateGalleryDownloads: (galleryId: number, allowDownload: boolean) => Promise<void>;
+  onPatchGallery?: (galleryId: number, patch: Record<string, unknown>, toast?: string) => Promise<void>;
   onUpdateGalleryExpiry: (
     galleryId: number,
     expiresValue: number | null,

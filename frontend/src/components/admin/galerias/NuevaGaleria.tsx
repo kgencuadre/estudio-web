@@ -17,6 +17,8 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
     expires_value: '',
     expires_unit: '' as ExpiryUnit,
     allow_download: true,
+    included_favorites: '',
+    extra_photo_price: '',
   });
 
   const handleSubmitCreate = async (e: React.FormEvent) => {
@@ -30,8 +32,10 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
       expires_value: form.expires_unit && form.expires_value ? Number(form.expires_value) : null,
       expires_unit: form.expires_unit,
       allow_download: form.allow_download,
+      included_favorites: form.included_favorites ? Number(form.included_favorites) : 0,
+      extra_photo_price: form.extra_photo_price ? Number(form.extra_photo_price) : 0,
     });
-    setForm({ title: '', client_id: '', event_date: '', access_pin: '', expires_value: '', expires_unit: '', allow_download: true });
+    setForm({ title: '', client_id: '', event_date: '', access_pin: '', expires_value: '', expires_unit: '', allow_download: true, included_favorites: '', extra_photo_price: '' });
   };
 
   return (
@@ -119,10 +123,30 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           <Plus className="h-4 w-4" /> Crear Galería
         </button>
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
-        <input type="checkbox" checked={form.allow_download} onChange={e => setForm({ ...form, allow_download: e.target.checked })} className="h-4 w-4 accent-amber-400" />
-        {t('Permitir que {los|las:cliente} {clientes} descarguen las fotos')}
-      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-300">
+          <input type="checkbox" checked={form.allow_download} onChange={e => setForm({ ...form, allow_download: e.target.checked })} className="h-4 w-4 accent-amber-400" />
+          {t('Permitir que {los|las:cliente} {clientes} descarguen las fotos')}
+        </label>
+        <input
+          type="number"
+          min={0}
+          aria-label="Fotos incluidas"
+          placeholder="Favoritas incluidas (ej. 20)"
+          value={form.included_favorites}
+          onChange={(e) => setForm({ ...form, included_favorites: e.target.value })}
+          className="min-h-11 w-44 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs text-white"
+        />
+        <input
+          type="number"
+          min={0}
+          aria-label="Precio por foto extra"
+          placeholder="Precio foto extra"
+          value={form.extra_photo_price}
+          onChange={(e) => setForm({ ...form, extra_photo_price: e.target.value })}
+          className="min-h-11 w-40 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs text-white"
+        />
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs">
         <span className="text-zinc-400">
           ¿Quieres subir fotos directamente a la web pública? Usa la galería permanente del portafolio y marca ★ en las fotos.

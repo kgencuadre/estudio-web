@@ -23,6 +23,7 @@ export function GalleriesTab({
   onDisconnectDrive,
   onCreateGallery,
   onUpdateGalleryDownloads,
+  onPatchGallery,
   onUpdateGalleryExpiry,
   onUpdateGalleryPin,
   onEnsurePortfolio,
@@ -151,7 +152,7 @@ export function GalleriesTab({
               editingPinId={editingPinId} setEditingPinId={setEditingPinId} editPinVal={editPinVal} setEditPinVal={setEditPinVal}
               editingExpiryId={editingExpiryId} setEditingExpiryId={setEditingExpiryId} editExpiryVal={editExpiryVal}
               setEditExpiryVal={setEditExpiryVal} editExpiryUnit={editExpiryUnit} setEditExpiryUnit={setEditExpiryUnit}
-              onShowFavorites={setFavoritesGallery} onUpdateGalleryDownloads={onUpdateGalleryDownloads}
+              onShowFavorites={setFavoritesGallery} onUpdateGalleryDownloads={onUpdateGalleryDownloads} onPatchGallery={onPatchGallery}
               onUpdateGalleryExpiry={onUpdateGalleryExpiry} onUpdateGalleryPin={onUpdateGalleryPin}
               onSyncGalleryDrive={onSyncGalleryDrive} onToggleFeatured={onToggleFeatured} onDeletePhoto={onDeletePhoto}
               onDeleteGallery={onDeleteGallery} copiedSlug={copiedSlug} onCopyLink={onCopyLink}

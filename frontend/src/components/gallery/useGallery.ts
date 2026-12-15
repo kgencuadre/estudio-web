@@ -57,8 +57,19 @@ export function useGallery(slug: string) {
     if (busy === photoId) return;
     setBusy(photoId);
     try {
-      const result = await apiFetch<Pick<Photo, 'id' | 'is_client_favorite'>>(`/api/galleries/${slug}/photos/${photoId}/favorite${query(token)}`, { method: 'POST' });
-      setGallery((previous) => previous && { ...previous, photos: previous.photos.map((photo) => (photo.id === photoId ? { ...photo, is_client_favorite: result.is_client_favorite } : photo)) });
+      const result = await apiFetch<Pick<Photo, 'id' | 'is_client_favorite'> & {
+        selection?: {
+          selected_count: number;
+          extra_count: number;
+          extra_cost: number;
+          selection_locked: boolean;
+        };
+      }>(`/api/galleries/${slug}/photos/${photoId}/favorite${query(token)}`, { method: 'POST' });
+      setGallery((previous) => previous && {
+        ...previous,
+        ...(result.selection || {}),
+        photos: previous.photos.map((photo) => (photo.id === photoId ? { ...photo, is_client_favorite: result.is_client_favorite } : photo)),
+      });
     } catch (failure) {
       setStatus(message(failure, 'No se pudo actualizar la favorita.'));
     } finally {
@@ -66,10 +77,26 @@ export function useGallery(slug: string) {
     }
   };
 
+  const submitSelection = async (notes: string) => {
+    const result = await apiFetch<{
+      selected_count: number;
+      extra_count: number;
+      extra_cost: number;
+      selection_locked: boolean;
+      selection_submitted_at: string | null;
+      selection_notes: string;
+    }>(`/api/galleries/${slug}/submit-selection${query(token)}`, {
+      method: 'POST',
+      body: JSON.stringify({ notes }),
+    });
+    setGallery((previous) => previous && { ...previous, ...result });
+    setStatus('Selección enviada correctamente.');
+  };
+
   const downloadUrl = (photoId: number) => `/api/galleries/${slug}/photos/${photoId}/download${query(token)}`;
   const zipUrl = `/api/galleries/${slug}/download-zip${query(token)}`;
 
-  return { gallery, error, status, setStatus, unlock, toggleFavorite, busy, downloadUrl, zipUrl, ...useNotes(slug, setStatus) };
+  return { gallery, error, status, setStatus, unlock, toggleFavorite, submitSelection, busy, downloadUrl, zipUrl, ...useNotes(slug, setStatus) };
 }
 
 export type GalleryState = ReturnType<typeof useGallery>;
