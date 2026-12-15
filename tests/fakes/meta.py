@@ -109,7 +109,7 @@ def build_instagram_webhook(
     """Construye un payload de webhook de Instagram Messaging según documentación de Meta."""
     messaging = []
     for ev in events:
-        if "message" in ev or "reaction" in ev or "read" in ev or "delivery" in ev:
+        if "message" in ev or "reaction" in ev or "read" in ev or "delivery" in ev or "postback" in ev:
             messaging.append({"sender": {"id": sender_id}, "recipient": {"id": recipient_id}, **ev})
         else:
             messaging.append(
