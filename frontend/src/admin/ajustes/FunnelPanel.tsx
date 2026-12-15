@@ -52,7 +52,7 @@ export function FunnelPanel() {
       </p>
       {info && !info.installed && (
         <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200">
-          Tailscale no está instalado en este equipo. Instálalo desde tailscale.com/download (en Linux: <code>curl -fsSL https://tailscale.com/install.sh | sh</code>), inicia sesión y vuelve aquí.
+          Tailscale no está instalado en este equipo. Instálalo desde tailscale.com/download (en Linux: <code>curl -fsSL https://tailscale.com/install.sh | sh</code>; en Termux no sirve ese comando: usa <code>bash instalar.sh</code> o el instalador de github.com/bropines/tailscale-termux-cli), inicia sesión y vuelve aquí.
         </p>
       )}
       {info?.installed && !info.running && (
