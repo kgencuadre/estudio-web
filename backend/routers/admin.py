@@ -129,6 +129,7 @@ from backend.services.automations import (
     ensure_default_workflows,
     execute_trigger,
 )
+from backend.services.board import ensure_card_for_appointment
 from backend.services.drive import (
     build_auth_url,
     delete_file_from_drive,
@@ -1461,6 +1462,7 @@ def create_appointment(
     db.add(appt)
     db.commit()
     db.refresh(appt)
+    ensure_card_for_appointment(db, appt)
     if not appt.is_personal:
         execute_trigger(
             db,
@@ -1527,6 +1529,7 @@ def update_appointment(
         setattr(appt, k, v)
     db.commit()
     db.refresh(appt)
+    ensure_card_for_appointment(db, appt)
     if not appt.is_personal and (previous_status != appt.status or appointment_data_changed):
         client = db.query(Client).filter(Client.id == appt.client_id).first() if appt.client_id else None
         context = {

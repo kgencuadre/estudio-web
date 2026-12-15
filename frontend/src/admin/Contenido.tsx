@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { AgendaTab } from '../components/admin/AgendaTab';
 import { AiTrainingTab } from '../components/admin/AiTrainingTab';
 import { AutomationsTab } from '../components/admin/AutomationsTab';
@@ -20,6 +21,7 @@ import type { Panel } from './usePanel';
 
 /** La pantalla del módulo abierto. */
 export function Contenido({ panel }: { panel: Panel }) {
+  const navigate = useNavigate();
   const { standaloneChat, tab, setTab, sesion, datos, clientes, paquetes, citas, galerias, chats, ia, automatizaciones, correos, web } = panel;
   const {
     stats, siteSettings, siteSettingsDraft, clients, galleries, bookings, packages, conversations, appointments, workflows,
@@ -213,7 +215,18 @@ export function Contenido({ panel }: { panel: Panel }) {
           />
         )}
 
-        {tab === 'tablero' && <TableroTab />}
+        {tab === 'tablero' && (
+          <TableroTab
+            onOpenChat={(conversationId) => {
+              navigate(`/admin?tab=chats&conversation=${conversationId}`);
+            }}
+            onOpenClient={(clientId) => {
+              const found = clients.find((c) => c.id === clientId);
+              if (found) setSelectedClient(found);
+              setTab('clients');
+            }}
+          />
+        )}
 
         {tab === 'messages' && <MessageContentTab
           settings={messageContent}

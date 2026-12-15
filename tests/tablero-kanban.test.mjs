@@ -70,5 +70,11 @@ test('crear, renombrar, reordenar columnas y mover tarjeta con «Mover a…» pe
   await page.getByRole('tab', { name: /Control final \(0\)/ }).waitFor();
   await page.getByText('Sesión familia Pérez').locator('visible=true').waitFor();
 
+  // Abrir detalle de tarjeta y comprobar listón visual del diálogo
+  await page.getByRole('button', { name: 'Sesión familia Pérez', exact: true }).locator('visible=true').click();
+  await page.getByRole('dialog', { name: 'Detalle de Sesión familia Pérez' }).waitFor();
+  assert.deepEqual(await page.evaluate(measurePage), CLEAN);
+  await page.getByRole('button', { name: 'Cerrar detalle de tarjeta' }).click();
+
   await context.close();
 });

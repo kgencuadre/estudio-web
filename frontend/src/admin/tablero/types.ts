@@ -1,4 +1,5 @@
 export type CardPriority = 'baja' | 'normal' | 'alta' | 'urgente';
+export type DeadlineStatus = '' | 'vencida' | 'hoy' | 'proxima' | 'ok';
 
 export interface BoardCard {
   id: number;
@@ -10,11 +11,18 @@ export interface BoardCard {
   priority: CardPriority;
   labels: string[];
   due_date: string;
+  deadline_status: DeadlineStatus;
   client_id: number | null;
+  client_name: string;
+  balance: number;
   conversation_id: number | null;
   appointment_id: number | null;
+  appointment_date: string;
   order_id: number | null;
+  order_status: string;
   gallery_id: number | null;
+  gallery_slug: string;
+  gallery_title: string;
   package_id: number | null;
   subtasks_done: number;
   subtasks_total: number;
@@ -31,4 +39,15 @@ export interface BoardColumn {
 
 export interface BoardData {
   columns: BoardColumn[];
+}
+
+export interface BoardOptions {
+  clients: {
+    id: number;
+    name: string;
+    balance: number;
+    conversation_id: number | null;
+    gallery_id: number | null;
+  }[];
+  packages: { id: number; name: string }[];
 }

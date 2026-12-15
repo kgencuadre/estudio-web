@@ -536,6 +536,8 @@ def execute_trigger(
                 )
                 db.add(appt)
                 db.commit()
+                from backend.services.board import ensure_card_for_appointment
+                ensure_card_for_appointment(db, appt)
                 actions_done.append(f"Cita agendada ({session_date} {session_time})")
 
             elif action == "create_gallery" and unverified:

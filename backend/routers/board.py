@@ -10,6 +10,8 @@ from backend.database import get_db
 from backend.models import BoardCard, BoardColumn
 from backend.services.auth import verify_admin_token
 from backend.services.board import (
+    _resolve_client_links,
+    board_options,
     board_snapshot,
     move_card,
     next_card_position,
@@ -44,6 +46,12 @@ class CardCreate(BaseModel):
     priority: Priority = "normal"
     labels: list[str] = Field(default_factory=list)
     due_date: str = Field(default="", max_length=20)
+    client_id: int | None = None
+    conversation_id: int | None = None
+    appointment_id: int | None = None
+    order_id: int | None = None
+    gallery_id: int | None = None
+    package_id: int | None = None
 
 
 class CardUpdate(BaseModel):
@@ -63,6 +71,11 @@ class CardMove(BaseModel):
 @router.get("")
 def get_board(db: Session = Depends(get_db)):
     return board_snapshot(db)
+
+
+@router.get("/options")
+def get_board_options(db: Session = Depends(get_db)):
+    return board_options(db)
 
 
 @router.post("/columns", status_code=201)
@@ -129,6 +142,7 @@ def create_card(body: CardCreate, db: Session = Depends(get_db)):
     title = body.title.strip()
     if not title:
         raise HTTPException(422, "El título de la tarjeta es obligatorio.")
+    conv_id, gal_id = _resolve_client_links(db, body.client_id)
     card = BoardCard(
         column_id=body.column_id,
         position=next_card_position(db, body.column_id),
@@ -138,11 +152,17 @@ def create_card(body: CardCreate, db: Session = Depends(get_db)):
         priority=body.priority,
         labels_json=json.dumps([lbl.strip() for lbl in body.labels if lbl.strip()], ensure_ascii=False),
         due_date=body.due_date.strip(),
+        client_id=body.client_id,
+        conversation_id=body.conversation_id or conv_id,
+        appointment_id=body.appointment_id,
+        order_id=body.order_id,
+        gallery_id=body.gallery_id or gal_id,
+        package_id=body.package_id,
     )
     db.add(card)
     db.commit()
     db.refresh(card)
-    return serialize_card(card)
+    return serialize_card(card, db)
 
 
 @router.patch("/cards/{card_id}")
@@ -167,7 +187,7 @@ def update_card(card_id: int, body: CardUpdate, db: Session = Depends(get_db)):
         card.due_date = body.due_date.strip()
     db.commit()
     db.refresh(card)
-    return serialize_card(card)
+    return serialize_card(card, db)
 
 
 @router.delete("/cards/{card_id}")
@@ -188,4 +208,4 @@ def move_board_card(card_id: int, body: CardMove, db: Session = Depends(get_db))
     if not db.get(BoardColumn, body.column_id):
         raise HTTPException(404, "Columna destino no encontrada.")
     moved = move_card(db, card, body.column_id, body.position)
-    return serialize_card(moved)
+    return serialize_card(moved, db)

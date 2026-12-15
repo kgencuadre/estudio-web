@@ -1,19 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowRightLeft, Check, CheckSquare, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { t } from '../../lib/terms';
 import {
   createCard,
   createColumn,
   deleteCard,
   deleteColumn,
   getBoard,
+  getBoardOptions,
   moveCard,
   reorderColumns,
   updateColumn,
 } from './api';
-import type { BoardCard, BoardColumn } from './types';
+import TarjetaDetalle, { deadlineBadge } from './TarjetaDetalle';
+import type { BoardCard, BoardColumn, BoardOptions } from './types';
 
-export default function TableroTab() {
+interface TableroProps {
+  onOpenChat: (conversationId: number) => void;
+  onOpenClient: (clientId: number) => void;
+}
+
+export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   const [columns, setColumns] = useState<BoardColumn[]>([]);
+  const [options, setOptions] = useState<BoardOptions>({ clients: [], packages: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeColId, setActiveColId] = useState<number | null>(null);
@@ -25,13 +34,17 @@ export default function TableroTab() {
 
   const [addingCardColId, setAddingCardColId] = useState<number | null>(null);
   const [newCardTitle, setNewCardTitle] = useState('');
+  const [newCardClientId, setNewCardClientId] = useState<string>('');
+  const [newCardDueDate, setNewCardDueDate] = useState('');
   const [movingCard, setMovingCard] = useState<BoardCard | null>(null);
+  const [selectedCard, setSelectedCard] = useState<BoardCard | null>(null);
   const [dragCardId, setDragCardId] = useState<number | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const data = await getBoard();
+      const [data, opts] = await Promise.all([getBoard(), getBoardOptions()]);
       setColumns(data.columns);
+      setOptions(opts);
       setActiveColId((prev) =>
         prev && data.columns.some((c) => c.id === prev) ? prev : (data.columns[0]?.id ?? null),
       );
@@ -101,8 +114,15 @@ export default function TableroTab() {
     const title = newCardTitle.trim();
     if (!title) return;
     try {
-      await createCard({ column_id: columnId, title });
+      await createCard({
+        column_id: columnId,
+        title,
+        client_id: newCardClientId ? Number(newCardClientId) : null,
+        due_date: newCardDueDate,
+      });
       setNewCardTitle('');
+      setNewCardClientId('');
+      setNewCardDueDate('');
       setAddingCardColId(null);
       await load();
     } catch (err) {
@@ -253,7 +273,13 @@ export default function TableroTab() {
             className="rounded-lg border border-slate-700/80 bg-slate-800/90 p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="text-sm font-medium text-white break-words">{card.title}</p>
+              <button
+                type="button"
+                onClick={() => setSelectedCard(card)}
+                className="min-h-[44px] flex-1 text-left text-sm font-medium text-white hover:text-amber-300 break-words"
+              >
+                {card.title}
+              </button>
               <button
                 type="button"
                 onClick={() => void handleDeleteCard(card.id)}
@@ -262,6 +288,29 @@ export default function TableroTab() {
               >
                 <Trash2 className="h-4 w-4" />
               </button>
+            </div>
+            {card.client_name && (
+              <p className="text-xs text-slate-300 truncate">{card.client_name}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {deadlineBadge(card.deadline_status, card.due_date)}
+              {card.assigned_to && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs text-slate-200">
+                  <User className="h-3.5 w-3.5" />
+                  {card.assigned_to}
+                </span>
+              )}
+              {card.subtasks_total > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs text-slate-200">
+                  <CheckSquare className="h-3.5 w-3.5" />
+                  {card.subtasks_done}/{card.subtasks_total}
+                </span>
+              )}
+              {card.balance > 0 && (
+                <span className="inline-flex items-center rounded-md border border-amber-500/40 bg-amber-950/60 px-2 py-0.5 text-xs font-medium text-amber-200">
+                  Saldo ${card.balance.toFixed(0)}
+                </span>
+              )}
             </div>
             {card.description && <p className="text-xs text-slate-300 break-words">{card.description}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -287,6 +336,28 @@ export default function TableroTab() {
             placeholder="Título del trabajo"
             aria-label="Título de la tarjeta"
             className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+          />
+          {options.clients.length > 0 && (
+            <select
+              value={newCardClientId}
+              onChange={(e) => setNewCardClientId(e.target.value)}
+              aria-label={t('{Cliente} de la tarjeta')}
+              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            >
+              <option value="">{t('Sin {cliente} vinculado')}</option>
+              {options.clients.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            type="date"
+            value={newCardDueDate}
+            onChange={(e) => setNewCardDueDate(e.target.value)}
+            aria-label="Fecha límite de la tarjeta"
+            className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
           />
           <div className="flex items-center gap-2">
             <button
@@ -444,6 +515,22 @@ export default function TableroTab() {
             </div>
           </div>
         </div>
+      )}
+
+      {selectedCard && (
+        <TarjetaDetalle
+          card={selectedCard}
+          onClose={() => setSelectedCard(null)}
+          onSaved={load}
+          onOpenChat={(conversationId) => {
+            setSelectedCard(null);
+            onOpenChat(conversationId);
+          }}
+          onOpenClient={(clientId) => {
+            setSelectedCard(null);
+            onOpenClient(clientId);
+          }}
+        />
       )}
     </div>
   );

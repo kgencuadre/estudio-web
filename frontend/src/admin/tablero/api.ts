@@ -1,7 +1,9 @@
 import { apiFetch } from '../../api';
-import type { BoardCard, BoardColumn, BoardData, CardPriority } from './types';
+import type { BoardCard, BoardColumn, BoardData, BoardOptions, CardPriority } from './types';
 
 export const getBoard = () => apiFetch<BoardData>('/api/board', {}, true);
+
+export const getBoardOptions = () => apiFetch<BoardOptions>('/api/board/options', {}, true);
 
 export const createColumn = (name: string, color = '') =>
   apiFetch<BoardColumn>('/api/board/columns', { method: 'POST', body: JSON.stringify({ name, color }) }, true);
@@ -21,7 +23,21 @@ export const createCard = (data: {
   description?: string;
   priority?: CardPriority;
   due_date?: string;
+  assigned_to?: string;
+  client_id?: number | null;
+  package_id?: number | null;
 }) => apiFetch<BoardCard>('/api/board/cards', { method: 'POST', body: JSON.stringify(data) }, true);
+
+export const updateCard = (
+  id: number,
+  data: {
+    title?: string;
+    description?: string;
+    priority?: CardPriority;
+    due_date?: string;
+    assigned_to?: string;
+  },
+) => apiFetch<BoardCard>(`/api/board/cards/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, true);
 
 export const deleteCard = (id: number) =>
   apiFetch<{ ok: boolean }>(`/api/board/cards/${id}`, { method: 'DELETE' }, true);

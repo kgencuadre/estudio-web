@@ -1,9 +1,10 @@
 """Servicio del tablero visual de trabajo por columnas."""
+from datetime import date, timedelta
 import json
 from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
-from backend.models import BoardCard, BoardColumn
+from backend.models import Appointment, BoardCard, BoardColumn, Client, Conversation, Gallery, Order, Package
 from backend.services import modules, terms
 
 
@@ -23,13 +24,38 @@ def ensure_columns(db: Session) -> list[BoardColumn]:
     return created
 
 
-def serialize_card(card: BoardCard) -> dict:
+def deadline_status(due_date: str) -> str:
+    if not due_date:
+        return ""
+    try:
+        target = date.fromisoformat(due_date[:10])
+    except ValueError:
+        return ""
+    today = date.today()
+    if target < today:
+        return "vencida"
+    if target == today:
+        return "hoy"
+    if target <= today + timedelta(days=3):
+        return "proxima"
+    return "ok"
+
+
+def serialize_card(card: BoardCard, db: Session | None = None) -> dict:
     try:
         labels = json.loads(card.labels_json or "[]")
     except ValueError:
         labels = []
     subtasks = list(card.subtasks or [])
     comments = list(card.comments or [])
+
+    client = db.get(Client, card.client_id) if (db and card.client_id) else None
+    gallery = db.get(Gallery, card.gallery_id) if (db and card.gallery_id) else None
+    appt = db.get(Appointment, card.appointment_id) if (db and card.appointment_id) else None
+    order = db.get(Order, card.order_id) if (db and card.order_id) else None
+
+    balance = round(max((client.total_amount or 0) - (client.amount_paid or 0), 0), 2) if client else 0
+
     return {
         "id": card.id,
         "column_id": card.column_id,
@@ -40,11 +66,18 @@ def serialize_card(card: BoardCard) -> dict:
         "priority": card.priority,
         "labels": labels,
         "due_date": card.due_date,
+        "deadline_status": deadline_status(card.due_date),
         "client_id": card.client_id,
+        "client_name": client.name if client else "",
+        "balance": balance,
         "conversation_id": card.conversation_id,
         "appointment_id": card.appointment_id,
+        "appointment_date": appt.date if appt else "",
         "order_id": card.order_id,
+        "order_status": order.status if order else "",
         "gallery_id": card.gallery_id,
+        "gallery_slug": gallery.slug if gallery else "",
+        "gallery_title": gallery.title if gallery else "",
         "package_id": card.package_id,
         "subtasks_done": sum(1 for s in subtasks if s.done),
         "subtasks_total": len(subtasks),
@@ -71,12 +104,32 @@ def board_snapshot(db: Session) -> dict:
                 "color": col.color,
                 "position": col.position,
                 "cards": [
-                    serialize_card(card)
+                    serialize_card(card, db)
                     for card in sorted(col.cards, key=lambda c: (c.position, c.id))
                 ],
             }
             for col in columns
         ]
+    }
+
+
+def board_options(db: Session) -> dict:
+    clients = db.query(Client).order_by(Client.name).all()
+    packages = db.query(Package).filter(Package.is_active == True).order_by(Package.id).all()
+    out_clients = []
+    for c in clients:
+        conv = db.query(Conversation).filter(Conversation.client_id == c.id).order_by(Conversation.id.desc()).first()
+        gal = db.query(Gallery).filter(Gallery.client_id == c.id).order_by(Gallery.id.desc()).first()
+        out_clients.append({
+            "id": c.id,
+            "name": c.name,
+            "balance": round(max((c.total_amount or 0) - (c.amount_paid or 0), 0), 2),
+            "conversation_id": conv.id if conv else None,
+            "gallery_id": gal.id if gal else None,
+        })
+    return {
+        "clients": out_clients,
+        "packages": [{"id": p.id, "name": p.name} for p in packages],
     }
 
 
@@ -88,6 +141,84 @@ def next_column_position(db: Session) -> int:
 def next_card_position(db: Session, column_id: int) -> int:
     top = db.query(func.max(BoardCard.position)).filter(BoardCard.column_id == column_id).scalar()
     return 0 if top is None else top + 1
+
+
+def _resolve_client_links(db: Session, client_id: int | None) -> tuple[int | None, int | None]:
+    if not client_id:
+        return None, None
+    conv = db.query(Conversation).filter(Conversation.client_id == client_id).order_by(Conversation.id.desc()).first()
+    gal = db.query(Gallery).filter(Gallery.client_id == client_id).order_by(Gallery.id.desc()).first()
+    return (conv.id if conv else None), (gal.id if gal else None)
+
+
+def ensure_card_for_appointment(db: Session, appt: Appointment) -> BoardCard | None:
+    """Crea una tarjeta en la primera columna al confirmar una cita, sin duplicar."""
+    if appt.is_personal or appt.status != "confirmada" or not modules.enabled(db)["tablero"]:
+        return None
+    existing = db.query(BoardCard).filter(BoardCard.appointment_id == appt.id).first()
+    if existing:
+        return existing
+    columns = ensure_columns(db)
+    if not columns:
+        return None
+    col_id = columns[0].id
+    conv_id, gal_id = _resolve_client_links(db, appt.client_id)
+    pkg = (
+        db.query(Package).filter(Package.name.ilike(appt.package_name.strip())).first()
+        if appt.package_name
+        else None
+    )
+    title = (appt.title or appt.client_name or "Trabajo confirmado").strip()[:200]
+    card = BoardCard(
+        column_id=col_id,
+        position=next_card_position(db, col_id),
+        title=title,
+        description=appt.notes or "",
+        client_id=appt.client_id,
+        conversation_id=conv_id,
+        appointment_id=appt.id,
+        gallery_id=gal_id,
+        package_id=pkg.id if pkg else None,
+        assigned_to=appt.assigned_to or "",
+        due_date=appt.date or "",
+    )
+    db.add(card)
+    db.commit()
+    db.refresh(card)
+    return card
+
+
+def ensure_card_for_order(db: Session, order: Order) -> BoardCard | None:
+    """Crea una tarjeta en la primera columna al confirmar un pedido, sin duplicar."""
+    if order.status != "pedido" or not modules.enabled(db)["tablero"]:
+        return None
+    existing = db.query(BoardCard).filter(BoardCard.order_id == order.id).first()
+    if existing:
+        return existing
+    columns = ensure_columns(db)
+    if not columns:
+        return None
+    col_id = columns[0].id
+    client = db.get(Client, order.client_id)
+    conv_id, gal_id = _resolve_client_links(db, order.client_id)
+    first_pkg_id = order.items[0].get("package_id") if order.items else None
+    client_label = client.name if client else "Cliente"
+    title = f"Pedido #{order.id} · {client_label}"[:200]
+    card = BoardCard(
+        column_id=col_id,
+        position=next_card_position(db, col_id),
+        title=title,
+        description=order.notes or "",
+        client_id=order.client_id,
+        conversation_id=conv_id,
+        order_id=order.id,
+        gallery_id=gal_id,
+        package_id=first_pkg_id,
+    )
+    db.add(card)
+    db.commit()
+    db.refresh(card)
+    return card
 
 
 def move_card(db: Session, card: BoardCard, target_column_id: int, position: int | None = None) -> BoardCard:

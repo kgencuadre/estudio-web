@@ -11,6 +11,7 @@ from backend.database import get_db
 from backend.errors import field_error
 from backend.models import Client, Order, Package
 from backend.services.auth import verify_admin_token
+from backend.services.board import ensure_card_for_order
 
 router = APIRouter(prefix="/api/admin/orders", tags=["pedidos"], dependencies=[Depends(verify_admin_token)])
 
@@ -109,4 +110,7 @@ def change_status(order_id: int, payload: StatusChange, db: Session = Depends(ge
     if change:
         _charge(db, order.client_id, change * order.total)
     db.commit()
+    if payload.status == "pedido":
+        db.refresh(order)
+        ensure_card_for_order(db, order)
     return _out(order)
