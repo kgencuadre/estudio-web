@@ -46,6 +46,11 @@ export interface Gallery {
   selected_count?: number;
   extra_count?: number;
   extra_cost?: number;
+  require_full_payment?: boolean;
+  watermark_enabled?: boolean;
+  watermark_text?: string;
+  payment_locked?: boolean;
+  pending_balance?: number;
   created_at: string;
   client_name?: string | null;
   photos: Photo[];

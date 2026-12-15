@@ -164,6 +164,9 @@ class Gallery(Base):
     selection_submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     selection_locked: Mapped[bool] = mapped_column(Boolean, default=False)
     selection_notes: Mapped[str] = mapped_column(Text, default="")
+    require_full_payment: Mapped[bool] = mapped_column(Boolean, default=False)
+    watermark_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    watermark_text: Mapped[str] = mapped_column(String(120), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     client: Mapped["Client | None"] = relationship("Client", back_populates="galleries")

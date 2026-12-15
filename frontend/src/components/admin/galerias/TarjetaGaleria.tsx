@@ -81,6 +81,17 @@ export function TarjetaGaleria({
               <input type="checkbox" checked={g.allow_download} disabled={downloadSavingId === g.id} onChange={async e => { const enabled = e.target.checked; setDownloadSavingId(g.id); try { await onUpdateGalleryDownloads(g.id, enabled); } finally { setDownloadSavingId(null); } }} className="h-3.5 w-3.5 accent-amber-400" />
               {downloadSavingId === g.id ? 'Guardando…' : 'Permitir descargas'}
             </label>
+            {onPatchGallery && (
+              <label className="relative focus-within:ring-2 focus-within:ring-amber-400 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/70 px-2.5 py-1 text-xs font-medium text-zinc-200">
+                <input
+                  type="checkbox"
+                  checked={Boolean(g.require_full_payment)}
+                  onChange={(e) => void onPatchGallery(g.id, { require_full_payment: e.target.checked }, e.target.checked ? 'Descarga condicionada al pago' : 'Descarga libre')}
+                  className="h-3.5 w-3.5 accent-amber-400"
+                />
+                Pago completo + marca
+              </label>
+            )}
             <button
               type="button"
               onClick={() => {

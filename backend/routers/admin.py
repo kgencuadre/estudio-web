@@ -142,6 +142,8 @@ from backend.services.galleries import (
     cleanup_expired_galleries,
     compute_expires_at,
     delete_gallery_and_files,
+    gallery_pending_balance,
+    is_payment_locked,
     selection_summary,
 )
 from backend.services.gmail_api import build_gmail_auth_url, exchange_gmail_code
@@ -434,6 +436,11 @@ def _gallery_to_out(g: Gallery) -> GalleryOut:
         selected_count=sel["selected_count"],
         extra_count=sel["extra_count"],
         extra_cost=sel["extra_cost"],
+        require_full_payment=bool(g.require_full_payment),
+        watermark_enabled=bool(g.watermark_enabled),
+        watermark_text=g.watermark_text or "",
+        payment_locked=is_payment_locked(g),
+        pending_balance=gallery_pending_balance(g),
         created_at=g.created_at,
         client_name=g.client.name if g.client else None,
         photos=[_photo_to_out(p) for p in g.photos],
@@ -848,6 +855,9 @@ def create_gallery(payload: GalleryCreate, db: Session = Depends(get_db), _: str
         expires_at=compute_expires_at(payload.expires_value, payload.expires_unit),
         included_favorites=payload.included_favorites,
         extra_photo_price=round(float(payload.extra_photo_price or 0.0), 2),
+        require_full_payment=payload.require_full_payment,
+        watermark_enabled=payload.watermark_enabled,
+        watermark_text=(payload.watermark_text or "").strip(),
     )
     db.add(gallery)
     db.commit()
@@ -887,6 +897,12 @@ def update_gallery(
         gallery.extra_photo_price = round(float(payload.extra_photo_price), 2)
     if payload.selection_locked is not None:
         gallery.selection_locked = payload.selection_locked
+    if payload.require_full_payment is not None:
+        gallery.require_full_payment = payload.require_full_payment
+    if payload.watermark_enabled is not None:
+        gallery.watermark_enabled = payload.watermark_enabled
+    if payload.watermark_text is not None:
+        gallery.watermark_text = payload.watermark_text.strip()
     db.commit()
     db.refresh(gallery)
     return _gallery_to_out(gallery)

@@ -60,9 +60,10 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
   const extraCount = includedLimit > 0 ? Math.max(selected.length - includedLimit, 0) : 0;
   const extraCost = extraCount * (gallery.extra_photo_price ?? 0);
   const selectionLocked = Boolean(gallery.selection_locked);
+  const paymentLocked = Boolean(gallery.payment_locked);
   const actions: ActionProps = {
     canFavorite: gallery.slug !== PORTFOLIO_SLUG && !selectionLocked,
-    canDownload: gallery.allow_download,
+    canDownload: gallery.allow_download && !paymentLocked,
     busy: state.busy,
     onFavorite: state.toggleFavorite,
     onNote: setNoteFor,
@@ -91,10 +92,21 @@ function OpenGallery({ gallery, state }: { gallery: Gallery; state: GalleryState
           </Button>
         )}
         <Button variant="secondary" onClick={() => setSharing(true)}><Share2 className="h-4 w-4" aria-hidden="true" /> Compartir</Button>
-        {gallery.allow_download && gallery.photos.length > 0 && (
+        {gallery.allow_download && !paymentLocked && gallery.photos.length > 0 && (
           <a href={state.zipUrl} className={buttonClass()}><Download className="h-4 w-4" aria-hidden="true" /> Descargar todas (ZIP)</a>
         )}
       </div>
+      {paymentLocked && (
+        <div role="status" className="mx-auto mb-4 max-w-6xl px-4 sm:px-6">
+          <p className="rounded-ui border border-amber-500/40 bg-amber-500/10 p-4 text-sm">
+            Las vistas previas llevan marca de agua mientras exista un saldo pendiente
+            {(gallery.pending_balance ?? 0) > 0
+              ? ` ($${Math.round(gallery.pending_balance ?? 0).toLocaleString('es-CL')})`
+              : ''}
+            . Al completar el pago se libera la descarga en calidad original.
+          </p>
+        </div>
+      )}
       {gallery.slug !== PORTFOLIO_SLUG && (includedLimit > 0 || selected.length > 0 || selectionLocked) && (
         <section aria-label="Resumen de selección" className="mx-auto mb-4 max-w-6xl px-4 sm:px-6">
           <div className="space-y-3 rounded-ui border border-ui-border bg-ui-surface p-4 text-sm">

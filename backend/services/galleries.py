@@ -17,6 +17,21 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def gallery_pending_balance(gallery: Gallery) -> float:
+    client = gallery.client
+    if not client or not (client.total_amount or 0):
+        return 0.0
+    return round(max(float(client.total_amount or 0.0) - float(client.amount_paid or 0.0), 0.0), 2)
+
+
+def is_payment_locked(gallery: Gallery) -> bool:
+    return bool(gallery.require_full_payment and gallery_pending_balance(gallery) > 0)
+
+
+def should_watermark_preview(gallery: Gallery) -> bool:
+    return is_payment_locked(gallery) or bool(gallery.watermark_enabled and not gallery.require_full_payment)
+
+
 def selection_summary(gallery: Gallery) -> dict:
     selected_ids = [p.id for p in gallery.photos if p.is_client_favorite]
     selected_count = len(selected_ids)

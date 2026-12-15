@@ -19,6 +19,8 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
     allow_download: true,
     included_favorites: '',
     extra_photo_price: '',
+    require_full_payment: false,
+    watermark_text: '',
   });
 
   const handleSubmitCreate = async (e: React.FormEvent) => {
@@ -34,8 +36,13 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
       allow_download: form.allow_download,
       included_favorites: form.included_favorites ? Number(form.included_favorites) : 0,
       extra_photo_price: form.extra_photo_price ? Number(form.extra_photo_price) : 0,
+      require_full_payment: form.require_full_payment,
+      watermark_text: form.watermark_text.trim(),
     });
-    setForm({ title: '', client_id: '', event_date: '', access_pin: '', expires_value: '', expires_unit: '', allow_download: true, included_favorites: '', extra_photo_price: '' });
+    setForm({
+      title: '', client_id: '', event_date: '', access_pin: '', expires_value: '', expires_unit: '',
+      allow_download: true, included_favorites: '', extra_photo_price: '', require_full_payment: false, watermark_text: '',
+    });
   };
 
   return (
@@ -146,6 +153,25 @@ export function NuevaGaleria({ clients, onCreateGallery, onEnsurePortfolio, setE
           onChange={(e) => setForm({ ...form, extra_photo_price: e.target.value })}
           className="min-h-11 w-40 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs text-white"
         />
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-zinc-300">
+          <input
+            type="checkbox"
+            checked={form.require_full_payment}
+            onChange={(e) => setForm({ ...form, require_full_payment: e.target.checked })}
+            className="h-4 w-4 accent-amber-400"
+          />
+          Bloquear descarga y poner marca de agua hasta saldar pago
+        </label>
+        {form.require_full_payment && (
+          <input
+            type="text"
+            aria-label="Texto de marca de agua"
+            placeholder="Marca de agua (opcional)"
+            value={form.watermark_text}
+            onChange={(e) => setForm({ ...form, watermark_text: e.target.value })}
+            className="min-h-11 w-44 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs text-white"
+          />
+        )}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2.5 text-xs">
         <span className="text-zinc-400">

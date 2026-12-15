@@ -183,6 +183,9 @@ class GalleryCreate(BaseModel):
     expires_unit: ExpiryUnit | None = None
     included_favorites: int = Field(default=0, ge=0, le=5000)
     extra_photo_price: Money = 0.0
+    require_full_payment: bool = False
+    watermark_enabled: bool = False
+    watermark_text: str = Field(default="", max_length=120)
 
 
 class GalleryUpdate(BaseModel):
@@ -199,6 +202,9 @@ class GalleryUpdate(BaseModel):
     included_favorites: int | None = Field(default=None, ge=0, le=5000)
     extra_photo_price: Money | None = None
     selection_locked: bool | None = None
+    require_full_payment: bool | None = None
+    watermark_enabled: bool | None = None
+    watermark_text: str | None = Field(default=None, max_length=120)
 
 
 class GalleryPinVerify(BaseModel):
@@ -225,6 +231,11 @@ class GalleryOut(BaseModel):
     selected_count: int = 0
     extra_count: int = 0
     extra_cost: float = 0.0
+    require_full_payment: bool = False
+    watermark_enabled: bool = False
+    watermark_text: str = ""
+    payment_locked: bool = False
+    pending_balance: float = 0.0
     created_at: datetime
     photos: list[PhotoOut] = []
     client_name: str | None = None

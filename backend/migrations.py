@@ -278,6 +278,20 @@ def _gallery_selection_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE galleries ADD COLUMN {name} {definition}"))
 
 
+def _gallery_payment_columns(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("galleries"):
+        return
+    existing = {c["name"] for c in inspector.get_columns("galleries")}
+    for name, definition in (
+        ("require_full_payment", "BOOLEAN DEFAULT FALSE"),
+        ("watermark_enabled", "BOOLEAN DEFAULT FALSE"),
+        ("watermark_text", "VARCHAR(120) DEFAULT ''"),
+    ):
+        if name not in existing:
+            conn.execute(text(f"ALTER TABLE galleries ADD COLUMN {name} {definition}"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -303,6 +317,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (21, "cotizaciones interactivas con token y extras", _quote_columns),
     (22, "cuestionarios previos al servicio", _questionnaire_tables),
     (23, "selección de favoritas y extras en galerías", _gallery_selection_columns),
+    (24, "entrega condicionada al pago y marca de agua", _gallery_payment_columns),
 )
 
 
