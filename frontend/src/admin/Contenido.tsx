@@ -13,6 +13,7 @@ import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
 import { AjustesTab } from './ajustes/AjustesTab';
 import { PedidosTab } from './pedidos/PedidosTab';
 import { SeguimientoTab } from './seguimiento/SeguimientoTab';
+import { EstadisticasTab } from './estadisticas/EstadisticasTab';
 import { COLOR_OPTIONS } from './comun';
 import type { Panel } from './usePanel';
 
@@ -200,6 +201,8 @@ export function Contenido({ panel }: { panel: Panel }) {
             onSendEmail={handleSendEmail}
           />
         )}
+
+        {tab === 'estadisticas' && <EstadisticasTab />}
 
         {tab === 'seguimiento' && (
           <SeguimientoTab

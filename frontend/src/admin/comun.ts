@@ -16,7 +16,7 @@ export function isStandaloneAppDisplayMode(): boolean {
     Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
 }
 
-export type Tab = 'dashboard' | 'clients' | 'agenda' | 'galleries' | 'bookings' | 'packages' | 'chats' | 'emails' | 'messages' | 'automations' | 'ai' | 'settings' | 'website' | 'pedidos' | 'seguimiento';
+export type Tab = 'dashboard' | 'clients' | 'agenda' | 'galleries' | 'bookings' | 'packages' | 'chats' | 'emails' | 'messages' | 'automations' | 'ai' | 'settings' | 'website' | 'pedidos' | 'seguimiento' | 'estadisticas';
 
 export interface DashboardStats {
   clients_count: number;

@@ -99,10 +99,11 @@ from backend.schemas import (
     ReviewOut,
     SalesFunnelItem,
     SalesFunnelOut,
+    BusinessStatsOut,
     Testimonial,
     ProcessStep,
 )
-from backend.services import followup, knowledge, reminders
+from backend.services import followup, knowledge, reminders, stats as business_stats
 from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
@@ -2168,3 +2169,8 @@ def get_sales_funnel(
         if is_cold:
             cold_chats.append(item)
     return SalesFunnelOut(items=items, cold_chats=cold_chats)
+
+
+@router.get("/business-stats", response_model=BusinessStatsOut)
+def get_business_stats(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return business_stats.compute_business_stats(db)

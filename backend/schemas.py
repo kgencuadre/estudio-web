@@ -779,3 +779,20 @@ class SalesFunnelOut(BaseModel):
     cold_chats: list[SalesFunnelItem]
 
 
+class TopServiceItem(BaseModel):
+    name: str
+    count: int
+
+
+class BusinessStatsOut(BaseModel):
+    total_chats: int
+    chats_by_ai: int
+    chats_by_human: int
+    won_chats: int
+    conversion_rate: float
+    avg_response_seconds: float
+    total_revenue: float
+    pending_revenue: float
+    top_services: list[TopServiceItem]
+
+

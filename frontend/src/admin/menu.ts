@@ -1,6 +1,6 @@
 import {
   BookOpen, Calendar, Image as ImageIcon, Inbox, LayoutDashboard, Mail, MessageSquare, Package as PackageIcon,
-  Settings, ShoppingCart, Sparkles, Users, Workflow,
+  Settings, ShoppingCart, Sparkles, TrendingUp, Users, Workflow,
 } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
 import { t } from '../lib/terms';
@@ -13,7 +13,13 @@ export const tabOn = (tab: Tab) => (!esAtencion() || STAFF_TABS.includes(tab)) &
 
 export function grupos(stats: DashboardStats | null, sinLeer: number, citas: number) {
   const navGroups: { title: string; items: { id: Tab; label: string; icon: typeof Users; badge?: number }[] }[] = [
-    { title: 'Inicio', items: [{ id: 'dashboard', label: 'Inicio', icon: LayoutDashboard }] },
+    {
+      title: 'Inicio',
+      items: [
+        { id: 'dashboard', label: 'Inicio', icon: LayoutDashboard },
+        { id: 'estadisticas', label: 'Estadísticas', icon: TrendingUp },
+      ],
+    },
     {
       title: 'Ventas',
       items: [
@@ -55,6 +61,7 @@ export function grupos(stats: DashboardStats | null, sinLeer: number, citas: num
 
 export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
   dashboard: { title: 'Inicio', subtitle: 'Resumen de actividad y tareas que requieren atención' },
+  estadisticas: { title: 'Números del negocio', subtitle: 'Tiempos de respuesta, atención IA vs persona, conversión e ingresos' },
   settings: { title: 'Ajustes', subtitle: 'Conexiones, acceso, respaldo y actualización' },
   website: { title: 'Web principal', subtitle: 'Edita la portada, Sobre nosotros, blog, FAQ y datos públicos' },
   clients: { title: t('{Clientes} & CRM'), subtitle: on('galerias') ? 'Fichas, pagos, galerías vinculadas e historial de conversaciones' : 'Fichas, pagos e historial de conversaciones' },
