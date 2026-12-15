@@ -1,4 +1,5 @@
 import { on } from '../../lib/modules';
+import { THEMES, THEME_LABELS } from '../../ui/brand';
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import { Check, ExternalLink, ImagePlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../api';
@@ -34,6 +35,7 @@ export interface SiteContentData {
   booking_sending_label: string;
   booking_times: string; booking_weekdays: string; booking_blocked_dates: string;
   chat_phone_label: string; chat_phone_placeholder: string; chat_input_placeholder: string; chat_loading_label: string; chat_error_message: string; chat_send_label: string; chat_upload_title: string; chat_fullpage_hint: string;
+  web_calls_enabled?: boolean;
 }
 
 export interface BlogPostData {
@@ -183,7 +185,7 @@ export function WebsiteContentTab({
             <legend className="sr-only">Portada e identidad</legend>
             
             <label className={labelClass}>Color de marca<input type="color" className={`${fieldClass} cursor-pointer`} value={draft.brand_color} onChange={(e) => setField('brand_color', e.target.value)} /></label>
-            <label className={labelClass}>Tema de la web<select className={fieldClass} value={draft.site_theme} onChange={(e) => setField('site_theme', e.target.value)}><option value="dark">Oscuro</option><option value="light">Claro</option></select></label>
+            <label className={labelClass}>Tema de la web y del panel<select className={fieldClass} value={draft.site_theme} onChange={(e) => setField('site_theme', e.target.value)}>{THEMES.map((theme) => <option key={theme} value={theme}>{THEME_LABELS[theme]}</option>)}</select></label>
             <label className={labelClass}>Nombre que aparece en la web<input className={fieldClass} maxLength={120} value={draft.studio_name} onChange={(e) => setField('studio_name', e.target.value)} required /></label>
             <label className={labelClass}>Ubicación o descriptor<input className={fieldClass} maxLength={180} value={draft.location_text} onChange={(e) => setField('location_text', e.target.value)} /></label>
             <label className={labelClass}>Texto breve sobre tu trabajo<input className={fieldClass} maxLength={180} value={draft.hero_kicker} onChange={(e) => setField('hero_kicker', e.target.value)} /></label>

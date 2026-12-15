@@ -47,14 +47,14 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
       aria-label="Reglas del tablero"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 flex flex-col gap-4">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-900 p-5 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-white">Reglas al mover tarjetas</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar reglas"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
           >
             <X className="h-5 w-5" />
           </button>
@@ -62,12 +62,12 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
 
         {active && (
           <>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               Columna destino
               <select
                 value={active.column_id}
                 onChange={(e) => setSelectedColId(Number(e.target.value))}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 {rules.map((r) => (
                   <option key={r.column_id} value={r.column_id}>
@@ -77,7 +77,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
               </select>
             </label>
 
-            <label className="min-h-[44px] flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 text-sm text-white cursor-pointer">
+            <label className="min-h-[44px] flex items-center gap-3 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-3 text-sm text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={active.enabled}
@@ -87,7 +87,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
               Regla encendida para esta columna
             </label>
 
-            <label className="min-h-[44px] flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 text-sm text-white cursor-pointer">
+            <label className="min-h-[44px] flex items-center gap-3 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-3 text-sm text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={active.notify_assignee}
@@ -97,7 +97,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
               Enviar aviso push al responsable asignado
             </label>
 
-            <label className="min-h-[44px] flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 text-sm text-white cursor-pointer">
+            <label className="min-h-[44px] flex items-center gap-3 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-3 text-sm text-white cursor-pointer">
               <input
                 type="checkbox"
                 checked={active.notify_client}
@@ -109,7 +109,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
 
             {active.notify_client && (
               <>
-                <label className="min-h-[44px] flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950 px-3 text-sm text-white cursor-pointer">
+                <label className="min-h-[44px] flex items-center gap-3 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-3 text-sm text-white cursor-pointer">
                   <input
                     type="checkbox"
                     checked={active.require_confirm}
@@ -119,13 +119,13 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
                   Pedir confirmación antes de enviar el aviso
                 </label>
 
-                <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+                <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
                   Mensaje (usa {'{name}'}, {'{title}'}, {'{column}'})
                   <textarea
                     rows={3}
                     value={active.client_message}
                     onChange={(e) => patchActive({ client_message: e.target.value })}
-                    className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"
+                    className="rounded-ui-sm border border-zinc-700 bg-zinc-950 p-3 text-sm text-white"
                   />
                 </label>
               </>
@@ -135,7 +135,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-lg bg-slate-800 px-4 text-sm font-medium text-slate-200 hover:bg-slate-700"
+                className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
               >
                 Cancelar
               </button>
@@ -143,7 +143,7 @@ export default function ReglasTablero({ onClose }: { onClose: () => void }) {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
               >
                 {saving ? 'Guardando…' : 'Guardar regla'}
               </button>

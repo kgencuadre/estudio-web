@@ -24,6 +24,13 @@ def test_color_y_tema_elegidos_llegan_a_la_web(client, auth):
     assert (content["brand_color"], content["site_theme"]) == ("#1d4ed8", "light")
 
 
+@pytest.mark.parametrize("theme", ["dark", "light", "instagram", "facebook"])
+def test_cada_tema_disponible_se_guarda_y_llega_a_la_web(client, auth, theme):
+    response = client.put(SITE, json={"site_theme": theme}, headers=auth)
+    assert response.status_code == 200, response.text
+    assert _public(client)["site_theme"] == theme
+
+
 @pytest.mark.parametrize("data", [
     {"brand_color": "rojo"}, {"brand_color": "#fff"}, {"brand_color": "#1234567"},
     {"brand_color": "#000000;}body{display:none"}, {"site_theme": "morado"},

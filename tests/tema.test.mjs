@@ -16,7 +16,9 @@ function themeColors(selector) {
   return Object.fromEntries([...block.matchAll(/--ui-([\w-]+):\s*(#[0-9a-f]{6})\s*;/g)].map((m) => [m[1], m[2]]));
 }
 
-const THEMES = { dark: themeColors("[data-theme='dark']"), light: themeColors("[data-theme='light']") };
+const THEMES = Object.fromEntries(
+  ['dark', 'light', 'instagram', 'facebook'].map((name) => [name, themeColors(`[data-theme='${name}']`)]),
+);
 
 test('el contraste se calcula como en WCAG', () => {
   assert.equal(contrast('#000000', '#ffffff'), 21);
@@ -45,6 +47,13 @@ for (const [theme, colors] of Object.entries(THEMES)) {
     }
   });
 }
+
+test('Instagram y Facebook llevan su azul propio, sin importar el color de marca', () => {
+  for (const theme of ['instagram', 'facebook']) {
+    assert.equal(brandTokens('#ff0000', theme).brand, brandTokens(undefined, theme).brand);
+    assert.notEqual(brandTokens(undefined, theme).brand, '#fbbf24');
+  }
+});
 
 test('un color inválido usa el de siempre', () => {
   assert.equal(brandTokens('rojo', 'dark').brand, '#fbbf24');

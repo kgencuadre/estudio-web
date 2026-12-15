@@ -20,7 +20,7 @@ export function useWeb(datos: Datos, avisos: Avisos, standaloneChat: boolean) {
       setCambios({});
       setSiteSettings(saved);
       setSiteSettingsDraft(saved);
-      applyTheme('dark', saved.brand_color);
+      applyTheme(saved.site_theme, saved.brand_color);
       document.title = standaloneChat ? `Bandeja | ${saved.studio_name}` : `Panel de administración | ${saved.studio_name}`;
     }, 'Contenido web guardado');
   };

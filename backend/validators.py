@@ -159,10 +159,13 @@ def _hex_color(value: str) -> str:
     return text
 
 
+SITE_THEMES = ("dark", "light", "instagram", "facebook")
+
+
 def _site_theme(value: str) -> str:
     text = value.strip().lower()
-    if text and text not in ("dark", "light"):
-        raise ValueError("elige «dark» (oscuro) o «light» (claro)")
+    if text and text not in SITE_THEMES:
+        raise ValueError("elige uno de: " + ", ".join(SITE_THEMES))
     return text
 
 

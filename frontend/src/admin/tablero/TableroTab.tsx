@@ -210,7 +210,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-300">Cargando tablero…</div>;
+    return <div className="p-6 text-sm text-zinc-300">Cargando tablero…</div>;
   }
 
   const renderColumn = (col: BoardColumn, index: number, isMobileView: boolean) => (
@@ -228,11 +228,11 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       }}
       className={
         isMobileView
-          ? 'w-full rounded-xl border border-slate-800 bg-slate-900/90 p-3 flex flex-col gap-3'
-          : 'w-72 shrink-0 rounded-xl border border-slate-800 bg-slate-900/90 p-3 flex flex-col gap-3'
+          ? 'w-full rounded-ui border border-zinc-800 bg-zinc-900/90 p-3 flex flex-col gap-3'
+          : 'w-72 shrink-0 snap-start xl:w-80 rounded-ui border border-zinc-800 bg-zinc-900/90 p-3 flex flex-col gap-3'
       }
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         {editingColId === col.id ? (
           <div className="flex flex-1 items-center gap-1">
             <input
@@ -240,13 +240,13 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               value={editingColName}
               onChange={(e) => setEditingColName(e.target.value)}
               aria-label="Nombre de columna"
-              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
             />
             <button
               type="button"
               onClick={() => void handleRenameColumn(col.id)}
               aria-label="Guardar nombre de columna"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-emerald-600 text-white hover:bg-emerald-500"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-emerald-600 text-white hover:bg-emerald-500"
             >
               <Check className="h-4 w-4" />
             </button>
@@ -254,26 +254,26 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               type="button"
               onClick={() => setEditingColId(null)}
               aria-label="Cancelar edición"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-2 min-w-0">
-              <h3 className="truncate text-sm font-semibold text-white">{col.name}</h3>
-              <span className="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-200">
+            <div className="flex min-w-[8rem] flex-1 items-center gap-2">
+              <h3 className="truncate text-sm font-semibold text-white" title={col.name}>{col.name}</h3>
+              <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-200">
                 {col.cards.length}
               </span>
             </div>
-            <div className="flex items-center shrink-0">
+            <div className="ml-auto flex items-center shrink-0">
               <button
                 type="button"
                 disabled={index === 0}
                 onClick={() => void handleShiftColumn(index, -1)}
                 aria-label={`Mover columna ${col.name} a la izquierda`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
@@ -282,7 +282,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 disabled={index === columns.length - 1}
                 onClick={() => void handleShiftColumn(index, 1)}
                 aria-label={`Mover columna ${col.name} a la derecha`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
               >
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -293,7 +293,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   setEditingColName(col.name);
                 }}
                 aria-label={`Renombrar columna ${col.name}`}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
               >
                 <Pencil className="h-4 w-4" />
               </button>
@@ -302,7 +302,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   type="button"
                   onClick={() => void handleDeleteColumn(col.id)}
                   aria-label={`Eliminar columna ${col.name}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-rose-300 hover:bg-slate-800"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-rose-300 hover:bg-zinc-800"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -312,7 +312,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2 md:max-h-[68svh] md:overflow-y-auto md:pr-1">
         {col.cards.map((card, cardIdx) => (
           <article
             key={card.id}
@@ -329,7 +329,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 setDragCardId(null);
               }
             }}
-            className="rounded-lg border border-slate-700/80 bg-slate-800/90 p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing"
+            className="rounded-ui-sm border border-zinc-700/80 bg-zinc-800/90 p-3 flex flex-col gap-2 cursor-grab active:cursor-grabbing"
           >
             <div className="flex items-start justify-between gap-2">
               <button
@@ -343,29 +343,29 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 type="button"
                 onClick={() => void handleDeleteCard(card.id)}
                 aria-label={`Eliminar tarjeta ${card.title}`}
-                className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-700 hover:text-rose-300"
+                className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-700 hover:text-rose-300"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>
             {card.client_name && (
-              <p className="text-xs text-slate-300 truncate">{card.client_name}</p>
+              <p className="text-xs text-zinc-300 truncate">{card.client_name}</p>
             )}
             <div className="flex flex-wrap items-center gap-1.5">
               {card.package_name && (
-                <span className="inline-flex items-center rounded-md bg-slate-900 px-2 py-0.5 text-xs text-amber-200">
+                <span className="inline-flex items-center rounded-md bg-zinc-900 px-2 py-0.5 text-xs text-amber-200">
                   {card.package_name}
                 </span>
               )}
               {deadlineBadge(card.deadline_status, card.due_date)}
               {card.assigned_to && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs text-slate-200">
+                <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200">
                   <User className="h-3.5 w-3.5" />
                   {card.assigned_to}
                 </span>
               )}
               {card.subtasks_total > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs text-slate-200">
+                <span className="inline-flex items-center gap-1 rounded-md bg-zinc-900 px-2 py-0.5 text-xs text-zinc-200">
                   <CheckSquare className="h-3.5 w-3.5" />
                   {card.subtasks_done}/{card.subtasks_total}
                 </span>
@@ -377,14 +377,14 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               )}
             </div>
             {editingNoteCardId === card.id ? (
-              <div className="flex flex-col gap-2 rounded-lg border border-slate-700 bg-slate-900/90 p-2.5">
+              <div className="flex flex-col gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900/90 p-2.5">
                 <textarea
                   rows={2}
                   value={editingNoteText}
                   onChange={(e) => setEditingNoteText(e.target.value)}
                   placeholder="Escribe la nota de esta tarjeta…"
                   aria-label={`Nota de ${card.title}`}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-xs text-white placeholder:text-slate-400"
+                  className="w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 p-2 text-xs text-white placeholder:text-zinc-400"
                 />
                 <div className="flex flex-wrap justify-end gap-1.5">
                   <button
@@ -393,7 +393,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                       setEditingNoteCardId(null);
                       setEditingNoteText('');
                     }}
-                    className="min-h-[44px] rounded-lg bg-slate-800 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                    className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-3 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
                   >
                     Cancelar
                   </button>
@@ -401,7 +401,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                     type="button"
                     disabled={savingNote}
                     onClick={() => void handleSaveCardNote(card.id)}
-                    className="min-h-[44px] rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                    className="min-h-[44px] rounded-ui-sm bg-amber-400 px-3 text-xs font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
                   >
                     {savingNote ? 'Guardando…' : 'Guardar nota'}
                   </button>
@@ -410,14 +410,14 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             ) : (
               <>
                 {card.description && (
-                  <p className="rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-2 text-xs text-slate-100 break-words">
+                  <p className="rounded-ui-sm border border-zinc-700/80 bg-zinc-900/80 px-2.5 py-2 text-xs text-zinc-100 break-words">
                     {card.description}
                   </p>
                 )}
                 {card.comments.length > 0 && (
                   <ul className="space-y-1">
                     {card.comments.map((cm) => (
-                      <li key={cm.id} className="rounded-lg border border-slate-800 bg-slate-900/60 px-2.5 py-1.5 text-xs text-slate-200 break-words">
+                      <li key={cm.id} className="rounded-ui-sm border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 text-xs text-zinc-200 break-words">
                         {cm.text}
                       </li>
                     ))}
@@ -432,7 +432,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   setEditingNoteCardId(card.id);
                   setEditingNoteText(card.description || '');
                 }}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 text-xs font-medium text-slate-100 hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-ui-sm border border-zinc-600 bg-zinc-900 px-3 text-xs font-medium text-zinc-100 hover:bg-zinc-700"
               >
                 <StickyNote className="h-3.5 w-3.5" />
                 {card.description ? 'Editar nota' : 'Agregar nota'}
@@ -440,7 +440,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               <button
                 type="button"
                 onClick={() => setMovingCard(card)}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 text-xs font-medium text-slate-100 hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-ui-sm border border-zinc-600 bg-zinc-900 px-3 text-xs font-medium text-zinc-100 hover:bg-zinc-700"
               >
                 <ArrowRightLeft className="h-3.5 w-3.5" />
                 Mover a…
@@ -458,14 +458,14 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             onChange={(e) => setNewCardTitle(e.target.value)}
             placeholder="Título del trabajo"
             aria-label="Título de la tarjeta"
-            className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+            className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
           />
           {options.clients.length > 0 && (
             <select
               value={newCardClientId}
               onChange={(e) => setNewCardClientId(e.target.value)}
               aria-label={t('{Cliente} de la tarjeta')}
-              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
             >
               <option value="">{t('Sin {cliente} vinculado')}</option>
               {options.clients.map((c) => (
@@ -480,7 +480,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               value={newCardPackageId}
               onChange={(e) => setNewCardPackageId(e.target.value)}
               aria-label={t('{Servicio} de la tarjeta')}
-              className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
             >
               <option value="">{t('Sin {servicio}')}</option>
               {options.packages.map((p) => (
@@ -495,12 +495,12 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             value={newCardDueDate}
             onChange={(e) => setNewCardDueDate(e.target.value)}
             aria-label="Fecha límite de la tarjeta"
-            className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+            className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
           />
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="min-h-[44px] flex-1 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+              className="min-h-[44px] flex-1 rounded-ui-sm bg-amber-400 px-3 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
             >
               Añadir tarjeta
             </button>
@@ -511,7 +511,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 setNewCardTitle('');
               }}
               aria-label="Cancelar tarjeta"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               <X className="h-4 w-4" />
             </button>
@@ -524,7 +524,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             setAddingCardColId(col.id);
             setNewCardTitle('');
           }}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-700 px-3 text-sm font-medium text-slate-200 hover:border-slate-500 hover:bg-slate-800/60"
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-ui-sm border border-dashed border-zinc-700 px-3 text-sm font-medium text-zinc-200 hover:border-zinc-500 hover:bg-zinc-800/60"
         >
           <Plus className="h-4 w-4" />
           Nueva tarjeta
@@ -545,8 +545,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'tablero'}
             onClick={() => setView('tablero')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
-              view === 'tablero' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+              view === 'tablero' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
             <Kanban className="h-4 w-4" />
@@ -557,8 +557,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'semana'}
             onClick={() => setView('semana')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
-              view === 'semana' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+              view === 'semana' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
             Mi semana
@@ -568,8 +568,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             role="tab"
             aria-selected={view === 'calendario'}
             onClick={() => setView('calendario')}
-            className={`min-h-[44px] inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium ${
-              view === 'calendario' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+            className={`min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm px-3 text-sm font-medium ${
+              view === 'calendario' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
             }`}
           >
             <Calendar className="h-4 w-4" />
@@ -585,11 +585,11 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               onChange={(e) => setNewColName(e.target.value)}
               placeholder="Nombre de la columna"
               aria-label="Nombre de la nueva columna"
-              className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+              className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
             />
             <button
               type="submit"
-              className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+              className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
             >
               Crear columna
             </button>
@@ -600,7 +600,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                 setNewColName('');
               }}
               aria-label="Cancelar nueva columna"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               <X className="h-4 w-4" />
             </button>
@@ -610,7 +610,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setNewColOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
             >
               <Plus className="h-4 w-4" />
               Nueva columna
@@ -618,7 +618,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setTemplatesOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
             >
               <ListChecks className="h-4 w-4" />
               Plantillas
@@ -626,7 +626,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
             <button
               type="button"
               onClick={() => setRulesOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800"
+              className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-white hover:bg-zinc-800"
             >
               <Bell className="h-4 w-4" />
               Reglas
@@ -636,18 +636,18 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-sm text-rose-200">
+        <div role="alert" className="rounded-ui-sm border border-rose-500/40 bg-rose-950/60 px-4 py-3 text-sm text-rose-200">
           {error}
         </div>
       )}
 
       {/* Barra de filtros */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <select
           value={filterStaff}
           onChange={(e) => setFilterStaff(e.target.value)}
           aria-label="Filtrar por responsable"
-          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todos los responsables</option>
           {options.staff.map((name) => (
@@ -660,7 +660,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           value={filterLabel}
           onChange={(e) => setFilterLabel(e.target.value)}
           aria-label="Filtrar por etiqueta"
-          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todas las etiquetas</option>
           {allLabels.map((lbl) => (
@@ -673,7 +673,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           value={filterPriority}
           onChange={(e) => setFilterPriority(e.target.value)}
           aria-label="Filtrar por prioridad"
-          className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white"
+          className="min-h-[44px] min-w-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-xs text-white"
         >
           <option value="">Todas las prioridades</option>
           <option value="urgente">Urgente</option>
@@ -685,10 +685,10 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           type="button"
           aria-pressed={filterOverdue}
           onClick={() => setFilterOverdue((v) => !v)}
-          className={`min-h-[44px] rounded-lg border px-3 text-xs font-medium ${
+          className={`min-h-[44px] rounded-ui-sm border px-3 text-xs font-medium ${
             filterOverdue
               ? 'border-rose-500 bg-rose-950/80 text-rose-200'
-              : 'border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800'
+              : 'border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800'
           }`}
         >
           Solo atrasadas
@@ -711,8 +711,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                     onClick={() => setActiveColId(col.id)}
                     className={
                       selected
-                        ? 'min-h-[44px] shrink-0 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-950'
-                        : 'min-h-[44px] shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-medium text-slate-200'
+                        ? 'min-h-[44px] shrink-0 rounded-ui-sm bg-amber-400 px-3 text-sm font-semibold text-zinc-950'
+                        : 'min-h-[44px] shrink-0 rounded-ui-sm border border-zinc-700 bg-zinc-900 px-3 text-sm font-medium text-zinc-200'
                     }
                   >
                     {col.name} ({col.cards.length})
@@ -724,7 +724,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           </div>
 
           {/* Vista computador (>= 768px): columnas en fila */}
-          <div className="hidden md:flex items-start gap-4 overflow-x-auto pb-4">
+          <div className="hidden md:flex items-start gap-4 overflow-x-auto snap-x snap-proximity scroll-px-2 pb-4">
             {columns.map((col, idx) => renderColumn(col, idx, false))}
           </div>
         </>
@@ -734,7 +734,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-semibold text-white">Entregas vencidas y de esta semana ({deliveries.cards.length})</h3>
           {deliveries.cards.length === 0 ? (
-            <p className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
+            <p className="rounded-ui border border-zinc-800 bg-zinc-900/70 p-4 text-sm text-zinc-300">
               No hay entregas pendientes en esta semana con los filtros actuales.
             </p>
           ) : (
@@ -744,15 +744,15 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   key={card.id}
                   type="button"
                   onClick={() => setSelectedCard(card)}
-                  className="min-h-[44px] rounded-xl border border-slate-800 bg-slate-900 p-4 text-left flex flex-col gap-2 hover:border-slate-600"
+                  className="min-h-[44px] rounded-ui border border-zinc-800 bg-zinc-900 p-4 text-left flex flex-col gap-2 hover:border-zinc-600"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-white break-words">{card.title}</span>
-                    <span className="text-xs text-slate-300 shrink-0">{card.column_name}</span>
+                    <span className="text-xs text-zinc-300 shrink-0">{card.column_name}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {deadlineBadge(card.deadline_status, card.due_date)}
-                    {card.assigned_to && <span className="text-xs text-slate-300">{card.assigned_to}</span>}
+                    {card.assigned_to && <span className="text-xs text-zinc-300">{card.assigned_to}</span>}
                   </div>
                 </button>
               ))}
@@ -768,8 +768,8 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               <button
                 type="button"
                 onClick={() => setCalendarScope('week')}
-                className={`min-h-[44px] rounded-lg px-3 text-xs font-medium ${
-                  calendarScope === 'week' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200'
+                className={`min-h-[44px] rounded-ui-sm px-3 text-xs font-medium ${
+                  calendarScope === 'week' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200'
                 }`}
               >
                 Esta semana
@@ -777,21 +777,21 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
               <button
                 type="button"
                 onClick={() => setCalendarScope('month')}
-                className={`min-h-[44px] rounded-lg px-3 text-xs font-medium ${
-                  calendarScope === 'month' ? 'bg-amber-400 text-slate-950 font-semibold' : 'border border-slate-700 bg-slate-900 text-slate-200'
+                className={`min-h-[44px] rounded-ui-sm px-3 text-xs font-medium ${
+                  calendarScope === 'month' ? 'bg-amber-400 text-zinc-950 font-semibold' : 'border border-zinc-700 bg-zinc-900 text-zinc-200'
                 }`}
               >
                 Este mes
               </button>
             </div>
             {deliveries.overloaded_days.length > 0 && (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-950/60 px-3 py-2 text-xs text-amber-200">
+              <div className="rounded-ui-sm border border-amber-500/40 bg-amber-950/60 px-3 py-2 text-xs text-amber-200">
                 Días sobrecargados: {deliveries.overloaded_days.map((d) => `${d.date} (${d.count})`).join(', ')}
               </div>
             )}
           </div>
           {deliveries.cards.length === 0 ? (
-            <p className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-sm text-slate-300">
+            <p className="rounded-ui border border-zinc-800 bg-zinc-900/70 p-4 text-sm text-zinc-300">
               No hay entregas con fecha límite en este rango.
             </p>
           ) : (
@@ -801,13 +801,13 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   key={card.id}
                   type="button"
                   onClick={() => setSelectedCard(card)}
-                  className="min-h-[44px] flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-left hover:border-slate-600"
+                  className="min-h-[44px] flex flex-wrap items-center justify-between gap-2 rounded-ui border border-zinc-800 bg-zinc-900 px-4 py-3 text-left hover:border-zinc-600"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {deadlineBadge(card.deadline_status, card.due_date)}
                     <span className="text-sm font-medium text-white truncate">{card.title}</span>
                   </div>
-                  <span className="text-xs text-slate-300">
+                  <span className="text-xs text-zinc-300">
                     {card.column_name}
                     {card.assigned_to ? ` · ${card.assigned_to}` : ''}
                   </span>
@@ -826,19 +826,19 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           aria-label={`Mover ${movingCard.title}`}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-4 flex flex-col gap-3">
+          <div className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <h4 className="text-base font-semibold text-white">Mover tarjeta a…</h4>
               <button
                 type="button"
                 onClick={() => setMovingCard(null)}
                 aria-label="Cerrar diálogo de mover"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-sm text-slate-300 truncate">{movingCard.title}</p>
+            <p className="text-sm text-zinc-300 truncate">{movingCard.title}</p>
             <div className="flex flex-col gap-2">
               {columns.map((col) => (
                 <button
@@ -846,7 +846,7 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
                   type="button"
                   disabled={col.id === movingCard.column_id}
                   onClick={() => void handleMoveCard(movingCard.id, col.id)}
-                  className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-800 px-4 text-left text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-40"
+                  className="min-h-[44px] w-full rounded-ui-sm border border-zinc-700 bg-zinc-800 px-4 text-left text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40"
                 >
                   {col.name}
                   {col.id === movingCard.column_id ? ' (actual)' : ''}
@@ -883,21 +883,21 @@ export default function TableroTab({ onOpenChat, onOpenClient }: TableroProps) {
           aria-label="Confirmar aviso"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 flex flex-col gap-3">
+          <div className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-900 p-5 flex flex-col gap-3">
             <h4 className="text-base font-semibold text-white">{t('¿Enviar aviso {al|a la cliente}?')}</h4>
-            <p className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-sm text-slate-200">{pendingConfirm.preview}</p>
+            <p className="rounded-ui-sm border border-zinc-800 bg-zinc-950 p-3 text-sm text-zinc-200">{pendingConfirm.preview}</p>
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setPendingConfirm(null)}
-                className="min-h-[44px] rounded-lg bg-slate-800 px-4 text-sm font-medium text-slate-200 hover:bg-slate-700"
+                className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
               >
                 No enviar
               </button>
               <button
                 type="button"
                 onClick={() => void handleMoveCard(pendingConfirm.cardId, pendingConfirm.columnId, undefined, true)}
-                className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
               >
                 Enviar aviso
               </button>

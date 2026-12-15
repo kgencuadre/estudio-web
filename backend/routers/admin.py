@@ -275,7 +275,7 @@ def update_site_settings(payload: SiteSettingsIn, db: Session = Depends(get_db),
     if payload.rubro is not None and payload.rubro not in rubros.available():
         raise field_error("rubro", "ese rubro no existe")
     limits = {
-        "studio_name": 120, "country": 2, "address": 200, "rubro": 60, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 5,
+        "studio_name": 120, "country": 2, "address": 200, "rubro": 60, "public_description": 500, "currency": 8, "timezone": 80, "brand_color": 7, "site_theme": 10,
         "booking_times": 400, "booking_weekdays": 20, "booking_blocked_dates": 4000,
         "location_text": 180, "hero_kicker": 180, "hero_title": 180, "hero_portfolio_cta": 80, "hero_contact_cta": 80, "hero_caption": 180,
         "process_title": 180, "portfolio_title": 180, "portfolio_description": 500, "instagram_url": 500, "instagram_label": 100, "portfolio_empty_message": 220,

@@ -62,29 +62,29 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
       aria-label={t('Plantillas de tareas por {servicio}')}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 flex flex-col gap-4">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-900 p-5 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-white">{t('Plantillas por {servicio}')}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar plantillas"
-            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {templates.length === 0 ? (
-          <p className="text-sm text-slate-300">{t('No hay {servicios} activos todavía.')}</p>
+          <p className="text-sm text-zinc-300">{t('No hay {servicios} activos todavía.')}</p>
         ) : (
           <>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               {t('{Servicio}')}
               <select
                 value={selectedId ?? ''}
                 onChange={(e) => handleSelect(Number(e.target.value))}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 {templates.map((item) => (
                   <option key={item.package_id} value={item.package_id}>
@@ -96,14 +96,14 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
 
             <div className="flex flex-col gap-2">
               {tasks.map((task, idx) => (
-                <div key={`${task}-${idx}`} className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 px-3 py-1">
+                <div key={`${task}-${idx}`} className="flex items-center gap-2 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-3 py-1">
                   <span className="flex-1 text-sm text-white break-words">{task}</span>
                   <button
                     type="button"
                     disabled={idx === 0}
                     onClick={() => handleShift(idx, -1)}
                     aria-label={`Subir tarea ${task}`}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                   >
                     <ArrowUp className="h-4 w-4" />
                   </button>
@@ -112,7 +112,7 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
                     disabled={idx === tasks.length - 1}
                     onClick={() => handleShift(idx, 1)}
                     aria-label={`Bajar tarea ${task}`}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                   >
                     <ArrowDown className="h-4 w-4" />
                   </button>
@@ -120,7 +120,7 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
                     type="button"
                     onClick={() => setTasks((prev) => prev.filter((_, i) => i !== idx))}
                     aria-label={`Quitar tarea ${task}`}
-                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-rose-300 hover:bg-slate-800"
+                    className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-rose-300 hover:bg-zinc-800"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -135,12 +135,12 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
                 onChange={(e) => setNewTask(e.target.value)}
                 placeholder="Nueva tarea tipo"
                 aria-label="Nueva tarea tipo"
-                className="min-h-[44px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+                className="min-h-[44px] flex-1 rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
               />
               <button
                 type="submit"
                 aria-label="Agregar tarea a la plantilla"
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-white hover:bg-zinc-700"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -150,7 +150,7 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
               <button
                 type="button"
                 onClick={onClose}
-                className="min-h-[44px] rounded-lg bg-slate-800 px-4 text-sm font-medium text-slate-200 hover:bg-slate-700"
+                className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
               >
                 Cancelar
               </button>
@@ -158,7 +158,7 @@ export default function PlantillasServicio({ onClose }: { onClose: () => void })
                 type="button"
                 disabled={saving}
                 onClick={() => void handleSave()}
-                className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+                className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
               >
                 {saving ? 'Guardando…' : 'Guardar plantilla'}
               </button>

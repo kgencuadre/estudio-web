@@ -17,6 +17,9 @@
   --ui-on-brand: #09090b;
   --ui-brand-hover: #fcd34d;
   --ui-brand-text: #fbbf24;
+  --ui-strong: #ffffff;
+  --ui-info: #7dd3fc;
+  --ui-gradient: none;
 
   --ui-font-body: Inter, ui-sans-serif, system-ui, sans-serif;
   --ui-font-display: Georgia, 'Times New Roman', serif;
@@ -60,9 +63,63 @@
   --ui-success: #047857;
   --ui-on-success: #ffffff;
   --ui-brand-text: #8a5a00;
+  --ui-strong: #09090b;
+  --ui-info: #0369a1;
   --ui-shadow-sm: 0 1px 3px rgb(24 24 27 / 10%);
   --ui-shadow: 0 8px 24px rgb(24 24 27 / 12%);
   --ui-shadow-lg: 0 20px 60px rgb(24 24 27 / 18%);
+}
+
+/* Instagram: negro puro de la app oficial y de Edits, azul de acción y degradado de marca. */
+[data-theme='instagram'] {
+  color-scheme: dark;
+  --ui-bg: #000000;
+  --ui-surface: #121212;
+  --ui-surface-2: #262626;
+  --ui-text: #f5f5f5;
+  --ui-muted: #a8a8a8;
+  --ui-border: #363636;
+  --ui-border-strong: #737373;
+  --ui-danger: #ff7a85;
+  --ui-on-danger: #000000;
+  --ui-success: #58d68d;
+  --ui-on-success: #000000;
+  --ui-strong: #ffffff;
+  --ui-info: #5cb8ff;
+  --ui-gradient: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5);
+  --ui-font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --ui-font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --ui-radius-sm: 0.5rem;
+  --ui-radius: 0.75rem;
+  --ui-shadow-sm: none;
+  --ui-shadow: 0 0 0 1px rgb(54 54 54 / 80%);
+  --ui-shadow-lg: 0 20px 60px rgb(0 0 0 / 80%);
+}
+
+/* Facebook: fondo gris azulado, tarjetas blancas y azul de la app. */
+[data-theme='facebook'] {
+  color-scheme: light;
+  --ui-bg: #f0f2f5;
+  --ui-surface: #ffffff;
+  --ui-surface-2: #e4e6eb;
+  --ui-text: #050505;
+  --ui-muted: #606266;
+  --ui-border: #ced0d4;
+  --ui-border-strong: #75787c;
+  --ui-danger: #b3191f;
+  --ui-on-danger: #ffffff;
+  --ui-success: #08692f;
+  --ui-on-success: #ffffff;
+  --ui-strong: #050505;
+  --ui-info: #0a66c2;
+  --ui-gradient: none;
+  --ui-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --ui-font-display: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --ui-radius-sm: 0.375rem;
+  --ui-radius: 0.5rem;
+  --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 20%);
+  --ui-shadow: 0 1px 2px rgb(0 0 0 / 20%), 0 2px 12px rgb(0 0 0 / 10%);
+  --ui-shadow-lg: 0 12px 28px rgb(0 0 0 / 20%), 0 2px 4px rgb(0 0 0 / 10%);
 }
 
 /* Utilidades de Tailwind: bg-ui-surface, text-ui-muted, shadow-ui, etc. */
@@ -82,6 +139,8 @@
   --color-ui-on-brand: var(--ui-on-brand);
   --color-ui-brand-hover: var(--ui-brand-hover);
   --color-ui-brand-text: var(--ui-brand-text);
+  --color-ui-strong: var(--ui-strong);
+  --color-ui-info: var(--ui-info);
   --font-ui: var(--ui-font-body);
   --font-ui-display: var(--ui-font-display);
   --radius-ui-sm: var(--ui-radius-sm);

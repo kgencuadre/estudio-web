@@ -1,8 +1,8 @@
-import { brandTokens, type Theme } from './brand';
+import { brandTokens, isTheme, type Theme } from './brand';
 
 /** Pone el tema y el color de marca elegidos en los ajustes sobre la página. */
 export function applyTheme(theme: string | undefined, brandColor: string | undefined): void {
-  const name: Theme = theme === 'light' ? 'light' : 'dark';
+  const name: Theme = isTheme(theme) ? theme : 'dark';
   const tokens = brandTokens(brandColor, name);
   const root = document.documentElement;
   root.dataset.theme = name;

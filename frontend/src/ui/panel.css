@@ -1,0 +1,42 @@
+/* El panel se escribió con la escala «zinc» oscura de Tailwind: aquí sale de los colores del tema,
+   así Oscuro, Claro, Instagram y Facebook cambian todo el panel sin tocar cada pantalla. */
+@theme inline {
+  --color-zinc-50: var(--ui-text);
+  --color-zinc-100: var(--ui-text);
+  --color-zinc-200: var(--ui-text);
+  --color-zinc-300: color-mix(in oklab, var(--ui-text) 82%, var(--ui-bg));
+  --color-zinc-400: var(--ui-muted);
+  --color-zinc-500: var(--ui-muted);
+  --color-zinc-600: var(--ui-border-strong);
+  --color-zinc-700: var(--ui-border);
+  --color-zinc-800: var(--ui-surface-2);
+  --color-zinc-900: var(--ui-surface);
+  --color-zinc-950: var(--ui-bg);
+}
+
+/* Letras: lo blanco del panel pasa a ser el color fuerte del tema; lo oscuro sobre marca, el color de «sobre marca». */
+[data-area='panel'] .text-white { color: var(--ui-strong); }
+[data-area='panel'] .text-zinc-950 { color: var(--ui-on-brand); }
+[data-area='panel'] .text-emerald-200, [data-area='panel'] .text-emerald-300, [data-area='panel'] .text-emerald-400 { color: var(--ui-success); }
+[data-area='panel'] .text-red-300, [data-area='panel'] .text-red-400, [data-area='panel'] .text-rose-200,
+[data-area='panel'] .text-rose-300, [data-area='panel'] .text-rose-400 { color: var(--ui-danger); }
+[data-area='panel'] .text-sky-300, [data-area='panel'] .text-sky-400 { color: var(--ui-info); }
+/* Los botones de color liso conservan su letra blanca en cualquier tema. */
+[data-area='panel'] [class*='bg-emerald-600'].text-white,
+[data-area='panel'] [class*='bg-red-600'].text-white, [data-area='panel'] [class*='bg-rose-600'].text-white,
+[data-area='panel'] [class*='bg-blue-600'].text-white { color: #fff; }
+
+/* Instagram: franja de degradado de la marca arriba y botones primarios con el azul de la app. */
+[data-theme='instagram'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 80;
+  height: 3px;
+  background: var(--ui-gradient);
+  pointer-events: none;
+}
+[data-theme='instagram'] ::selection { background: #0077d9; color: #fff; }
+
+/* Facebook: tarjetas blancas con sombra suave sobre el fondo gris azulado. */
+[data-theme='facebook'] [data-area='panel'] .bg-zinc-900 { box-shadow: var(--ui-shadow-sm); }

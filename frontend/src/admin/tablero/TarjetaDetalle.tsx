@@ -12,7 +12,7 @@ export function deadlineBadge(status: DeadlineStatus, dueDate: string) {
     proxima: 'bg-amber-950/80 text-amber-200 border-amber-500/40',
     ok: 'bg-emerald-950/80 text-emerald-200 border-emerald-500/40',
   };
-  const cls = status ? styles[status] : 'bg-slate-800 text-slate-200 border-slate-600';
+  const cls = status ? styles[status] : 'bg-zinc-800 text-zinc-200 border-zinc-600';
   const label = status === 'vencida' ? `Vencida · ${dueDate}` : status === 'hoy' ? `Hoy · ${dueDate}` : dueDate;
   return (
     <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium ${cls}`}>
@@ -169,12 +169,12 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
       aria-label={`Detalle de ${card.title}`}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 p-4"
     >
-      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 flex flex-col gap-4">
+      <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-700 bg-zinc-900 p-5 flex flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1 min-w-0">
             <h3 className="text-base font-semibold text-white break-words">{card.title}</h3>
             {card.client_name && (
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-zinc-300">
                 {t('{Cliente}')}: <span className="font-medium text-white">{card.client_name}</span>
                 {card.balance > 0 ? ` · Saldo pendiente: $${card.balance.toFixed(2)}` : ' · Pagado'}
               </p>
@@ -184,7 +184,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
             type="button"
             onClick={onClose}
             aria-label="Cerrar detalle de tarjeta"
-            className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800"
+            className="min-h-[44px] min-w-[44px] shrink-0 inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800"
           >
             <X className="h-5 w-5" />
           </button>
@@ -196,7 +196,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               <button
                 type="button"
                 onClick={() => onOpenChat(card.conversation_id!)}
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-600 bg-zinc-800 px-3 text-xs font-medium text-white hover:bg-zinc-700"
               >
                 <MessageSquare className="h-4 w-4" />
                 Abrir chat
@@ -206,7 +206,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               <button
                 type="button"
                 onClick={() => onOpenClient(card.client_id!)}
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-600 bg-zinc-800 px-3 text-xs font-medium text-white hover:bg-zinc-700"
               >
                 <User className="h-4 w-4" />
                 {t('Ver ficha {del|de la cliente}')}
@@ -217,7 +217,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                 href={`/cliente/galeria/${card.gallery_slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-600 bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-600 bg-zinc-800 px-3 text-xs font-medium text-white hover:bg-zinc-700"
               >
                 <ExternalLink className="h-4 w-4" />
                 Ver galería
@@ -227,42 +227,42 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
         )}
 
         <form onSubmit={(e) => void handleSave(e)} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
             Título
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
             Nota visible en la tarjeta
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Escribe aquí una nota que se verá directo en la tarjeta…"
-              className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-400"
+              className="rounded-ui-sm border border-zinc-700 bg-zinc-950 p-3 text-sm text-white placeholder:text-zinc-400"
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               Fecha límite
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               Responsable
               {staff.length > 0 ? (
                 <select
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
-                  className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                  className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
                 >
                   <option value="">Sin asignar</option>
                   {staff.map((name) => (
@@ -277,16 +277,16 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                   value={assignedTo}
                   onChange={(e) => setAssignedTo(e.target.value)}
                   placeholder="Nombre"
-                  className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+                  className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
                 />
               )}
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               Prioridad
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as CardPriority)}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 <option value="baja">Baja</option>
                 <option value="normal">Normal</option>
@@ -295,23 +295,23 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               </select>
             </label>
           </div>
-          <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
             Etiquetas (separadas por coma)
             <input
               type="text"
               value={labelsInput}
               onChange={(e) => setLabelsInput(e.target.value)}
               placeholder="VIP, Urgente, Boda"
-              className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+              className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
             />
           </label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               {t('{Cliente}')}
               <select
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 <option value="">{t('Sin {cliente}')}</option>
                 {clients.map((c) => (
@@ -321,12 +321,12 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               {t('{Servicio}')}
               <select
                 value={packageId}
                 onChange={(e) => setPackageId(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 <option value="">{t('Sin {servicio}')}</option>
                 {packages.map((p) => (
@@ -336,12 +336,12 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                 ))}
               </select>
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-slate-200">
+            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-200">
               Galería
               <select
                 value={galleryId}
                 onChange={(e) => setGalleryId(e.target.value)}
-                className="min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                className="min-h-[44px] rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white"
               >
                 <option value="">Sin galería</option>
                 {galleries.map((g) => (
@@ -356,39 +356,39 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-lg bg-slate-800 px-4 text-sm font-medium text-slate-200 hover:bg-slate-700"
+              className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-4 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+              className="min-h-[44px] rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300 disabled:opacity-50"
             >
               {saving ? 'Guardando…' : 'Guardar cambios'}
             </button>
           </div>
         </form>
 
-        <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
+        <div className="border-t border-zinc-800 pt-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h4 className="text-sm font-semibold text-white">Lista de tareas</h4>
-            <span className="text-xs font-medium text-slate-300">
+            <span className="text-xs font-medium text-zinc-300">
               {doneCount}/{subtasks.length}
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
             {subtasks.map((sub, idx) => (
-              <div key={sub.id} className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 px-2 py-1">
+              <div key={sub.id} className="flex items-center gap-1 rounded-ui-sm border border-zinc-800 bg-zinc-950 px-2 py-1">
                 <button
                   type="button"
                   onClick={() => void handleToggleSubtask(sub)}
                   aria-label={sub.done ? `Desmarcar ${sub.title}` : `Marcar ${sub.title}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-200 hover:bg-slate-800"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-200 hover:bg-zinc-800"
                 >
                   {sub.done ? <CheckSquare className="h-4 w-4 text-emerald-400" /> : <Square className="h-4 w-4" />}
                 </button>
-                <span className={`flex-1 text-sm break-words ${sub.done ? 'line-through text-slate-400' : 'text-white'}`}>
+                <span className={`flex-1 text-sm break-words ${sub.done ? 'line-through text-zinc-400' : 'text-white'}`}>
                   {sub.title}
                 </span>
                 <button
@@ -396,7 +396,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                   disabled={idx === 0}
                   onClick={() => void handleShiftSubtask(idx, -1)}
                   aria-label={`Subir subtarea ${sub.title}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                 >
                   <ArrowUp className="h-4 w-4" />
                 </button>
@@ -405,7 +405,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                   disabled={idx === subtasks.length - 1}
                   onClick={() => void handleShiftSubtask(idx, 1)}
                   aria-label={`Bajar subtarea ${sub.title}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-30"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 disabled:opacity-30"
                 >
                   <ArrowDown className="h-4 w-4" />
                 </button>
@@ -413,7 +413,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                   type="button"
                   onClick={() => void handleDeleteSubtask(sub.id)}
                   aria-label={`Eliminar subtarea ${sub.title}`}
-                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-rose-300 hover:bg-slate-800"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-rose-300 hover:bg-zinc-800"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -427,13 +427,13 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               onChange={(e) => setNewSubtask(e.target.value)}
               placeholder="Añadir subtarea"
               aria-label="Añadir subtarea"
-              className="min-h-[44px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white placeholder:text-slate-400"
+              className="min-h-[44px] flex-1 rounded-ui-sm border border-zinc-700 bg-zinc-950 px-3 text-sm text-white placeholder:text-zinc-400"
             />
             <button
               type="button"
               onClick={() => void handleAddSubtask()}
               aria-label="Agregar subtarea"
-              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg bg-slate-800 text-white hover:bg-slate-700"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm bg-zinc-800 text-white hover:bg-zinc-700"
             >
               <Plus className="h-4 w-4" />
             </button>
@@ -441,18 +441,18 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
         </div>
 
         {(card.questionnaires ?? []).length > 0 && (
-          <div className="border-t border-slate-800 pt-4 flex flex-col gap-2">
+          <div className="border-t border-zinc-800 pt-4 flex flex-col gap-2">
             <h4 className="text-sm font-semibold text-white">Cuestionarios previos</h4>
             {(card.questionnaires ?? []).map((q) => (
-              <div key={q.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs space-y-1.5">
+              <div key={q.id} className="rounded-ui-sm border border-zinc-800 bg-zinc-950 p-3 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-white">{q.title}</span>
-                  <span className="text-slate-300">{q.status === 'respondido' ? 'Respondido' : 'Pendiente'}</span>
+                  <span className="text-zinc-300">{q.status === 'respondido' ? 'Respondido' : 'Pendiente'}</span>
                 </div>
                 {q.status === 'respondido' && q.fields.map((f) => (
                   <div key={f.key}>
-                    <span className="text-slate-400">{f.label}: </span>
-                    <span className="text-slate-100">{q.answers[f.key] || '—'}</span>
+                    <span className="text-zinc-400">{f.label}: </span>
+                    <span className="text-zinc-100">{q.answers[f.key] || '—'}</span>
                   </div>
                 ))}
               </div>
@@ -460,14 +460,14 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
           </div>
         )}
 
-        <div className="border-t border-slate-800 pt-4 flex flex-col gap-3">
+        <div className="border-t border-zinc-800 pt-4 flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="text-sm font-semibold text-white">Comentarios internos y adjuntos</h4>
             {(card.gallery_id || card.client_id) && (
               <button
                 type="button"
                 onClick={() => void handleSyncFavorites()}
-                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-medium text-white hover:bg-slate-700"
+                className="min-h-[44px] inline-flex items-center gap-1.5 rounded-ui-sm border border-zinc-700 bg-zinc-800 px-3 text-xs font-medium text-white hover:bg-zinc-700"
               >
                 <ImageIcon className="h-4 w-4" />
                 Traer seleccionadas de galería
@@ -475,13 +475,13 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
             )}
           </div>
           {commentError && (
-            <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+            <div role="alert" className="rounded-ui-sm border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
               {commentError}
             </div>
           )}
           <div className="flex flex-col gap-2">
             {comments.map((c) => (
-              <div key={c.id} className="rounded-lg border border-slate-800 bg-slate-950 p-3 flex flex-col gap-1">
+              <div key={c.id} className="rounded-ui-sm border border-zinc-800 bg-zinc-950 p-3 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-amber-300">
                     {c.author || 'Equipo'} · {c.created_at ? c.created_at.slice(0, 10) : ''}
@@ -494,7 +494,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                         setEditingCommentText(c.text);
                       }}
                       aria-label="Editar nota"
-                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-amber-300"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 hover:text-amber-300"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -502,7 +502,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                       type="button"
                       onClick={() => void handleDeleteComment(c.id)}
                       aria-label="Eliminar comentario"
-                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-rose-300"
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-ui-sm text-zinc-300 hover:bg-zinc-800 hover:text-rose-300"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -515,7 +515,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                       aria-label="Editar texto de la nota"
                       value={editingCommentText}
                       onChange={(e) => setEditingCommentText(e.target.value)}
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-sm text-white"
+                      className="w-full rounded-ui-sm border border-zinc-700 bg-zinc-900 p-2 text-sm text-white"
                     />
                     <div className="flex justify-end gap-2">
                       <button
@@ -524,14 +524,14 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
                           setEditingCommentId(null);
                           setEditingCommentText('');
                         }}
-                        className="min-h-[44px] rounded-lg bg-slate-800 px-3 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                        className="min-h-[44px] rounded-ui-sm bg-zinc-800 px-3 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
                       >
                         Cancelar
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleSaveEditedComment(c.id)}
-                        className="min-h-[44px] rounded-lg bg-amber-400 px-3 text-xs font-semibold text-slate-950 hover:bg-amber-300"
+                        className="min-h-[44px] rounded-ui-sm bg-amber-400 px-3 text-xs font-semibold text-zinc-950 hover:bg-amber-300"
                       >
                         Guardar
                       </button>
@@ -561,10 +561,10 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               onChange={(e) => setCommentText(e.target.value)}
               placeholder="Escribe una nota interna…"
               aria-label="Comentario interno"
-              className="rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white placeholder:text-slate-400"
+              className="rounded-ui-sm border border-zinc-700 bg-zinc-950 p-3 text-sm text-white placeholder:text-zinc-400"
             />
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="min-h-[44px] inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-medium text-slate-200 cursor-pointer hover:bg-slate-700">
+              <label className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm border border-zinc-700 bg-zinc-800 px-3 text-xs font-medium text-zinc-200 cursor-pointer hover:bg-zinc-700">
                 <Paperclip className="h-4 w-4" />
                 {commentFile ? commentFile.name : 'Adjuntar imagen o video'}
                 <input
@@ -577,7 +577,7 @@ export default function TarjetaDetalle({ card, options, onClose, onSaved, onOpen
               <button
                 type="button"
                 onClick={() => void handleAddComment()}
-                className="min-h-[44px] inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 text-sm font-semibold text-slate-950 hover:bg-amber-300"
+                className="min-h-[44px] inline-flex items-center gap-2 rounded-ui-sm bg-amber-400 px-4 text-sm font-semibold text-zinc-950 hover:bg-amber-300"
               >
                 <Send className="h-4 w-4" />
                 Guardar nota
