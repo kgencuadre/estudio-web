@@ -6,11 +6,15 @@ import { SiteHeader } from '../components/SiteHeader';
 import { navLabels } from '../components/siteNav';
 import { usePublicStudio } from '../components/usePublicStudio';
 import { Appointments } from '../components/portal/Appointments';
+import { Contracts } from '../components/portal/Contracts';
 import { Galleries } from '../components/portal/Galleries';
 import { LoginForm } from '../components/portal/LoginForm';
 import { Payments } from '../components/portal/Payments';
+import { Questionnaires } from '../components/portal/Questionnaires';
+import { Quotes } from '../components/portal/Quotes';
 import { RecoverForm } from '../components/portal/RecoverForm';
 import { ResetForm } from '../components/portal/ResetForm';
+import { WorkStatus } from '../components/portal/WorkStatus';
 import { useOverview } from '../components/portal/useOverview';
 import { Button, buttonClass } from '../ui/Button';
 import { pageTitle } from '../components/pageTitle';
@@ -53,8 +57,12 @@ function MyArea({ session }: { session: Session }) {
       {!data && !error && <p role="status" className="text-sm text-ui-muted">Cargando tus datos…</p>}
       {data && (
         <>
+          <WorkStatus items={data.work_status ?? []} />
           <Appointments appointments={data.appointments} />
-          <Payments payment={data.payment} currency={data.currency} />
+          <Contracts contracts={data.contracts ?? []} currency={data.currency} />
+          <Questionnaires items={data.questionnaires ?? []} />
+          <Quotes quotes={data.quotes ?? []} currency={data.currency} />
+          <Payments payment={data.payment} currency={data.currency} receipts={data.receipts ?? []} token={session.token} />
           <Galleries galleries={data.galleries} />
         </>
       )}

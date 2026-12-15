@@ -4,7 +4,7 @@ import hmac
 import logging
 import time
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -12,10 +12,22 @@ from backend.services import modules, terms
 from backend.services import business
 from backend.config import settings
 from backend.database import SessionLocal, get_db
-from backend.models import Appointment, Client, ClientPortalAccount, Gallery, SiteSettings
+from backend.models import (
+    Appointment,
+    BoardCard,
+    Client,
+    ClientPortalAccount,
+    Contract,
+    Gallery,
+    Order,
+    Payment,
+    QuestionnaireResponse,
+    SiteSettings,
+)
 from backend.routers.public import _photo_to_out
 from backend.services.password import hash_password as _hash
-from backend.services.galleries import is_gallery_expired
+from backend.services.galleries import is_gallery_expired, is_payment_locked, selection_summary
+from backend.services.receipts import money, render_receipt
 from backend.services.mailer import get_or_create_email_config, send_email_smtp
 from backend.services.rate_limit import check_rate_limit
 
@@ -158,20 +170,158 @@ def _galleries(db: Session, client_id: int) -> list[dict]:
     rows = (db.query(Gallery)
             .filter(Gallery.client_id == client_id, Gallery.is_public.is_(True))
             .order_by(Gallery.id.desc()))
-    return [{"id": g.id, "slug": g.slug, "title": g.title, "event_date": g.event_date, "photo_count": len(g.photos),
-             "cover_url": _photo_to_out(g.photos[0]).url if g.photos else None}
-            for g in rows if not is_gallery_expired(g)]
+    out = []
+    for g in rows:
+        if is_gallery_expired(g):
+            continue
+        sel = selection_summary(g)
+        out.append({
+            "id": g.id,
+            "slug": g.slug,
+            "title": g.title,
+            "event_date": g.event_date,
+            "photo_count": len(g.photos),
+            "cover_url": _photo_to_out(g.photos[0]).url if g.photos else None,
+            "payment_locked": is_payment_locked(g),
+            "selected_count": sel["selected_count"],
+            "included_favorites": sel["included_favorites"],
+        })
+    return out
+
+
+def _work_status(db: Session, client_id: int) -> list[dict]:
+    cards = (
+        db.query(BoardCard)
+        .filter(BoardCard.client_id == client_id)
+        .order_by(BoardCard.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": card.id,
+            "title": card.title,
+            "stage": card.column.name if card.column else "En proceso",
+            "due_date": card.due_date,
+            "subtasks_done": sum(1 for s in card.subtasks if s.done),
+            "subtasks_total": len(card.subtasks),
+        }
+        for card in cards
+    ]
+
+
+def _contracts(db: Session, client_id: int) -> list[dict]:
+    rows = db.query(Contract).filter(Contract.client_id == client_id).order_by(Contract.id.desc()).all()
+    return [
+        {
+            "id": c.id,
+            "title": c.title,
+            "status": c.status,
+            "token": c.token,
+            "amount": c.amount,
+            "signed_at": c.signed_at,
+            "sign_url": f"/contrato/{c.token}",
+            "pdf_url": f"/api/contracts/{c.token}/pdf" if c.status == "firmado" else "",
+        }
+        for c in rows
+    ]
+
+
+def _questionnaires(db: Session, client_id: int) -> list[dict]:
+    rows = (
+        db.query(QuestionnaireResponse)
+        .filter(QuestionnaireResponse.client_id == client_id)
+        .order_by(QuestionnaireResponse.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": q.id,
+            "title": q.title,
+            "status": q.status,
+            "token": q.token,
+            "submitted_at": q.submitted_at,
+            "url": f"/cuestionario/{q.token}",
+        }
+        for q in rows
+    ]
+
+
+def _quotes(db: Session, client_id: int) -> list[dict]:
+    rows = db.query(Order).filter(Order.client_id == client_id).order_by(Order.id.desc()).all()
+    return [
+        {
+            "id": o.id,
+            "status": o.status,
+            "total": o.total,
+            "created_at": o.created_at,
+            "quote_url": f"/cotizacion/{o.public_token}" if o.public_token else "",
+        }
+        for o in rows
+    ]
+
+
+def _receipts(db: Session, client_id: int) -> list[dict]:
+    rows = (
+        db.query(Payment)
+        .filter(Payment.client_id == client_id)
+        .order_by(Payment.paid_on.desc(), Payment.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": p.id,
+            "amount": p.amount,
+            "paid_on": p.paid_on,
+            "method": p.method,
+            "receipt_url": f"/api/client-portal/payments/{p.id}/receipt",
+        }
+        for p in rows
+    ]
 
 
 @router.get("/overview")
 def overview(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     account = _account(authorization, db)
-    site = db.get(SiteSettings, 1)
     on = modules.enabled(db)
     return {
         "name": account.client.name,
         "currency": business.profile(db).currency,
         "payment": _payment(account.client),
+        "receipts": _receipts(db, account.client_id),
         "appointments": _appointments(db, account.client_id) if on["agenda"] else [],
         "galleries": _galleries(db, account.client_id) if on["galerias"] else [],
+        "work_status": _work_status(db, account.client_id) if on["tablero"] else [],
+        "contracts": _contracts(db, account.client_id),
+        "questionnaires": _questionnaires(db, account.client_id),
+        "quotes": _quotes(db, account.client_id) if on["pedidos"] else [],
     }
+
+
+@router.get("/payments/{payment_id}/receipt")
+def client_payment_receipt(
+    payment_id: int,
+    authorization: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    account = _account(authorization, db)
+    payment = db.get(Payment, payment_id)
+    if payment is None or payment.client_id != account.client_id:
+        raise HTTPException(status_code=404, detail="Comprobante no encontrado")
+    client = account.client
+    profile = business.profile(db)
+    currency = profile.currency or "$"
+    later = sum(p.amount for p in client.payments if p.id > payment.id)
+    paid = (client.amount_paid or 0) - later
+    total = client.total_amount or 0
+    rows = [
+        ("Cliente", client.name[:30]),
+        ("Servicio", (client.package_name or "—")[:30]),
+        ("Fecha del abono", "/".join(reversed(payment.paid_on.split("-")))),
+        ("Medio de pago", payment.method.capitalize()),
+        ("Abono", money(payment.amount, currency)),
+        ("Total", money(total, currency) if total else "—"),
+        ("Pagado a la fecha", money(paid, currency)),
+        ("Saldo", money(max(total - paid, 0), currency) if total else "—"),
+    ]
+    pdf = render_receipt(profile.name[:34], f"Comprobante de pago N.° {payment.id}", rows)
+    return Response(pdf, media_type="application/pdf")
