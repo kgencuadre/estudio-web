@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import unicodedata
 
 import anthropic
 from google import genai
@@ -164,17 +165,86 @@ def build_system_instruction(
     return "\n\n".join(parts)
 
 
+def _normalize_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", (text or "").lower())
+    return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+
+
+def _price_reply(norm_text: str, db: Session, profile: business.Profile) -> str | None:
+    packages = db.query(Package).filter(Package.is_active.is_(True)).order_by(Package.price).all()
+    if not packages:
+        return None
+    matched = [
+        p for p in packages
+        if _normalize_text(p.name) in norm_text
+        or any(len(tok) >= 4 and tok in norm_text for tok in _normalize_text(p.name).split())
+    ]
+    chosen = matched or packages[:5]
+    lines = [
+        f"- {p.name}: {money(p.price)}" + (f" ({p.duration_minutes} min)" if p.duration_minutes else "")
+        for p in chosen
+    ]
+    header = f"Estos son los valores vigentes en {profile.name}:"
+    footer = "¿Cuál te interesa o para qué fecha quieres reservar?"
+    return "\n".join([header, *lines, footer])
+
+
+def _hours_reply(db: Session, profile: business.Profile) -> str:
+    cfg = autoreply.config(db)
+    day_nums = [int(d) for d in cfg.weekdays.split(",") if d.strip().isdigit() and 1 <= int(d) <= 7]
+    if day_nums == list(range(day_nums[0], day_nums[-1] + 1)) and len(day_nums) >= 2:
+        days_text = f"de {DIAS[day_nums[0] - 1]} a {DIAS[day_nums[-1] - 1]}"
+    else:
+        days_text = ", ".join(DIAS[d - 1] for d in day_nums) or "según agenda"
+    reply = f"En {profile.name} atendemos {days_text} de {cfg.open_time} a {cfg.close_time}."
+    if profile.booking_times:
+        reply += f" Horarios de reserva: {profile.booking_times}."
+    return reply
+
+
+def _location_reply(profile: business.Profile) -> str:
+    parts = [p.strip() for p in (profile.address, profile.location_text) if p and p.strip()]
+    if parts:
+        reply = f"Estamos en {' · '.join(parts)}."
+        if profile.contact_phone:
+            reply += f" Teléfono: {profile.contact_phone}."
+        return reply
+    return f"En {profile.name} aún no tenemos una dirección publicada aquí; escríbenos por este chat y te indicamos cómo llegar."
+
+
 def _fallback_reply(user_message: str, db: Session) -> str:
-    text = user_message.lower()
+    text = _normalize_text(user_message)
     fallback = read_message_content_settings(db)["ai_fallback"]
+    profile = business.profile(db)
 
-    if any(k in text for k in ["precio", "cuanto", "cuánto", "costo", "tarifa", "valor", "reserv", *_rubro_keywords()]):
-        return render_message_template(fallback["booking"], {"studio_name": business.profile().name})
+    if any(k in text for k in (
+        "precio", "cuanto", "cuesta", "sale", "valor", "tarifa", "costo", "presupuesto", "cotizacion", "planes", "paquetes", "catalogo"
+    )):
+        price_text = _price_reply(text, db, profile)
+        if price_text:
+            return price_text
 
-    if any(k in text for k in ["galeria", "galería", "descargar", "enlace", "link"]):
-        return render_message_template(fallback["gallery"], {"studio_name": business.profile().name})
+    if any(k in text for k in (
+        "ubicacion", "ubicado", "direccion", "donde esta", "donde queda", "como llegar", "sector", "calle", "comuna", "local", "sucursal", "presencial"
+    )):
+        return _location_reply(profile)
 
-    return render_message_template(fallback["general"], {"studio_name": business.profile().name})
+    if any(k in text for k in ("reserv", "agend", "cita", "turno", "cupo", "pedir hora", "sacar hora", "apartar", "separar")):
+        return render_message_template(fallback["booking"], {"studio_name": profile.name})
+
+    if any(k in text for k in (
+        "horario", "a que hora", "hasta que hora", "abren", "cierran", "abierto", "atienden", "atencion", "trabajan", "que dias", "disponib",
+        "lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo",
+    )):
+        return _hours_reply(db, profile)
+
+    if any(_normalize_text(k) in text for k in _rubro_keywords()):
+        return render_message_template(fallback["booking"], {"studio_name": profile.name})
+
+    if any(k in text for k in ("galeria", "descargar", "enlace", "link", "mis fotos", "entrega")):
+        return render_message_template(fallback["gallery"], {"studio_name": profile.name})
+
+    return render_message_template(fallback["general"], {"studio_name": profile.name})
 
 
 def _get_provider_priority(ai_cfg: AIConfig) -> list[str]:
