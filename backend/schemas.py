@@ -796,3 +796,12 @@ class BusinessStatsOut(BaseModel):
     top_services: list[TopServiceItem]
 
 
+class ClientPrivacyIn(BaseModel):
+    marketing_opt_in: bool
+
+
+class ClientPrivacyOut(BaseModel):
+    client_id: int
+    marketing_opt_in: bool
+
+

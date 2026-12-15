@@ -72,6 +72,7 @@ class Client(Base):
     notes: Mapped[str] = mapped_column(Text, default="")
     # Campos propios del rubro: {clave: valor}.
     extra: Mapped[dict] = mapped_column(JSON, default=dict)
+    marketing_opt_in: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     portal_account: Mapped["ClientPortalAccount | None"] = relationship("ClientPortalAccount", back_populates="client", cascade="all, delete-orphan", uselist=False)
 

@@ -211,6 +211,12 @@ def _handoff_columns(conn: Connection) -> None:
             conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
 
 
+def _client_privacy_column(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if inspector.has_table("clients") and "marketing_opt_in" not in {c["name"] for c in inspector.get_columns("clients")}:
+        conn.execute(text("ALTER TABLE clients ADD COLUMN marketing_opt_in BOOLEAN DEFAULT FALSE"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -228,6 +234,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (13, "mensajes quitados de la bandeja", _message_hidden_column),
     (14, "no leídos, fijar, silenciar y bloquear chats", _chat_organize_columns),
     (15, "traspaso entre la IA y la persona", _handoff_columns),
+    (16, "permiso de promociones del cliente", _client_privacy_column),
 )
 
 

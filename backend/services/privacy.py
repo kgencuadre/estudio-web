@@ -5,7 +5,16 @@ import re
 from sqlalchemy.orm import Session
 
 from backend.services import terms
-from backend.models import Client, Conversation
+from backend.models import (
+    Appointment,
+    Booking,
+    Client,
+    ClientReview,
+    Conversation,
+    Message,
+    UnansweredQuestion,
+    WhatsAppOptOut,
+)
 
 MIN_PHONE_DIGITS = 8
 MIN_NAME_LENGTH = 3
@@ -51,3 +60,116 @@ def anonymize(text: str, names: set[str]) -> str:
         pattern = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
         clean = re.sub(rf"\b(?:{pattern})\b", "[nombre]", clean, flags=re.IGNORECASE)
     return clean
+
+
+def _digits(phone: str) -> str:
+    return "".join(ch for ch in (phone or "") if ch.isdigit())
+
+
+def set_marketing_opt_in(db: Session, client_id: int, opt_in: bool) -> Client | None:
+    cl = db.get(Client, client_id)
+    if not cl:
+        return None
+    cl.marketing_opt_in = opt_in
+    digits = _digits(cl.phone)
+    if digits:
+        existing = db.query(WhatsAppOptOut).filter(WhatsAppOptOut.phone == digits).first()
+        if not opt_in and not existing:
+            db.add(WhatsAppOptOut(phone=digits, reason="privacidad"))
+        elif opt_in and existing:
+            db.delete(existing)
+    db.commit()
+    db.refresh(cl)
+    return cl
+
+
+def export_client_data(db: Session, client_id: int) -> dict | None:
+    cl = db.get(Client, client_id)
+    if not cl:
+        return None
+    appts = db.query(Appointment).filter(Appointment.client_id == client_id).order_by(Appointment.id.asc()).all()
+    bookings = db.query(Booking).filter(Booking.client_id == client_id).order_by(Booking.id.asc()).all()
+    convs = db.query(Conversation).filter(Conversation.client_id == client_id).order_by(Conversation.id.asc()).all()
+    reviews = db.query(ClientReview).filter(ClientReview.client_id == client_id).order_by(ClientReview.id.asc()).all()
+    return {
+        "client": {
+            "id": cl.id,
+            "name": cl.name,
+            "phone": cl.phone,
+            "email": cl.email,
+            "notes": cl.notes,
+            "marketing_opt_in": bool(cl.marketing_opt_in),
+            "extra": cl.extra or {},
+            "created_at": cl.created_at.isoformat() if cl.created_at else None,
+        },
+        "appointments": [
+            {"id": a.id, "title": a.title, "date": a.date, "time": a.time, "status": a.status, "notes": a.notes}
+            for a in appts
+        ],
+        "bookings": [
+            {"id": b.id, "package_name": b.package_name, "preferred_date": b.preferred_date, "status": b.status, "message": b.message}
+            for b in bookings
+        ],
+        "conversations": [
+            {
+                "id": cv.id,
+                "channel": cv.channel,
+                "phone": cv.phone,
+                "contact_name": cv.contact_name,
+                "messages": [
+                    {"role": m.role, "content": m.content, "created_at": m.created_at.isoformat() if m.created_at else None}
+                    for m in db.query(Message).filter(Message.conversation_id == cv.id).order_by(Message.id.asc()).all()
+                ],
+            }
+            for cv in convs
+        ],
+        "reviews": [
+            {"id": r.id, "rating": r.rating, "comment": r.comment, "status": r.status}
+            for r in reviews
+        ],
+    }
+
+
+def erase_client_data(db: Session, client_id: int) -> bool:
+    """Borra todos los datos personales de un cliente sin dejar su nombre ni teléfono."""
+    cl = db.get(Client, client_id)
+    if not cl:
+        return False
+
+    tail = _digits(cl.phone)[-8:] if len(_digits(cl.phone)) >= 8 else ""
+    convs = [
+        cv for cv in db.query(Conversation).all()
+        if cv.client_id == client_id or (tail and _digits(cv.phone).endswith(tail))
+    ]
+    conv_ids = [cv.id for cv in convs]
+    if conv_ids:
+        db.query(UnansweredQuestion).filter(UnansweredQuestion.conversation_id.in_(conv_ids)).delete(synchronize_session=False)
+        for cv in convs:
+            db.delete(cv)
+
+    for appt in db.query(Appointment).all():
+        if appt.client_id == client_id or (tail and _digits(appt.phone).endswith(tail)) or appt.client_name == cl.name:
+            appt.client_id = None
+            appt.client_name = "Eliminado"
+            appt.phone = ""
+            appt.notes = ""
+
+    db.query(Booking).filter(Booking.client_id == client_id).delete(synchronize_session=False)
+    if tail:
+        for b in db.query(Booking).all():
+            if _digits(b.phone).endswith(tail) or b.name == cl.name:
+                db.delete(b)
+
+    db.query(ClientReview).filter(ClientReview.client_id == client_id).delete(synchronize_session=False)
+    for rev in db.query(ClientReview).all():
+        if rev.author == cl.name:
+            db.delete(rev)
+
+    if tail:
+        for opt in db.query(WhatsAppOptOut).all():
+            if _digits(opt.phone).endswith(tail):
+                db.delete(opt)
+
+    db.delete(cl)
+    db.commit()
+    return True

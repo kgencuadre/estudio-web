@@ -100,10 +100,12 @@ from backend.schemas import (
     SalesFunnelItem,
     SalesFunnelOut,
     BusinessStatsOut,
+    ClientPrivacyIn,
+    ClientPrivacyOut,
     Testimonial,
     ProcessStep,
 )
-from backend.services import followup, knowledge, reminders, stats as business_stats
+from backend.services import followup, knowledge, privacy, reminders, stats as business_stats
 from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
@@ -2174,3 +2176,39 @@ def get_sales_funnel(
 @router.get("/business-stats", response_model=BusinessStatsOut)
 def get_business_stats(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     return business_stats.compute_business_stats(db)
+
+
+@router.put("/clients/{client_id}/privacy", response_model=ClientPrivacyOut)
+def update_client_privacy(
+    client_id: int,
+    payload: ClientPrivacyIn,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    cl = privacy.set_marketing_opt_in(db, client_id, payload.marketing_opt_in)
+    if not cl:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return ClientPrivacyOut(client_id=cl.id, marketing_opt_in=bool(cl.marketing_opt_in))
+
+
+@router.get("/clients/{client_id}/export")
+def export_client_privacy_data(
+    client_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    data = privacy.export_client_data(db, client_id)
+    if not data:
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return data
+
+
+@router.delete("/clients/{client_id}/erase")
+def erase_client_privacy_data(
+    client_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    if not privacy.erase_client_data(db, client_id):
+        raise HTTPException(status_code=404, detail="Cliente no encontrado")
+    return {"ok": True}
