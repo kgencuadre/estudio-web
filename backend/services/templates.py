@@ -28,7 +28,7 @@ def window_status(db: Session, conv: Conversation) -> dict[str, Any]:
         .first()
     )
     if not last_user or not last_user.created_at:
-        return {"open": False, "seconds_left": 0, "requires_template": True}
+        return {"open": True, "seconds_left": None, "requires_template": False}
 
     expires_at = _aware(last_user.created_at) + timedelta(hours=24)
     remaining = int((expires_at - utcnow()).total_seconds())

@@ -13,14 +13,16 @@ async def deliver_text(conv: Conversation, text: str, *, db: Session | None = No
     if not reaches_meta(conv.channel, conv.session_key, conv.phone):
         return False, False
     whatsapp = conv.channel == "whatsapp"
-    if whatsapp and db is not None:
+    if db is not None:
         from backend.services.templates import window_status
 
         if window_status(db, conv)["requires_template"]:
-            raise HTTPException(
-                status_code=400,
-                detail="La ventana de 24 horas se cerró. Usa una plantilla aprobada para escribir al cliente.",
+            detail = (
+                "La ventana de 24 horas se cerró. Usa una plantilla aprobada para escribir al cliente."
+                if whatsapp
+                else "Pasaron más de 24 horas desde el último mensaje en Instagram."
             )
+            raise HTTPException(status_code=400, detail=detail)
     if whatsapp:
         result = await send_whatsapp_text(conv.phone, text)
     else:

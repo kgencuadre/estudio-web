@@ -12,6 +12,7 @@ from backend.services.agent import process_chat_message
 from backend.services.auth import verify_admin_token
 from backend.services.instagram import send_instagram_text
 from backend.services.message_buffer import buffer_and_dispatch_webhook
+from backend.services.meta import apply_whatsapp_reaction, apply_whatsapp_status
 
 router = APIRouter(prefix="/api/instagram", tags=["instagram"])
 
@@ -62,10 +63,30 @@ async def receive_instagram_webhook(request: Request, db: Session = Depends(get_
 
     for entry in entries:
         for event in entry.get("messaging", []):
+            if "reaction" in event:
+                react = event.get("reaction") or {}
+                emoji = react.get("emoji", "") if react.get("action", "react") != "unreact" else ""
+                if apply_whatsapp_reaction(db, {"reaction": {"message_id": react.get("mid", ""), "emoji": emoji}}):
+                    processed += 1
+                continue
+
+            if "delivery" in event:
+                for mid in (event.get("delivery") or {}).get("mids") or []:
+                    if apply_whatsapp_status(db, {"id": mid, "status": "delivered"}):
+                        processed += 1
+                continue
+
+            if "read" in event:
+                read_mid = (event.get("read") or {}).get("mid", "")
+                if read_mid and apply_whatsapp_status(db, {"id": read_mid, "status": "read"}):
+                    processed += 1
+                continue
+
             msg = event.get("message", {})
             if msg.get("is_echo"):
                 continue
-            text_body = (msg.get("text") or "").strip()
+            postback = event.get("postback") or {}
+            text_body = (msg.get("text") or postback.get("title") or "").strip()
             if not text_body and msg.get("attachments"):
                 kinds = {str(item.get("type", "")).lower() for item in msg["attachments"]}
                 if "image" in kinds:
@@ -80,12 +101,13 @@ async def receive_instagram_webhook(request: Request, db: Session = Depends(get_
             if not sender_id or not text_body:
                 continue
 
+            ext_id = (msg.get("mid") or postback.get("mid") or "").strip()
             queued = await buffer_and_dispatch_webhook(
                 channel="instagram",
                 session_key=f"ig:{sender_id}",
                 user_message=text_body,
                 client_name=f"IG:{sender_id}",
-                external_id=(msg.get("mid") or "").strip(),
+                external_id=ext_id,
                 send_reply=lambda r, to=sender_id: send_instagram_text(to, r),
             )
             if queued:
