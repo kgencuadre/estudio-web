@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getAdminToken } from '../api';
+import { apiFetch, getAdminToken } from '../../api';
+import { t } from '../../lib/terms';
 import { startCallRecorder, uploadCallRecording, type CallRecorder } from './callRecorder';
 
 export interface IncomingCall {
@@ -7,9 +8,25 @@ export interface IncomingCall {
   caller_name: string;
   phone: string;
   created_at: number;
+  /** Llamada saliente que aún no contesta el visitante. */
+  calling?: boolean;
 }
 
-const ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+const FALLBACK_ICE_SERVERS: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }];
+
+async function loadIceServers(): Promise<RTCIceServer[]> {
+  try {
+    const data = await apiFetch<{ ice_servers: RTCIceServer[] }>('/api/admin/calls/ice', {}, true);
+    return data.ice_servers?.length ? data.ice_servers : FALLBACK_ICE_SERVERS;
+  } catch {
+    return FALLBACK_ICE_SERVERS;
+  }
+}
+
+const END_NOTICES: Record<string, string> = {
+  rejected: t('{El|La cliente} rechazó la llamada.'),
+  timeout: t('{El|La cliente} no contestó.'),
+};
 
 function wsUrl(path: string): string {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -51,6 +68,7 @@ export function useAdminCall(authenticated: boolean) {
   const recorderRef = useRef<CallRecorder | null>(null);
   const activeIdRef = useRef<string>('');
   const incomingIdRef = useRef<string>('');
+  const cancelOutboundRef = useRef(false);
 
   const cleanupPeer = useCallback(() => {
     const recorder = recorderRef.current;
@@ -116,6 +134,7 @@ export function useAdminCall(authenticated: boolean) {
           call?: IncomingCall;
           calls?: IncomingCall[];
           call_id?: string;
+          reason?: string;
           sdp?: RTCSessionDescriptionInit;
           candidate?: RTCIceCandidateInit;
         };
@@ -152,10 +171,31 @@ export function useAdminCall(authenticated: boolean) {
           }
           return;
         }
+        if (msg.type === 'outbound_started' && msg.call) {
+          if (cancelOutboundRef.current) {
+            cancelOutboundRef.current = false;
+            ws.send(JSON.stringify({ type: 'hangup', call_id: msg.call.call_id }));
+            return;
+          }
+          activeIdRef.current = msg.call.call_id;
+          setActive({ ...msg.call, calling: true });
+          return;
+        }
+        if (msg.type === 'visitor_offline') {
+          cleanupPeer();
+          setActive(null);
+          setNotice(t('{El|La cliente} ya no está en la web.'));
+          return;
+        }
+        if (msg.type === 'accepted' && msg.call_id === activeIdRef.current) {
+          setElapsed(0);
+          setActive((current) => (current ? { ...current, calling: false } : current));
+          return;
+        }
         if (msg.type === 'ended' && msg.call_id === activeIdRef.current) {
           cleanupPeer();
           setActive(null);
-          setNotice('El visitante colgó la llamada.');
+          setNotice(END_NOTICES[msg.reason ?? ''] ?? 'El visitante colgó la llamada.');
           return;
         }
         if (msg.type === 'offer' && msg.sdp && msg.call_id === activeIdRef.current && pcRef.current) {
@@ -203,29 +243,25 @@ export function useAdminCall(authenticated: boolean) {
     };
   }, [authenticated, cleanupPeer]);
 
-  const accept = useCallback(async () => {
-    if (!incoming || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+  /** Micrófono y conexión de audio listos para una llamada, entrante o saliente. */
+  const preparePeer = useCallback(async (): Promise<boolean> => {
     if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
       setNotice('Este navegador no soporta llamadas WebRTC.');
-      return;
+      return false;
     }
-
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setNotice('No se pudo usar el micrófono. Revisa el permiso del navegador.');
-      return;
+      return false;
     }
-
-    const current = incoming;
     streamRef.current = stream;
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: await loadIceServers() });
     pcRef.current = pc;
     for (const track of stream.getTracks()) {
       pc.addTrack(track, stream);
     }
-
     pc.ontrack = (event) => {
       const audio = remoteAudioRef.current;
       if (audio && event.streams[0]) {
@@ -234,24 +270,46 @@ export function useAdminCall(authenticated: boolean) {
         if (!recorderRef.current) recorderRef.current = startCallRecorder(stream, event.streams[0]);
       }
     };
-
     pc.onicecandidate = (event) => {
-      if (event.candidate && wsRef.current?.readyState === WebSocket.OPEN) {
+      if (event.candidate && activeIdRef.current && wsRef.current?.readyState === WebSocket.OPEN) {
         wsRef.current.send(JSON.stringify({
           type: 'ice',
-          call_id: current.call_id,
+          call_id: activeIdRef.current,
           candidate: event.candidate.toJSON(),
         }));
       }
     };
+    return true;
+  }, []);
 
+  const accept = useCallback(async () => {
+    if (!incoming || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    const current = incoming;
+    if (!(await preparePeer())) return;
     activeIdRef.current = current.call_id;
     incomingIdRef.current = '';
     setIncoming(null);
     setActive(current);
     setNotice('');
-    wsRef.current.send(JSON.stringify({ type: 'accept', call_id: current.call_id }));
-  }, [incoming]);
+    wsRef.current?.send(JSON.stringify({ type: 'accept', call_id: current.call_id }));
+  }, [incoming, preparePeer]);
+
+  /** Llama a un cliente que sigue en la web; él verá Aceptar o Rechazar. */
+  const callVisitor = useCallback(async (logId: number, name: string, phone: string) => {
+    if (active || incoming) {
+      setNotice('Ya hay una llamada en curso.');
+      return;
+    }
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      setNotice('Sin conexión con el servidor de llamadas. Intenta de nuevo.');
+      return;
+    }
+    cancelOutboundRef.current = false;
+    if (!(await preparePeer())) return;
+    setNotice('');
+    setActive({ call_id: '', caller_name: name, phone, created_at: Date.now() / 1000, calling: true });
+    wsRef.current?.send(JSON.stringify({ type: 'call_visitor', log_id: logId }));
+  }, [active, incoming, preparePeer]);
 
   const reject = useCallback(() => {
     if (!incoming) return;
@@ -266,6 +324,8 @@ export function useAdminCall(authenticated: boolean) {
     const id = active?.call_id || activeIdRef.current;
     if (id && wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify({ type: 'hangup', call_id: id }));
+    } else if (!id) {
+      cancelOutboundRef.current = true;
     }
     cleanupPeer();
     setActive(null);
@@ -292,6 +352,7 @@ export function useAdminCall(authenticated: boolean) {
     notice,
     remoteAudioRef,
     accept,
+    callVisitor,
     reject,
     hangup,
     toggleMute,

@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     CALENDAR_TIMEZONE: str = "America/Santiago"
     # Dirección pública de la web (https://…). Sin ella no se envían enlaces de recuperación.
     PUBLIC_URL: str = ""
+    # TURN de Cloudflare (Realtime): ayuda a que las llamadas conecten tras NAT estrictos.
+    CLOUDFLARE_TURN_KEY_ID: str = ""
+    CLOUDFLARE_TURN_API_TOKEN: str = ""
 
     @field_validator("ADMIN_SECRET")
     @classmethod

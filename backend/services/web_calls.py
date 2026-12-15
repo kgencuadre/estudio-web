@@ -1,6 +1,7 @@
 """Señalización WebRTC en memoria para llamadas desde la web hacia el panel."""
 from __future__ import annotations
 
+import asyncio
 import hmac
 import secrets
 import time
@@ -13,7 +14,7 @@ from backend.services import web_call_log
 
 CallState = Literal["ringing", "active", "ended"]
 
-DEFAULT_ICE_SERVERS = [{"urls": "stun:stun.l.google.com:19302"}]
+from backend.services.turn import DEFAULT_ICE_SERVERS, get_ice_servers  # noqa: E402,F401
 
 
 @dataclass
@@ -30,6 +31,8 @@ class CallSession:
     admin_ws: WebSocket | None = None
     pending_offer: dict | None = None
     pending_client_ice: list[dict] = field(default_factory=list)
+    outbound: bool = False
+    visitor_id: str = ""
 
     def summary(self) -> dict:
         return {
@@ -58,6 +61,7 @@ class WebCallHub:
         self.ring_ttl_seconds = ring_ttl_seconds
         self.calls: dict[str, CallSession] = {}
         self.admin_sockets: dict[WebSocket, str] = {}
+        self.presence: dict[str, WebSocket] = {}
 
     def has_admin_online(self) -> bool:
         return len(self.admin_sockets) > 0
@@ -65,6 +69,7 @@ class WebCallHub:
     def reset(self) -> None:
         self.calls.clear()
         self.admin_sockets.clear()
+        self.presence.clear()
 
     async def prune_expired(self) -> None:
         now = time.time()
@@ -76,6 +81,60 @@ class WebCallHub:
                 to_remove.append(call_id)
         for call_id in to_remove:
             self.calls.pop(call_id, None)
+
+    def is_visitor_online(self, visitor_id: str) -> bool:
+        return bool(visitor_id) and visitor_id in self.presence
+
+    def register_presence(self, visitor_id: str, ws: WebSocket) -> None:
+        self.presence[visitor_id] = ws
+
+    def unregister_presence(self, visitor_id: str, ws: WebSocket) -> None:
+        if self.presence.get(visitor_id) is ws:
+            self.presence.pop(visitor_id, None)
+
+    async def start_outbound(
+        self, admin_ws: WebSocket, visitor_id: str, caller_name: str, phone: str, ice_servers: list[dict]
+    ) -> CallSession | None:
+        """El panel llama a un visitante que sigue en la web: él ve aceptar o rechazar."""
+        visitor_ws = self.presence.get(visitor_id)
+        if visitor_ws is None:
+            await _safe_send(admin_ws, {"type": "visitor_offline"})
+            return None
+        call = self.create_call(caller_name=caller_name, phone=phone)
+        call.outbound = True
+        call.visitor_id = visitor_id
+        call.admin_ws = admin_ws
+        call.answered_by = self.admin_sockets.get(admin_ws, "")
+        web_call_log.log_created(call.call_id, call.caller_name, call.phone, visitor_id, "saliente")
+        invite = {
+            "type": "invite",
+            "call_id": call.call_id,
+            "client_token": call.client_token,
+            "ice_servers": ice_servers,
+        }
+        if not await _safe_send(visitor_ws, invite):
+            self.presence.pop(visitor_id, None)
+            await self.end_call(call.call_id, reason="timeout")
+            await _safe_send(admin_ws, {"type": "visitor_offline"})
+            return None
+        await _safe_send(admin_ws, {"type": "outbound_started", "call": call.summary()})
+        asyncio.create_task(self._expire_ringing(call.call_id))
+        return call
+
+    async def _expire_ringing(self, call_id: str) -> None:
+        await asyncio.sleep(self.ring_ttl_seconds)
+        call = self.calls.get(call_id)
+        if call is not None and call.state == "ringing":
+            await self.end_call(call_id, reason="timeout")
+
+    async def client_connected(self, call: CallSession) -> None:
+        """En una llamada saliente, abrir la conexión es aceptar la invitación."""
+        if not call.outbound or call.state != "ringing":
+            return
+        call.state = "active"
+        web_call_log.log_answered(call.call_id, call.answered_by)
+        await _safe_send(call.client_ws, {"type": "accepted", "call_id": call.call_id})
+        await _safe_send(call.admin_ws, {"type": "accepted", "call_id": call.call_id})
 
     def create_call(self, caller_name: str = "", phone: str = "") -> CallSession:
         call_id = secrets.token_urlsafe(9)
@@ -113,19 +172,19 @@ class WebCallHub:
     async def register_admin(self, ws: WebSocket, author: str) -> None:
         await self.prune_expired()
         self.admin_sockets[ws] = author
-        ringing = [c.summary() for c in self.calls.values() if c.state == "ringing"]
+        ringing = [c.summary() for c in self.calls.values() if c.state == "ringing" and not c.outbound]
         await _safe_send(ws, {"type": "active_calls", "calls": ringing})
 
     async def unregister_admin(self, ws: WebSocket) -> None:
         self.admin_sockets.pop(ws, None)
         for call_id, call in list(self.calls.items()):
-            if call.admin_ws is ws and call.state == "active":
+            if call.admin_ws is ws and (call.state == "active" or call.outbound):
                 await self.end_call(call_id, reason="admin_disconnected")
 
     async def accept_call(self, call_id: str, admin_ws: WebSocket, author: str) -> bool:
         await self.prune_expired()
         call = self.calls.get(call_id)
-        if call is None or call.state != "ringing":
+        if call is None or call.state != "ringing" or call.outbound:
             await _safe_send(admin_ws, {"type": "call_unavailable", "call_id": call_id})
             return False
         call.state = "active"
@@ -153,6 +212,8 @@ class WebCallHub:
         await _safe_send(call.client_ws, payload)
         await _safe_send(call.admin_ws, payload)
         await self.notify_admins({"type": "call_ended", "call_id": call_id, "reason": reason}, exclude=call.admin_ws)
+        if call.outbound:
+            await _safe_send(self.presence.get(call.visitor_id), {"type": "invite_ended", "call_id": call_id})
 
     async def relay_from_client(self, call_id: str, data: dict) -> None:
         call = self.calls.get(call_id)
@@ -160,7 +221,7 @@ class WebCallHub:
             return
         kind = data.get("type")
         if kind == "hangup":
-            await self.end_call(call_id, reason="client_hangup")
+            await self.end_call(call_id, reason="rejected" if call.state == "ringing" and call.outbound else "client_hangup")
             return
         if kind == "offer":
             sdp = data.get("sdp")

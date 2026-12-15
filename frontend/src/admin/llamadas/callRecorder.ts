@@ -1,4 +1,4 @@
-import { getAdminToken } from '../api';
+import { getAdminToken } from '../../api';
 
 const MIME_CANDIDATES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
 const MIN_RECORDING_BYTES = 1024;

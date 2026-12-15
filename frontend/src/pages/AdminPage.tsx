@@ -8,8 +8,8 @@ import { Shell } from '../admin/Shell';
 import { PackageModal } from '../admin/catalogo/PackageModal';
 import { Sidebar } from '../admin/Sidebar';
 import { Toast } from '../admin/Toast';
-import { IncomingCallBanner } from '../admin/IncomingCallBanner';
-import { useAdminCall } from '../admin/useAdminCall';
+import { IncomingCallBanner } from '../admin/llamadas/IncomingCallBanner';
+import { useAdminCall } from '../admin/llamadas/useAdminCall';
 import { usePanel } from '../admin/usePanel';
 
 export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean }) {
@@ -42,7 +42,10 @@ export function AdminPage({ standaloneChat = false }: { standaloneChat?: boolean
         sidebar={!standaloneChat && renderSidebarContent()}
         header={<Header standaloneChat={standaloneChat} tab={tab} stats={datos.stats} sesion={sesion} />}
       >
-        <Contenido panel={panel} />
+        <Contenido
+          panel={panel}
+          llamar={{ ocupado: Boolean(adminCall.active || adminCall.incoming), llamar: adminCall.callVisitor }}
+        />
       </Shell>
 
       {!standaloneChat && <Asistente />}

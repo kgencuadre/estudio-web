@@ -4,6 +4,7 @@ import { CONTROL, FOCUS_RING } from '../ui/styles';
 import { ChatComposer } from './chat/ChatComposer';
 import { ChatMessages } from './chat/ChatMessages';
 import { WebCallBar } from './chat/WebCallBar';
+import { WebCallInvite } from './chat/WebCallInvite';
 import { useChat } from './chat/useChat';
 import { useChatFocus } from './chat/useChatFocus';
 import { useOverForm } from './chat/useOverForm';
@@ -29,7 +30,7 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
   const focus = useChatFocus(open, fullPage, overForm);
   const viewport = useViewportVars();
   const chat = useChat(open, greeting || `¡Hola! Soy el asistente de ${studioName}. ${t('¿Qué {servicio} te interesa? Puedo recomendarte {servicios} y precios')}${on('agenda') ? ', y ayudarte a reservar.' : '.'}`, errorMessage);
-  const call = useWebCall(chat.phone);
+  const call = useWebCall(chat.phone, callsEnabled);
 
   useEffect(() => {
     if (!open || fullPage) return;
@@ -40,16 +41,23 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
     return () => { window.removeEventListener('keydown', close); document.body.style.overflow = previous; };
   }, [open, fullPage]);
 
+  const invitation = call.invite && <WebCallInvite studioName={studioName} onAccept={() => { setOpen(true); void call.acceptInvite(); }} onDecline={call.declineInvite} />;
+
   if (!open) {
-    if (overForm) return null;
+    if (overForm) return invitation || null;
     return (
+      <>
+      {invitation}
       <button ref={focus.bubble} type="button" data-chat-bubble onClick={() => setOpen(true)} aria-label={buttonLabel} title={buttonLabel} className={`fixed right-4 bottom-4 z-[60] inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-ui-brand text-ui-on-brand shadow-ui hover:bg-ui-brand-hover ${FOCUS_RING}`}>
         <MessageCircle aria-hidden="true" className="h-6 w-6" />
       </button>
+      </>
     );
   }
 
   return (
+    <>
+    {invitation}
     <div style={viewport} className={fullPage ? 'fixed inset-x-0 top-(--chat-top) h-(--chat-height) bg-ui-bg font-ui' : 'fixed right-5 bottom-5 z-[60] font-ui'}>
       <div ref={focus.dialog} tabIndex={-1} onKeyDown={focus.onKeyDown} aria-modal={focus.modal || undefined} data-chat role={fullPage ? undefined : 'dialog'} aria-label={fullPage ? undefined : buttonLabel} className={`flex flex-col overflow-hidden border-ui-border bg-ui-bg text-ui-text ${fullPage ? 'mx-auto h-full w-full max-w-2xl sm:border-x' : FLOATING}`}>
         <div className="flex items-center justify-between gap-2 border-b border-ui-border bg-ui-surface px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
@@ -99,5 +107,6 @@ export function ChatWidget({ studioName, fullPage = false, greeting, buttonLabel
         <ChatComposer sending={chat.sending} placeholder={inputPlaceholder} sendLabel={sendLabel} uploadTitle={uploadTitle} onText={(text) => void chat.sendText(text)} onImage={(file) => void chat.sendImage(file)} />
       </div>
     </div>
+    </>
   );
 }

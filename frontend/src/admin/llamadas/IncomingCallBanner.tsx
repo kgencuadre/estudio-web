@@ -1,5 +1,5 @@
 import { Mic, MicOff, Phone, PhoneOff, X } from 'lucide-react';
-import { formatDuration } from '../components/chat/useWebCall';
+import { formatDuration } from '../../components/chat/useWebCall';
 import type { IncomingCall } from './useAdminCall';
 
 interface Props {
@@ -66,7 +66,9 @@ export function IncomingCallBanner({
       {!incoming && active && (
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-emerald-300">En llamada · {formatDuration(elapsed)}</p>
+            <p className="truncate text-sm font-bold text-emerald-300">
+              {active.calling ? 'Llamando… esperando respuesta' : `En llamada · ${formatDuration(elapsed)}`}
+            </p>
             <p className="truncate text-xs text-zinc-300">{active.caller_name}{active.phone ? ` · ${active.phone}` : ''}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">

@@ -1,5 +1,5 @@
 import {
-  BookOpen, Calendar, Image as ImageIcon, Inbox, Kanban, LayoutDashboard, Mail, MessageSquare, Package as PackageIcon,
+  BookOpen, Calendar, Image as ImageIcon, Inbox, Kanban, LayoutDashboard, Mail, MessageSquare, Package as PackageIcon, Phone,
   Settings, ShoppingCart, Sparkles, TrendingUp, Users, Workflow,
 } from 'lucide-react';
 import type { DashboardStats, Tab } from './comun';
@@ -35,6 +35,7 @@ export function grupos(stats: DashboardStats | null, sinLeer: number, citas: num
       title: 'Bandeja',
       items: [
         { id: 'chats', label: 'Bandeja', icon: MessageSquare, badge: sinLeer || undefined },
+        { id: 'calls', label: 'Llamadas', icon: Phone },
         { id: 'emails', label: 'Correos', icon: Mail },
       ],
     },
@@ -74,6 +75,7 @@ export const activeMeta: Record<Tab, { title: string; subtitle: string }> = {
   seguimiento: { title: 'Seguimiento de ventas', subtitle: 'Embudo por etapas y conversaciones que se enfriaron' },
   tablero: { title: 'Tablero de trabajo', subtitle: 'Organiza cada trabajo por columnas desde que se confirma hasta que se entrega' },
   chats: { title: 'Bandeja', subtitle: 'Simulador local e historial unificado de conversaciones' },
+  calls: { title: 'Llamadas', subtitle: t('Llamadas de voz desde la web: registro, grabaciones y llamadas a {clientes} que siguen en la página') },
   emails: { title: 'Correos Electrónicos', subtitle: on('galerias') ? 'Envía enlaces de galerías, seguimientos y políticas desde otro Gmail' : 'Envía seguimientos y políticas desde otro Gmail' },
   messages: { title: 'Mensajes y respuestas', subtitle: 'Plantillas automáticas de correo e instrucciones de respuesta del asistente' },
   ai: { title: 'Entrenamiento del Asistente IA', subtitle: 'Personalidad, flujo de venta, FAQ y ejemplos reales' },

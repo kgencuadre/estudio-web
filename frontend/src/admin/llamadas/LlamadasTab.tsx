@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api';
-import { LlamadasRegistro } from './LlamadasRegistro';
+import { t } from '../../lib/terms';
+import { LlamadasRegistro, type LlamarCliente } from './LlamadasRegistro';
 
-export function LlamadasPanel() {
+export function LlamadasTab({ llamar }: { llamar: LlamarCliente }) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [turnConfigured, setTurnConfigured] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    apiFetch<{ web_calls_enabled: boolean }>('/api/admin/calls/config', {}, true)
-      .then((data) => setEnabled(data.web_calls_enabled))
+    apiFetch<{ web_calls_enabled: boolean; turn_configured?: boolean }>('/api/admin/calls/config', {}, true)
+      .then((data) => {
+        setEnabled(data.web_calls_enabled);
+        setTurnConfigured(Boolean(data.turn_configured));
+      })
       .catch(() => setMessage('No se pudo cargar el estado de las llamadas web.'));
   }, []);
 
@@ -31,7 +36,8 @@ export function LlamadasPanel() {
   };
 
   return (
-    <section className="mb-5 max-w-3xl rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
+    <div className="max-w-3xl">
+    <section className="mb-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-52">
           <h2 className="font-bold text-white">Llamadas desde la web</h2>
@@ -56,7 +62,16 @@ export function LlamadasPanel() {
         )}
       </div>
       {message && <p role="status" className="mt-2 text-sm text-amber-300">{message}</p>}
-      <LlamadasRegistro />
+      {turnConfigured === false && (
+        <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200">
+          {t('Sin servidor TURN: si la red {del|de la cliente} bloquea la llamada directa, el audio puede no conectar.')}
+          Crea una clave TURN en Cloudflare (Realtime → TURN) y pon CLOUDFLARE_TURN_KEY_ID y CLOUDFLARE_TURN_API_TOKEN en el .env del servidor.
+        </p>
+      )}
     </section>
+    <section className="mb-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
+      <LlamadasRegistro llamar={llamar} />
+    </section>
+    </div>
   );
 }

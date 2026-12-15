@@ -20,7 +20,32 @@ export function formatDuration(seconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function useWebCall(phone: string) {
+const VISITOR_KEY = 'studio_visitor_id';
+const PRESENCE_RETRY_MS = 5000;
+const INVITE_MAX_MS = 65000;
+
+interface CallInvite extends CallCreated {
+  type?: string;
+}
+
+/** Identificador aleatorio y anónimo del navegador: permite que el estudio llame si sigues en la web. */
+function getVisitorId(): string {
+  try {
+    const saved = window.localStorage.getItem(VISITOR_KEY);
+    if (saved && /^[A-Za-z0-9_-]{16,40}$/.test(saved)) return saved;
+    const bytes = new Uint8Array(18);
+    window.crypto.getRandomValues(bytes);
+    const fresh = Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 32);
+    window.localStorage.setItem(VISITOR_KEY, fresh);
+    return fresh;
+  } catch {
+    return '';
+  }
+}
+
+export function useWebCall(phone: string, callsEnabled = true) {
+  const [visitorId] = useState(getVisitorId);
+  const [invite, setInvite] = useState<CallInvite | null>(null);
   const [phase, setPhase] = useState<WebCallPhase>('idle');
   const [muted, setMuted] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -71,40 +96,8 @@ export function useWebCall(phone: string) {
     return () => window.clearInterval(id);
   }, [phase]);
 
-  const start = useCallback(async () => {
-    if (phase === 'connecting' || phase === 'ringing' || phase === 'active') return;
-    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
-      setPhase('error');
-      setNotice('Tu navegador no permite llamadas de voz desde la web.');
-      return;
-    }
-
-    setPhase('connecting');
-    setNotice('');
-
-    let stream: MediaStream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setPhase('error');
-      setNotice('No se pudo usar el micrófono. Revisa el permiso del navegador.');
-      return;
-    }
-    streamRef.current = stream;
-
-    let created: CallCreated;
-    try {
-      created = await apiFetch<CallCreated>('/api/calls/web', {
-        method: 'POST',
-        body: JSON.stringify({ caller_name: 'Visitante web', phone: phone.trim() }),
-      });
-    } catch (error) {
-      cleanup();
-      setPhase('error');
-      setNotice(error instanceof Error ? error.message : 'Las llamadas web no están disponibles.');
-      return;
-    }
-
+  /** Conecta la llamada (creada por el visitante o aceptada desde una invitación del estudio). */
+  const runCall = useCallback(async (created: CallCreated, stream: MediaStream) => {
     const pc = new RTCPeerConnection({ iceServers: created.ice_servers });
     pcRef.current = pc;
     for (const track of stream.getTracks()) {
@@ -195,7 +188,122 @@ export function useWebCall(phone: string) {
         return current;
       });
     };
-  }, [cleanup, phase, phone]);
+  }, [cleanup]);
+
+  const start = useCallback(async () => {
+    if (phase === 'connecting' || phase === 'ringing' || phase === 'active') return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
+      setPhase('error');
+      setNotice('Tu navegador no permite llamadas de voz desde la web.');
+      return;
+    }
+
+    setPhase('connecting');
+    setNotice('');
+
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setPhase('error');
+      setNotice('No se pudo usar el micrófono. Revisa el permiso del navegador.');
+      return;
+    }
+    streamRef.current = stream;
+
+    let created: CallCreated;
+    try {
+      created = await apiFetch<CallCreated>('/api/calls/web', {
+        method: 'POST',
+        body: JSON.stringify({ caller_name: 'Visitante web', phone: phone.trim(), visitor_id: visitorId }),
+      });
+    } catch (error) {
+      cleanup();
+      setPhase('error');
+      setNotice(error instanceof Error ? error.message : 'Las llamadas web no están disponibles.');
+      return;
+    }
+
+    await runCall(created, stream);
+  }, [cleanup, phase, phone, runCall, visitorId]);
+
+  const presenceRef = useRef<WebSocket | null>(null);
+  const phaseRef = useRef<WebCallPhase>('idle');
+  phaseRef.current = phase;
+
+  useEffect(() => {
+    if (!callsEnabled || !visitorId) return;
+    let closed = false;
+    let retry = 0;
+    let expire = 0;
+    const connect = () => {
+      const ws = new WebSocket(wsUrl(`/api/calls/presence?visitor=${encodeURIComponent(visitorId)}`));
+      presenceRef.current = ws;
+      ws.onmessage = (event) => {
+        let msg: CallInvite & { type?: string };
+        try {
+          msg = JSON.parse(String(event.data));
+        } catch {
+          return;
+        }
+        if (msg.type === 'invite' && msg.call_id && msg.client_token) {
+          if (phaseRef.current === 'connecting' || phaseRef.current === 'ringing' || phaseRef.current === 'active') {
+            ws.send(JSON.stringify({ type: 'decline', call_id: msg.call_id }));
+            return;
+          }
+          setInvite(msg);
+          window.clearTimeout(expire);
+          expire = window.setTimeout(() => setInvite(null), INVITE_MAX_MS);
+        } else if (msg.type === 'invite_ended') {
+          setInvite((current) => (current?.call_id === msg.call_id ? null : current));
+        }
+      };
+      ws.onclose = () => {
+        if (presenceRef.current === ws) presenceRef.current = null;
+        if (!closed) retry = window.setTimeout(connect, PRESENCE_RETRY_MS);
+      };
+    };
+    connect();
+    return () => {
+      closed = true;
+      window.clearTimeout(retry);
+      window.clearTimeout(expire);
+      presenceRef.current?.close();
+      presenceRef.current = null;
+    };
+  }, [callsEnabled, visitorId]);
+
+  const declineInvite = useCallback(() => {
+    if (invite && presenceRef.current?.readyState === WebSocket.OPEN) {
+      presenceRef.current.send(JSON.stringify({ type: 'decline', call_id: invite.call_id }));
+    }
+    setInvite(null);
+  }, [invite]);
+
+  const acceptInvite = useCallback(async () => {
+    if (!invite) return;
+    const current = invite;
+    setInvite(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === 'undefined') {
+      presenceRef.current?.send(JSON.stringify({ type: 'decline', call_id: current.call_id }));
+      setPhase('error');
+      setNotice('Tu navegador no permite llamadas de voz desde la web.');
+      return;
+    }
+    setPhase('connecting');
+    setNotice('');
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      presenceRef.current?.send(JSON.stringify({ type: 'decline', call_id: current.call_id }));
+      setPhase('error');
+      setNotice('No se pudo usar el micrófono. Revisa el permiso del navegador.');
+      return;
+    }
+    streamRef.current = stream;
+    await runCall(current, stream);
+  }, [invite, runCall]);
 
   const hangup = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -221,5 +329,5 @@ export function useWebCall(phone: string) {
     setNotice('');
   }, []);
 
-  return { phase, muted, elapsed, notice, remoteAudioRef, start, hangup, toggleMute, dismiss };
+  return { phase, muted, elapsed, notice, remoteAudioRef, invite, start, hangup, toggleMute, dismiss, acceptInvite, declineInvite };
 }

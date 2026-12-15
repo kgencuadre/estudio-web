@@ -11,6 +11,7 @@ import { GalleriesTab } from '../components/admin/GalleriesTab';
 import { MessageContentTab } from '../components/admin/MessageContentTab';
 import { PackagesTab } from './catalogo/PackagesTab';
 import { WebsiteContentTab } from '../components/admin/WebsiteContentTab';
+import { LlamadasTab } from './llamadas/LlamadasTab';
 import { AjustesTab } from './ajustes/AjustesTab';
 import { PedidosTab } from './pedidos/PedidosTab';
 import { SeguimientoTab } from './seguimiento/SeguimientoTab';
@@ -18,9 +19,10 @@ import TableroTab from './tablero/TableroTab';
 import { EstadisticasTab } from './estadisticas/EstadisticasTab';
 import { COLOR_OPTIONS } from './comun';
 import type { Panel } from './usePanel';
+import type { LlamarCliente } from './llamadas/LlamadasRegistro';
 
 /** La pantalla del módulo abierto. */
-export function Contenido({ panel }: { panel: Panel }) {
+export function Contenido({ panel, llamar }: { panel: Panel; llamar: LlamarCliente }) {
   const navigate = useNavigate();
   const { standaloneChat, tab, setTab, sesion, datos, clientes, paquetes, citas, galerias, chats, ia, automatizaciones, correos, web } = panel;
   const {
@@ -189,6 +191,8 @@ export function Contenido({ panel }: { panel: Panel }) {
             onDeleteConversation={handleDeleteConversation}
           />
         )}
+
+        {tab === 'calls' && <LlamadasTab llamar={llamar} />}
 
         {/* TAB: EMAILS */}
         {tab === 'emails' && (

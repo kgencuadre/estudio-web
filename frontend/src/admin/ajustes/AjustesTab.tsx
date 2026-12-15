@@ -6,7 +6,6 @@ import { Conexiones } from './Conexiones';
 import { ContratosPanel } from './ContratosPanel';
 import { CuestionariosPanel } from './CuestionariosPanel';
 import { CuponesPanel } from './CuponesPanel';
-import { LlamadasPanel } from './LlamadasPanel';
 import type { Sesion } from '../useSesion';
 import { t } from '../../lib/terms';
 
@@ -15,7 +14,6 @@ export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate:
   return (
     <>
       <Conexiones onNavigate={onNavigate} />
-      <LlamadasPanel />
       <section className="mb-5 max-w-3xl rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:p-6">
         <h2 className="font-bold text-white">Asistente de inicio</h2>
         <p className="mt-1 text-sm text-zinc-400">{t('Rubro, datos {del|de la negocio}, horario y contraseña. Se puede repetir sin borrar nada.')}</p>

@@ -1,4 +1,6 @@
 """Rutas HTTP y WebSocket para llamadas WebRTC desde la web al panel."""
+import re
+
 from fastapi.responses import FileResponse
 from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
@@ -10,14 +12,19 @@ from backend.models import SiteSettings, WebCallLog
 from backend.services.auth import verify_admin_token, verify_panel_token
 from backend.services.rate_limit import check_rate_limit
 from backend.services import web_call_log
-from backend.services.web_calls import DEFAULT_ICE_SERVERS, hub
+from backend.services import turn
+from backend.services.web_calls import hub
 
 router = APIRouter(tags=["calls"])
+
+
+VISITOR_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{16,40}$")
 
 
 class WebCallCreateIn(BaseModel):
     caller_name: str = ""
     phone: str = ""
+    visitor_id: str = ""
 
 
 class WebCallConfigIn(BaseModel):
@@ -43,19 +50,21 @@ async def create_web_call(payload: WebCallCreateIn, request: Request, db: Sessio
     if not is_web_calls_enabled(db):
         raise HTTPException(status_code=404, detail="Las llamadas web están apagadas.")
     await hub.prune_expired()
+    visitor_id = payload.visitor_id if VISITOR_ID_PATTERN.match(payload.visitor_id) else ""
     call = hub.create_call(caller_name=payload.caller_name, phone=payload.phone)
-    web_call_log.log_created(call.call_id, call.caller_name, call.phone)
+    call.visitor_id = visitor_id
+    web_call_log.log_created(call.call_id, call.caller_name, call.phone, visitor_id)
     await hub.notify_admins({"type": "incoming_call", "call": call.summary()})
     return {
         "call_id": call.call_id,
         "client_token": call.client_token,
-        "ice_servers": DEFAULT_ICE_SERVERS,
+        "ice_servers": await turn.get_ice_servers(),
     }
 
 
 @router.get("/api/admin/calls/config")
 def get_admin_calls_config(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    return {"web_calls_enabled": is_web_calls_enabled(db)}
+    return {"web_calls_enabled": is_web_calls_enabled(db), "turn_configured": turn.turn_configured()}
 
 
 @router.put("/api/admin/calls/config")
@@ -76,7 +85,15 @@ def update_admin_calls_config(
 
 @router.get("/api/admin/calls/log")
 def get_calls_log(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
-    return {"calls": web_call_log.list_logs(db)}
+    calls = web_call_log.list_logs(db)
+    for entry in calls:
+        entry["visitor_online"] = hub.is_visitor_online(entry.pop("visitor_id"))
+    return {"calls": calls}
+
+
+@router.get("/api/admin/calls/ice")
+async def get_admin_ice_servers(_: str = Depends(verify_admin_token)):
+    return {"ice_servers": await turn.get_ice_servers()}
 
 
 @router.put("/api/admin/calls/{call_id}/recording")
@@ -133,6 +150,7 @@ async def client_call_ws(websocket: WebSocket, call_id: str, token: str = ""):
         return
     await websocket.accept()
     call.client_ws = websocket
+    await hub.client_connected(call)
     try:
         while True:
             data = await websocket.receive_json()
@@ -142,6 +160,31 @@ async def client_call_ws(websocket: WebSocket, call_id: str, token: str = ""):
         await hub.end_call(call_id, reason="client_disconnected")
     except Exception:
         await hub.end_call(call_id, reason="client_error")
+
+
+@router.websocket("/api/calls/presence")
+async def visitor_presence_ws(websocket: WebSocket, visitor: str = ""):
+    if not VISITOR_ID_PATTERN.match(visitor):
+        await websocket.close(code=4400)
+        return
+    with SessionLocal() as db:
+        enabled = is_web_calls_enabled(db)
+    if not enabled:
+        await websocket.close(code=4404)
+        return
+    await websocket.accept()
+    hub.register_presence(visitor, websocket)
+    try:
+        while True:
+            data = await websocket.receive_json()
+            if isinstance(data, dict) and data.get("type") == "decline":
+                call = hub.calls.get(str(data.get("call_id") or ""))
+                if call is not None and call.visitor_id == visitor and call.outbound and call.state == "ringing":
+                    await hub.end_call(call.call_id, reason="rejected")
+    except Exception:
+        pass
+    finally:
+        hub.unregister_presence(visitor, websocket)
 
 
 @router.websocket("/api/admin/calls/ws")
@@ -159,6 +202,15 @@ async def admin_call_ws(websocket: WebSocket, token: str = ""):
             if not isinstance(data, dict):
                 continue
             kind = data.get("type")
+            if kind == "call_visitor":
+                with SessionLocal() as db:
+                    contact = web_call_log.visitor_contact(db, data.get("log_id"))
+                if contact is None:
+                    await websocket.send_json({"type": "visitor_offline"})
+                    continue
+                visitor_id, name, phone = contact
+                await hub.start_outbound(websocket, visitor_id, name, phone, await turn.get_ice_servers())
+                continue
             call_id = str(data.get("call_id") or "")
             if not call_id:
                 continue

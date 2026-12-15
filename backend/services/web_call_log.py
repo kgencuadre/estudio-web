@@ -28,9 +28,9 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def log_created(call_id: str, caller_name: str, phone: str) -> None:
+def log_created(call_id: str, caller_name: str, phone: str, visitor_id: str = "", direction: str = "entrante") -> None:
     with SessionLocal() as db:
-        db.add(WebCallLog(call_id=call_id, caller_name=caller_name, phone=phone))
+        db.add(WebCallLog(call_id=call_id, caller_name=caller_name, phone=phone, visitor_id=visitor_id, direction=direction))
         db.commit()
 
 
@@ -71,6 +71,8 @@ def log_out(row: WebCallLog) -> dict:
         "answered_by": row.answered_by,
         "duration_seconds": row.duration_seconds,
         "has_recording": bool(row.recording_file),
+        "direction": row.direction or "entrante",
+        "visitor_id": row.visitor_id or "",
     }
 
 
@@ -88,3 +90,13 @@ def delete_log(db: Session, log_id: int) -> bool:
     db.delete(row)
     db.commit()
     return True
+
+
+def visitor_contact(db: Session, log_id: object) -> tuple[str, str, str] | None:
+    """Visitante, nombre y teléfono de una entrada del registro; None si no se puede llamar."""
+    if not isinstance(log_id, int) or isinstance(log_id, bool):
+        return None
+    row = db.get(WebCallLog, log_id)
+    if row is None or not row.visitor_id:
+        return None
+    return row.visitor_id, row.caller_name, row.phone

@@ -924,6 +924,8 @@ class WebCallLog(Base):
     duration_seconds: Mapped[int] = mapped_column(Integer, default=0)
     recording_file: Mapped[str] = mapped_column(String(80), default="")
     recording_mime: Mapped[str] = mapped_column(String(60), default="")
+    visitor_id: Mapped[str] = mapped_column(String(40), default="", index=True)
+    direction: Mapped[str] = mapped_column(String(12), default="entrante")
 
 
 class Expense(Base):

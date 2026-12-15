@@ -346,6 +346,17 @@ def _web_calls_column(conn: Connection) -> None:
         conn.execute(text("ALTER TABLE site_settings ADD COLUMN web_calls_enabled BOOLEAN DEFAULT TRUE"))
 
 
+def _web_call_log_outbound(conn: Connection) -> None:
+    inspector = inspect(conn)
+    if not inspector.has_table("web_call_logs"):
+        return
+    columns = {c["name"] for c in inspector.get_columns("web_call_logs")}
+    if "visitor_id" not in columns:
+        conn.execute(text("ALTER TABLE web_call_logs ADD COLUMN visitor_id VARCHAR(40) DEFAULT ''"))
+    if "direction" not in columns:
+        conn.execute(text("ALTER TABLE web_call_logs ADD COLUMN direction VARCHAR(12) DEFAULT 'entrante'"))
+
+
 # Cada cambio de esquema nuevo se agrega al final con el número siguiente.
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
@@ -375,6 +386,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (25, "registro de gastos y finanzas reales", _expense_tables),
     (26, "cupones de descuento y referidos", _coupon_referral_tables),
     (27, "llamadas web apagables en ajustes", _web_calls_column),
+    (28, "llamadas salientes y visitante en el registro", _web_call_log_outbound),
 )
 
 
