@@ -684,3 +684,47 @@ class EmailLogOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class KnowledgeEntryIn(BaseModel):
+    kind: str = Field(default="faq", pattern="^(faq|document)$")
+    title: str = Field(min_length=1, max_length=240)
+    content: str = Field(min_length=1, max_length=8000)
+    keywords: str = Field(default="", max_length=400)
+    is_active: bool = True
+
+
+class KnowledgeEntryOut(BaseModel):
+    id: int
+    kind: str
+    title: str
+    content: str
+    keywords: str
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UnansweredQuestionOut(BaseModel):
+    id: int
+    conversation_id: int | None
+    question: str
+    channel: str
+    status: str
+    answer: str
+    knowledge_entry_id: int | None
+    created_at: datetime
+    answered_at: datetime | None
+    model_config = ConfigDict(from_attributes=True)
+
+
+class UnansweredAnswerRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=8000)
+    save_to_kb: bool = True
+    keywords: str = Field(default="", max_length=400)
+
+
+class KnowledgeOverviewOut(BaseModel):
+    entries: list[KnowledgeEntryOut]
+    unanswered: list[UnansweredQuestionOut]
+
+

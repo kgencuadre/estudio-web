@@ -11,7 +11,7 @@ from openai import OpenAI
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.services import autoreply, business
+from backend.services import autoreply, business, knowledge
 from backend.services import handoff
 from backend.config import BASE_DIR, settings
 from backend.models import AIConfig, AIUsageLog, Client, Conversation, Message, Package
@@ -160,6 +160,9 @@ def build_system_instruction(
     additional_guidance = get_or_create_message_content_settings(db).ai_guidance.strip()
     if additional_guidance:
         parts.append(terms.fill("## Indicaciones adicionales {del|de la negocio}") + f"\n{additional_guidance}")
+    kb_context = knowledge.format_knowledge_context(db)
+    if kb_context:
+        parts.append(f"## BASE DE CONOCIMIENTO (PREGUNTAS FRECUENTES Y DOCUMENTOS)\n{kb_context}")
     parts.append(context)
     parts.append(build_sellbird_guidance(stage))
     return "\n\n".join(parts)
@@ -213,6 +216,10 @@ def _location_reply(profile: business.Profile) -> str:
 
 
 def _fallback_reply(user_message: str, db: Session) -> str:
+    kb_match = knowledge.match_knowledge(user_message, db)
+    if kb_match:
+        return kb_match.content
+
     text = _normalize_text(user_message)
     fallback = read_message_content_settings(db)["ai_fallback"]
     profile = business.profile(db)
@@ -634,6 +641,15 @@ def process_chat_message(
     reply_text = _fallback_reply(user_message, db) if using_fallback else humanize_reply(reply_text)
     if unsure or using_fallback:
         handoff.ask_help(db, conv, user_message)
+        if session_key != f"web:{AI_TEST_SESSION}":
+            norm_msg = _normalize_text(user_message)
+            is_known_intent = any(k in norm_msg for k in (
+                "precio", "cuanto", "cuesta", "sale", "valor", "tarifa", "costo",
+                "ubicacion", "direccion", "donde", "horario", "reserv", "agend", "cita",
+                "galeria", "descargar", "enlace", "link",
+            ))
+            if unsure or (not is_known_intent and not knowledge.match_knowledge(user_message, db)):
+                knowledge.record_unanswered(db, question=user_message, conversation_id=conv.id, channel=channel)
 
     db.add(Message(conversation_id=conv.id, role="assistant", content=reply_text))
     conv.updated_at = datetime.now(timezone.utc)

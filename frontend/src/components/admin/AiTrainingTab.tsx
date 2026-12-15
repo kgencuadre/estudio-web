@@ -1,5 +1,6 @@
 import { Activity, ArrowDown, ArrowUp, Check, RefreshCw, RotateCcw, Send } from 'lucide-react';
 import { t } from '../../lib/terms';
+import { BaseConocimiento } from '../../admin/ia/BaseConocimiento';
 
 export interface ProviderStatusInfo {
   status: 'available' | 'no_key' | 'error' | 'exhausted';
@@ -462,6 +463,8 @@ export function AiTrainingTab({
         </form>
         </div>
       </details>
+
+      <BaseConocimiento />
     </div>
   );
 }

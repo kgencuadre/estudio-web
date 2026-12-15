@@ -88,9 +88,15 @@ from backend.schemas import (
     BlogPostOut,
     BlogPostUpdate,
     FAQItem,
+    KnowledgeEntryIn,
+    KnowledgeEntryOut,
+    KnowledgeOverviewOut,
+    UnansweredAnswerRequest,
+    UnansweredQuestionOut,
     Testimonial,
     ProcessStep,
 )
+from backend.services import knowledge
 from backend.services.agent import AI_TEST_SESSION
 from backend.services.connections import list_connections
 from backend.services.thumbnails import delete_copies, prepare_thumbnail
@@ -1982,3 +1988,90 @@ def send_test_email(
 @router.get("/emails/logs", response_model=list[EmailLogOut])
 def list_email_logs(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
     return db.query(EmailLog).order_by(EmailLog.id.desc()).limit(50).all()
+
+
+@router.get("/knowledge", response_model=KnowledgeOverviewOut)
+def get_knowledge_overview(db: Session = Depends(get_db), _: str = Depends(verify_admin_token)):
+    return KnowledgeOverviewOut(
+        entries=knowledge.list_entries(db),
+        unanswered=knowledge.list_unanswered(db, status="pending"),
+    )
+
+
+@router.post("/knowledge", response_model=KnowledgeEntryOut)
+def create_knowledge_entry(
+    payload: KnowledgeEntryIn,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    return knowledge.create_entry(
+        db,
+        kind=payload.kind,
+        title=payload.title,
+        content=payload.content,
+        keywords=payload.keywords,
+        is_active=payload.is_active,
+    )
+
+
+@router.put("/knowledge/{entry_id}", response_model=KnowledgeEntryOut)
+def update_knowledge_entry(
+    entry_id: int,
+    payload: KnowledgeEntryIn,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    row = knowledge.update_entry(
+        db,
+        entry_id,
+        kind=payload.kind,
+        title=payload.title,
+        content=payload.content,
+        keywords=payload.keywords,
+        is_active=payload.is_active,
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Entrada de conocimiento no encontrada")
+    return row
+
+
+@router.delete("/knowledge/{entry_id}")
+def delete_knowledge_entry(
+    entry_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    if not knowledge.delete_entry(db, entry_id):
+        raise HTTPException(status_code=404, detail="Entrada de conocimiento no encontrada")
+    return {"ok": True}
+
+
+@router.post("/knowledge/unanswered/{question_id}/answer", response_model=UnansweredQuestionOut)
+def answer_unanswered_question(
+    question_id: int,
+    payload: UnansweredAnswerRequest,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    row = knowledge.answer_unanswered(
+        db,
+        question_id,
+        answer=payload.answer,
+        save_to_kb=payload.save_to_kb,
+        keywords=payload.keywords,
+    )
+    if not row:
+        raise HTTPException(status_code=404, detail="Pregunta no encontrada")
+    return row
+
+
+@router.post("/knowledge/unanswered/{question_id}/dismiss", response_model=UnansweredQuestionOut)
+def dismiss_unanswered_question(
+    question_id: int,
+    db: Session = Depends(get_db),
+    _: str = Depends(verify_admin_token),
+):
+    row = knowledge.dismiss_unanswered(db, question_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Pregunta no encontrada")
+    return row
