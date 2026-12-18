@@ -3,17 +3,20 @@ import hmac
 from datetime import datetime, timezone
 from urllib.parse import quote
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, WebSocket
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from backend.config import settings
-from backend.models import AppDevice, StaffUser
+from backend.models import AppDevice, Message, StaffUser
 from backend.database import get_db
 from backend.services import business
 from backend.services.whatsapp_links import build_qr_svg
 from backend.services.app_devices import find_active_device, register_device, touch_device
-from backend.services import app_events, app_live, app_pairing
+from backend.services import app_events, app_live, app_pairing, chat_media
 from backend.services.auth import find_staff, verify_admin_token
 from backend.services.rate_limit import check_rate_limit
 
@@ -178,3 +181,21 @@ def require_device(authorization: str | None = Header(default=None), db: Session
 def events_since(seq: int = Query(ge=0), db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
     """Eventos perdidos desde `seq` (máx. 1000) o `reset` si ya no se guardan."""
     return app_events.since(db, seq)
+
+
+@router.get("/media/{message_id}")
+def message_media(message_id: int, db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
+    """Adjunto de un mensaje, con `Range`. Solo sale de la carpeta de subidas del chat."""
+    message = db.get(Message, message_id)
+    if message is None or message.hidden or not message.attachment_url:
+        raise HTTPException(status_code=404, detail="Ese mensaje no tiene archivo")
+    path = chat_media.resolve_stored(message.attachment_url)
+    if path is None:
+        raise HTTPException(status_code=403, detail="Ese archivo no se puede abrir")
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="El archivo ya no está en el servidor")
+    mime = (message.attachment_type or "").split(";")[0].strip().lower()
+    headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=3600"}
+    if mime not in chat_media.INLINE_TYPES:
+        return FileResponse(path, media_type="application/octet-stream", filename=path.name, headers=headers)
+    return FileResponse(path, media_type=mime, headers=headers, content_disposition_type="inline")

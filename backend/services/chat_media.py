@@ -73,3 +73,20 @@ async def save_chat_file(upload: UploadFile) -> tuple[str, str]:
     if not looks_right(data):
         raise HTTPException(status_code=415, detail="El archivo no coincide con su tipo")
     return _store(data, extension), mime
+
+
+# Tipos que la app puede mostrar en línea; cualquier otro baja como descarga.
+INLINE_TYPES = frozenset({"image/webp", "image/jpeg", "image/png", *FILE_TYPES})
+
+
+def resolve_stored(url: str) -> Path | None:
+    """Ruta real de un adjunto guardado, o None si no está dentro de la carpeta de subidas del chat."""
+    prefix = "/uploads/chat/"
+    if not url.startswith(prefix):
+        return None
+    name = url[len(prefix):]
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        return None
+    folder = (Path(settings.UPLOAD_DIR) / "chat").resolve()
+    path = (folder / name).resolve()
+    return path if path.parent == folder else None
