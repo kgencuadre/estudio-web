@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "pair_create",
+  "description": "POST /api/admin/app/pair",
+  "type": "object",
+  "properties": {
+    "code": {
+      "type": "string",
+      "pattern": "^\\d{6}$"
+    },
+    "expires_at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "qr": {
+      "type": "string",
+      "pattern": "^mensajero://emparejar\\?"
+    }
+  },
+  "required": [
+    "code",
+    "expires_at",
+    "qr"
+  ]
+}

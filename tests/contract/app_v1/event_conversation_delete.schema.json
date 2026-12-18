@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "event_conversation_delete",
+  "description": "WS evento conversation.delete",
+  "type": "object",
+  "properties": {
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "type": {
+      "const": "conversation.delete"
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "conversation_id": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "conversation_id"
+      ]
+    }
+  },
+  "required": [
+    "seq",
+    "type",
+    "at",
+    "data"
+  ]
+}

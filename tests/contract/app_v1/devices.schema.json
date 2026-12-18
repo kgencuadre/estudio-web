@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "devices",
+  "description": "GET /api/admin/app/devices",
+  "type": "array",
+  "items": {
+    "$ref": "#/$defs/device"
+  },
+  "$defs": {
+    "device": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "created_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T"
+        },
+        "last_seen_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "push_registered": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "created_at",
+        "last_seen_at",
+        "push_registered"
+      ]
+    }
+  }
+}

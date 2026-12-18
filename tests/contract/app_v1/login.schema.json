@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "login",
+  "description": "POST /api/app/v1/login y POST /api/app/v1/pair (misma respuesta)",
+  "type": "object",
+  "properties": {
+    "device_token": {
+      "type": "string",
+      "minLength": 20
+    },
+    "device_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "user": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "enum": [
+        "owner",
+        "staff"
+      ]
+    }
+  },
+  "required": [
+    "device_token",
+    "device_id",
+    "user",
+    "role"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "reply",
+  "description": "POST /api/admin/conversations/{id}/reply y /reply-file",
+  "type": "object",
+  "properties": {
+    "ok": {
+      "const": true
+    },
+    "sent_whatsapp": {
+      "type": "boolean"
+    },
+    "sent_instagram": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok",
+    "sent_whatsapp",
+    "sent_instagram"
+  ]
+}

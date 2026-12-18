@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "hello",
+  "description": "GET /api/app/v1/hello",
+  "type": "object",
+  "properties": {
+    "api": {
+      "const": 1
+    },
+    "server_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "studio_name": {
+      "type": "string"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "api",
+    "server_version",
+    "studio_name",
+    "features"
+  ]
+}
