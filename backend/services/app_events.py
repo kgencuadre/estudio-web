@@ -157,3 +157,15 @@ def published(session: Session) -> None:
     seq = session.info.pop(_LAST_WRITTEN, 0)
     if seq > _latest:
         _latest = seq
+
+
+MAX_SINCE = 1000
+
+
+def since(db: Session, seq: int) -> dict:
+    """Lo que la app se perdió: hasta `MAX_SINCE` eventos, o `reset` si lo pedido ya no se guarda."""
+    low, high = db.query(func.min(AppEvent.seq), func.max(AppEvent.seq)).one()
+    if high is not None and (seq > high or seq < low - 1):
+        return {"events": [], "reset": True}
+    rows = db.query(AppEvent).filter(AppEvent.seq > seq).order_by(AppEvent.seq).limit(MAX_SINCE).all()
+    return {"events": [as_event(row) for row in rows], "reset": False}

@@ -3,7 +3,7 @@ import hmac
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response, WebSocket
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -12,8 +12,8 @@ from backend.models import AppDevice, StaffUser
 from backend.database import get_db
 from backend.services import business
 from backend.services.whatsapp_links import build_qr_svg
-from backend.services.app_devices import register_device
-from backend.services import app_live, app_pairing
+from backend.services.app_devices import find_active_device, register_device, touch_device
+from backend.services import app_events, app_live, app_pairing
 from backend.services.auth import find_staff, verify_admin_token
 from backend.services.rate_limit import check_rate_limit
 
@@ -162,3 +162,19 @@ def revoke_device(device_id: int, db: Session = Depends(get_db)):
 async def events(websocket: WebSocket):
     """Eventos en vivo. Sin credenciales en la URL: el primer mensaje trae el token (ver app_live)."""
     await app_live.handle(websocket)
+
+
+def require_device(authorization: str | None = Header(default=None), db: Session = Depends(get_db)) -> AppDevice:
+    """Exige el token de un móvil vivo (el del panel no sirve en /api/app/v1)."""
+    token = authorization.removeprefix("Bearer ").strip() if authorization and authorization.startswith("Bearer ") else ""
+    device = find_active_device(db, token)
+    if device is None or (device.staff_user_id is not None and db.get(StaffUser, device.staff_user_id) is None):
+        raise HTTPException(status_code=401, detail="Acceso vencido: vuelve a entrar desde el móvil")
+    touch_device(db, device)
+    return device
+
+
+@router.get("/events/since")
+def events_since(seq: int = Query(ge=0), db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
+    """Eventos perdidos desde `seq` (máx. 1000) o `reset` si ya no se guardan."""
+    return app_events.since(db, seq)
