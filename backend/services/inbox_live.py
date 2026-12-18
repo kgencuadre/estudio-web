@@ -42,6 +42,7 @@ def _record_app_events(session: Session) -> None:
 @event.listens_for(Session, "after_commit")
 def _publish(session: Session) -> None:
     global _version
+    app_events.published(session)
     if session.info.pop(_TOUCHED, False):
         _version += 1
 

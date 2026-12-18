@@ -3,7 +3,7 @@ import hmac
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from backend.database import get_db
 from backend.services import business
 from backend.services.whatsapp_links import build_qr_svg
 from backend.services.app_devices import register_device
-from backend.services import app_pairing
+from backend.services import app_live, app_pairing
 from backend.services.auth import find_staff, verify_admin_token
 from backend.services.rate_limit import check_rate_limit
 
@@ -156,3 +156,9 @@ def revoke_device(device_id: int, db: Session = Depends(get_db)):
     device.push_endpoint = ""
     db.commit()
     return {"ok": True}
+
+
+@router.websocket("/events")
+async def events(websocket: WebSocket):
+    """Eventos en vivo. Sin credenciales en la URL: el primer mensaje trae el token (ver app_live)."""
+    await app_live.handle(websocket)

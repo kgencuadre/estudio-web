@@ -17,6 +17,7 @@ from backend.models import AppEvent, Conversation, Message, utcnow
 
 KEEP_EVENTS = 10_000
 _PENDING = "app_events_pending"
+_LAST_WRITTEN = "app_events_last_written"
 _READ_FIELDS = {"last_read_id"}
 
 
@@ -63,6 +64,7 @@ def collect(session: Session) -> None:
 
 def discard(session: Session) -> None:
     session.info.pop(_PENDING, None)
+    session.info.pop(_LAST_WRITTEN, None)
 
 
 def _unique(items: list) -> list:
@@ -138,4 +140,20 @@ def write_pending(session: Session) -> None:
     if not rows:
         return
     session.flush()
+    session.info[_LAST_WRITTEN] = rows[-1].seq
     session.execute(delete(AppEvent).where(AppEvent.seq <= rows[-1].seq - KEEP_EVENTS))
+
+
+_latest = 0  # último seq confirmado en este proceso: lo mira el WebSocket sin tocar la base
+
+
+def latest_seq() -> int:
+    return _latest
+
+
+def published(session: Session) -> None:
+    """Tras confirmar: avisa a quien espera que hay eventos nuevos."""
+    global _latest
+    seq = session.info.pop(_LAST_WRITTEN, 0)
+    if seq > _latest:
+        _latest = seq
