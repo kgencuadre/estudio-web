@@ -177,6 +177,15 @@ def require_device(authorization: str | None = Header(default=None), db: Session
     return device
 
 
+@router.post("/logout")
+def logout(db: Session = Depends(get_db), device: AppDevice = Depends(require_device)):
+    """Cada móvil cierra su propia sesión (también el de una persona del equipo): su token deja de valer."""
+    device.revoked_at = datetime.now(timezone.utc)
+    device.push_endpoint = ""
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/events/since")
 def events_since(seq: int = Query(ge=0, le=app_events.MAX_SEQ), db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
     """Eventos perdidos desde `seq` (máx. 1000) o `reset` si ya no se guardan."""
