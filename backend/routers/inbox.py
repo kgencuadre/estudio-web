@@ -18,6 +18,7 @@ from backend.services.templates import window_status
 router = APIRouter(prefix="/api/admin", tags=["bandeja"])
 
 PAGE_MESSAGES = 50
+MAX_PAGE_MESSAGES = 100
 PAGE_CHATS = 100
 
 
@@ -178,13 +179,14 @@ def older_messages(
     conv_id: int,
     before: int = Query(..., ge=1),
     since: int | None = Query(None, ge=1),  # para saltar a un mensaje: todo desde él
+    limit: int = Query(PAGE_MESSAGES, ge=1, le=MAX_PAGE_MESSAGES),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
     query = db.query(Message).filter(Message.conversation_id == conv_id, Message.id < before, Message.hidden.is_not(True))
     if since is not None:
         return query.filter(Message.id >= since).order_by(Message.id).all()
-    return list(reversed(query.order_by(Message.id.desc()).limit(PAGE_MESSAGES).all()))
+    return list(reversed(query.order_by(Message.id.desc()).limit(limit).all()))
 
 
 @router.get("/inbox/search")
