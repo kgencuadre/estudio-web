@@ -52,7 +52,7 @@ def _authenticate(first: object) -> Session | None:
     token, last_seq = first.get("token"), first.get("last_seq", 0)
     if not isinstance(token, str) or not 0 < len(token) <= MAX_TOKEN_LENGTH:
         return None
-    if isinstance(last_seq, bool) or not isinstance(last_seq, int) or last_seq < 0:
+    if isinstance(last_seq, bool) or not isinstance(last_seq, int) or not 0 <= last_seq <= app_events.MAX_SEQ:
         return None
     with SessionLocal() as db:
         device = find_active_device(db, token)

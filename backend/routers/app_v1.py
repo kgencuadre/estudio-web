@@ -178,7 +178,7 @@ def require_device(authorization: str | None = Header(default=None), db: Session
 
 
 @router.get("/events/since")
-def events_since(seq: int = Query(ge=0), db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
+def events_since(seq: int = Query(ge=0, le=app_events.MAX_SEQ), db: Session = Depends(get_db), _device: AppDevice = Depends(require_device)):
     """Eventos perdidos desde `seq` (máx. 1000) o `reset` si ya no se guardan."""
     return app_events.since(db, seq)
 

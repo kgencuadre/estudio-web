@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import StaffUser
+from backend.models import AppDevice, StaffUser, utcnow
 from backend.services.auth import OWNER, verify_admin_token
 from backend.services.password import hash_password
 
@@ -53,6 +53,9 @@ def remove_member(user_id: int, db: Session = Depends(get_db)):
     user = db.get(StaffUser, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    # sus móviles dejan de valer: si el id se reutilizara, no pueden pasar a otra persona
+    db.query(AppDevice).filter(AppDevice.staff_user_id == user_id, AppDevice.revoked_at.is_(None)).update(
+        {"revoked_at": utcnow(), "push_endpoint": ""}, synchronize_session=False)
     db.delete(user)
     db.commit()
     return {"ok": True}

@@ -8,14 +8,18 @@ Límites conocidos: los borrados o cambios en bloque (`query.update/delete`) no 
 ORM y no generan evento; con varios procesos escribiendo a la vez en PostgreSQL un `seq`
 mayor podría confirmarse antes que uno menor (el servidor corre en un solo proceso).
 """
+import logging
 from datetime import timezone
 
-from sqlalchemy import delete, func, inspect
+from sqlalchemy import delete, func, inspect, text
 from sqlalchemy.orm import Session
 
 from backend.models import AppEvent, Conversation, Message, utcnow
 
 KEEP_EVENTS = 10_000
+MAX_SEQ = 2**62  # tope de `seq` que se acepta de fuera: más no cabe en la base
+_ORDER_LOCK = 7_002_031  # PostgreSQL: un solo escritor de eventos a la vez para que `seq` confirme en orden
+logger = logging.getLogger(__name__)
 _PENDING = "app_events_pending"
 _LAST_WRITTEN = "app_events_last_written"
 _READ_FIELDS = {"last_read_id"}
@@ -130,15 +134,21 @@ def write_pending(session: Session) -> None:
     pending = session.info.pop(_PENDING, None)
     if not pending:
         return
-    events = _build(session, pending)
+    try:
+        events = _build(session, pending)
+    except Exception:  # un evento que no se arma no debe tumbar el cambio real
+        logger.exception("No se pudieron armar los eventos de la app; el cambio se guarda igual")
+        events = []
     deleted = list(dict.fromkeys(pending["deleted"]))
     if deleted:  # al borrar un chat no debe quedar su texto en el registro
         session.execute(delete(AppEvent).where(AppEvent.conversation_id.in_(deleted)))
     now = utcnow()
     rows = [AppEvent(type=t, conversation_id=c, data=d, at=now) for t, c, d in events]
-    session.add_all(rows)
     if not rows:
         return
+    if session.get_bind().dialect.name == "postgresql":
+        session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": _ORDER_LOCK})
+    session.add_all(rows)
     session.flush()
     session.info[_LAST_WRITTEN] = rows[-1].seq
     session.execute(delete(AppEvent).where(AppEvent.seq <= rows[-1].seq - KEEP_EVENTS))
@@ -165,7 +175,7 @@ MAX_SINCE = 1000
 def since(db: Session, seq: int) -> dict:
     """Lo que la app se perdió: hasta `MAX_SINCE` eventos, o `reset` si lo pedido ya no se guarda."""
     low, high = db.query(func.min(AppEvent.seq), func.max(AppEvent.seq)).one()
-    if high is not None and (seq > high or seq < low - 1):
+    if seq > (high or 0) or (high is not None and seq < low - 1):
         return {"events": [], "reset": True}
     rows = db.query(AppEvent).filter(AppEvent.seq > seq).order_by(AppEvent.seq).limit(MAX_SINCE).all()
     return {"events": [as_event(row) for row in rows], "reset": False}
