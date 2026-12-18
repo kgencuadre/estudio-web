@@ -1,5 +1,7 @@
 """API v1 para la app móvil Mensajero. Contrato: tests/contract/app_v1."""
 import hmac
+from datetime import datetime, timezone
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field, field_validator
@@ -9,7 +11,8 @@ from backend.config import settings
 from backend.database import get_db
 from backend.services import business
 from backend.services.app_devices import register_device
-from backend.services.auth import find_staff
+from backend.services import app_pairing
+from backend.services.auth import find_staff, verify_admin_token
 from backend.services.rate_limit import check_rate_limit
 
 API_VERSION = 1
@@ -20,7 +23,10 @@ LOGIN_WINDOW_SECONDS = 300
 DEVICE_NAME_MAX = 40  # el tope de la columna app_devices.name
 BAD_CREDENTIALS = "Usuario o contraseña incorrectos"
 
+PAIR_ATTEMPTS = 10
 router = APIRouter(prefix="/api/app/v1", tags=["app móvil"])
+# Solo el dueño: el equipo recibe 403 porque estas rutas no están en STAFF_ROUTES.
+admin_router = APIRouter(prefix="/api/admin/app", tags=["app móvil"], dependencies=[Depends(verify_admin_token)])
 
 
 @router.get("/hello")
@@ -35,18 +41,19 @@ def hello(request: Request, db: Session = Depends(get_db)):
     }
 
 
+def clean_device_name(value: str) -> str:
+    value = " ".join(value.split())
+    if not value:
+        raise ValueError("el nombre del móvil no puede estar vacío")
+    return value
+
+
 class LoginRequest(BaseModel):
     username: str = Field("", max_length=120)  # vacío = el dueño
     password: str = Field(max_length=200)
     device_name: str = Field(max_length=DEVICE_NAME_MAX)
 
-    @field_validator("device_name")
-    @classmethod
-    def _name_not_blank(cls, value: str) -> str:
-        value = " ".join(value.split())
-        if not value:
-            raise ValueError("el nombre del móvil no puede estar vacío")
-        return value
+    _clean_name = field_validator("device_name")(clean_device_name)
 
 
 @router.post("/login")
@@ -68,3 +75,37 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     device = register_device(db, payload.device_name, staff_id)
     response.headers["Cache-Control"] = "no-store"  # la respuesta lleva el token
     return {"device_token": device.token, "device_id": device.device_id, "user": shown, "role": role}
+
+
+@admin_router.post("/pair")
+def create_pair_code(request: Request):
+    """Código de 6 cifras (10 min) y enlace para el QR del panel."""
+    pair = app_pairing.create_code()
+    base = (settings.PUBLIC_URL.strip() or str(request.base_url)).rstrip("/")
+    return {
+        "code": pair.code,
+        "expires_at": datetime.fromtimestamp(pair.expires_at, timezone.utc).isoformat().replace("+00:00", "Z"),
+        "qr": f"mensajero://emparejar?u={quote(base, safe='')}&c={pair.code}",
+    }
+
+
+class PairRequest(BaseModel):
+    code: str = Field(max_length=20)
+    device_name: str = Field(max_length=DEVICE_NAME_MAX)
+
+    _clean_name = field_validator("device_name")(clean_device_name)
+
+
+@router.post("/pair")
+def pair(payload: PairRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Canjea un código una sola vez por un token de dispositivo del dueño."""
+    check_rate_limit(request, "pair", max_requests=PAIR_ATTEMPTS, window_seconds=LOGIN_WINDOW_SECONDS)
+    try:
+        redeemed = app_pairing.redeem_code(payload.code)
+    except app_pairing.PairingLocked:
+        raise HTTPException(status_code=429, detail="Demasiados intentos. Espera unos minutos e intenta nuevamente.")
+    if not redeemed:
+        raise HTTPException(status_code=401, detail="Código incorrecto o vencido")
+    device = register_device(db, payload.device_name, None)
+    response.headers["Cache-Control"] = "no-store"
+    return {"device_token": device.token, "device_id": device.device_id, "user": business.profile(db).name, "role": "owner"}

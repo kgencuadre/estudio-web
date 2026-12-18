@@ -153,6 +153,7 @@ app.include_router(passkeys.router)
 app.include_router(client_portal.router)
 app.include_router(system.router)
 app.include_router(app_v1.router)
+app.include_router(app_v1.admin_router)
 app.include_router(funnel.router)
 
 # uploads/ no se publica: las fotos salen solo por /api/photos con enlace firmado.
