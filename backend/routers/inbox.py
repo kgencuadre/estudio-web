@@ -1,8 +1,9 @@
 """Bandeja: lista paginada, mensajes anteriores y aviso de cambios."""
 import json
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from backend.database import get_db
@@ -103,17 +104,57 @@ def _last_user_timestamps(db: Session, ids: list[int]) -> dict[int, object]:
     return dict(rows)
 
 
+def _pinned_rank():
+    return case((Conversation.pinned.is_(True), 1), else_=0)
+
+
+def make_cursor(conv: Conversation) -> str:
+    """Cursor opaco de la última fila: «fijada,hora,id»."""
+    moment = conv.updated_at if conv.updated_at.tzinfo else conv.updated_at.replace(tzinfo=timezone.utc)
+    return f"{1 if conv.pinned else 0},{moment.isoformat()},{conv.id}"
+
+
+def parse_cursor(raw: str) -> tuple[int, datetime, int]:
+    try:
+        pinned, moment, conv_id = raw.split(",")
+        when = datetime.fromisoformat(moment)
+        if when.tzinfo is None:
+            when = when.replace(tzinfo=timezone.utc)
+        return (1 if int(pinned) else 0), when, int(conv_id)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="El cursor «before» no es válido")
+
+
 @router.get("/conversations", response_model=list[ConversationOut])
 def list_conversations(
+    response: Response,
     limit: int = Query(PAGE_CHATS, ge=1, le=5000),
+    before: str | None = Query(None, max_length=80),
     db: Session = Depends(get_db),
     _: str = Depends(verify_admin_token),
 ):
-    convs = (
-        db.query(Conversation).options(joinedload(Conversation.client))
-        .order_by(Conversation.pinned.is_(True).desc(), Conversation.updated_at.desc(), Conversation.id.desc())
-        .limit(limit).all()
+    """Fijadas primero, luego por hora y id (estable aunque haya horas iguales).
+
+    Con `before` (cursor de la última fila recibida) devuelve las siguientes. Si quedan más,
+    la cabecera X-Next-Cursor trae el cursor de la última fila de esta página."""
+    query = db.query(Conversation).options(joinedload(Conversation.client))
+    if before:
+        pinned, when, conv_id = parse_cursor(before)
+        rank = _pinned_rank()
+        query = query.filter(or_(
+            rank < pinned,
+            and_(rank == pinned, or_(
+                Conversation.updated_at < when,
+                and_(Conversation.updated_at == when, Conversation.id < conv_id),
+            )),
+        ))
+    page = (
+        query.order_by(_pinned_rank().desc(), Conversation.updated_at.desc(), Conversation.id.desc())
+        .limit(limit + 1).all()
     )
+    convs = page[:limit]
+    if len(page) > limit:
+        response.headers["X-Next-Cursor"] = make_cursor(convs[-1])
     ids = [c.id for c in convs]
     messages, totals = _last_messages(db, ids)
     unread = organize.unread_counts(db, ids)
