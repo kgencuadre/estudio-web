@@ -372,6 +372,11 @@ def _app_device_tables(conn: Connection) -> None:
     models.AppDevice.__table__.create(conn, checkfirst=True)
 
 
+def _app_event_table(conn: Connection) -> None:
+    from backend import models
+    models.AppEvent.__table__.create(conn, checkfirst=True)
+
+
 MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (1, "columnas y ajustes anteriores", _historic_changes),
     (2, "estado de los proveedores de IA", _ai_status_columns),
@@ -403,6 +408,7 @@ MIGRATIONS: tuple[tuple[int, str, Callable[[Connection], None]], ...] = (
     (28, "llamadas salientes y visitante en el registro", _web_call_log_outbound),
     (29, "indice unico de uso de cupon por cliente", _coupon_use_unique_index),
     (30, "móviles de la app Mensajero", _app_device_tables),
+    (31, "registro de eventos de la app Mensajero", _app_event_table),
 )
 
 

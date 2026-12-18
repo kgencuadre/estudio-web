@@ -5,6 +5,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from backend.models import Conversation, ConversationCare, Message, utcnow
+from backend.services import app_events
 
 _BOOT = uuid.uuid4().hex[:8]  # tras reiniciar, todo cursor antiguo queda vencido
 _version = 0
@@ -30,6 +31,12 @@ def _mark(session: Session, _context) -> None:
     changed = (*session.new, *session.dirty, *session.deleted)
     if any(isinstance(item, (Message, Conversation, ConversationCare)) for item in changed):
         session.info[_TOUCHED] = True
+    app_events.collect(session)
+
+
+@event.listens_for(Session, "before_commit")
+def _record_app_events(session: Session) -> None:
+    app_events.write_pending(session)
 
 
 @event.listens_for(Session, "after_commit")
@@ -42,3 +49,4 @@ def _publish(session: Session) -> None:
 @event.listens_for(Session, "after_rollback")
 def _discard(session: Session) -> None:
     session.info.pop(_TOUCHED, None)
+    app_events.discard(session)

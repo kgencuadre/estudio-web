@@ -676,6 +676,18 @@ class AppDevice(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class AppEvent(Base):
+    """Cambio de la bandeja para la app Mensajero. `seq` solo crece (sin reutilizar números) y se guardan los últimos 10 000."""
+    __tablename__ = "app_events"
+    __table_args__ = {"sqlite_autoincrement": True}
+
+    seq: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    type: Mapped[str] = mapped_column(String(30), nullable=False)
+    conversation_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)  # sin FK: sobrevive al borrado del chat
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class WhatsAppTemplate(Base):
     """Plantilla de WhatsApp (aprobada, pendiente o rechazada) para responder fuera de la ventana de 24 h."""
     __tablename__ = "whatsapp_templates"
