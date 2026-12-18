@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from backend.config import settings
 from backend.database import get_db
 from backend.models import StaffUser
+from backend.services import app_devices
 from backend.services.password import hash_password
 
 
@@ -116,6 +117,26 @@ def find_staff(db: Session, name: str, password: str) -> StaffUser | None:
     return user if ok else None
 
 
+def _require_staff_route(request: Request) -> None:
+    route = getattr(request.scope.get("route"), "path", "")
+    if (request.method, route) not in STAFF_ROUTES:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Tu usuario es de atención: esto solo lo puede ver el dueño.",
+        )
+
+
+def _device_author(request: Request, db: Session, device) -> str | None:
+    """Quién actúa con este móvil: el dueño, o la persona del equipo (limitada a STAFF_ROUTES)."""
+    if device.staff_user_id is None:
+        return OWNER
+    person = db.get(StaffUser, device.staff_user_id)
+    if person is None:
+        return None
+    _require_staff_route(request)
+    return person.name
+
+
 def verify_admin_token(
     request: Request, authorization: str | None = Header(default=None), db: Session = Depends(get_db)
 ) -> str:
@@ -132,14 +153,16 @@ def verify_admin_token(
             return token
         staff = _staff_of(token, db)
         if staff is not None:
-            route = getattr(request.scope.get("route"), "path", "")
-            if (request.method, route) not in STAFF_ROUTES:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Tu usuario es de atención: esto solo lo puede ver el dueño.",
-                )
+            _require_staff_route(request)
             request.state.author = staff.name
             return token
+        device = app_devices.find_active_device(db, token)
+        if device is not None:
+            author = _device_author(request, db, device)
+            if author is not None:
+                app_devices.touch_device(db, device)
+                request.state.author = author
+                return token
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token inválido o expirado",
