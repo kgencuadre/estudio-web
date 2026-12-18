@@ -109,6 +109,7 @@ def find_staff(db: Session, name: str, password: str) -> StaffUser | None:
     wanted = " ".join(name.split()).casefold()
     user = next((u for u in db.query(StaffUser) if u.name.casefold() == wanted), None)
     if user is None:
+        hash_password(password)  # mismo trabajo que con usuario real: el tiempo no delata quién existe
         return None
     salt = user.password_hash.partition("$")[0]
     ok = hmac.compare_digest(hash_password(password, salt).encode(), user.password_hash.encode())
