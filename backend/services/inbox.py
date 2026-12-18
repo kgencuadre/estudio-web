@@ -1,4 +1,7 @@
 """Bandeja única: tipos, estados y autores de un mensaje, y la forma de guardarlo."""
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
@@ -40,6 +43,29 @@ def check_not_blocked(conv: Conversation) -> None:
 def own_send_id(conversation_id: int, client_id: str) -> str:
     """Identificador de un envío del panel, para que reintentarlo no lo duplique."""
     return f"app:{conversation_id}:{client_id}" if client_id else ""
+
+
+_SEND_LOCKS: dict[str, list] = {}  # id de envío -> [candado, cuántos lo esperan o lo tienen]
+
+
+@asynccontextmanager
+async def one_send_at_a_time(external_id: str):
+    """Dos envíos con el mismo id no corren a la vez: el segundo espera y ve el mensaje ya guardado.
+
+    Vale dentro de un proceso; entre procesos el índice único de `external_id` evita el duplicado
+    guardado (no el segundo aviso al canal)."""
+    if not external_id:
+        yield
+        return
+    entry = _SEND_LOCKS.setdefault(external_id, [asyncio.Lock(), 0])
+    entry[1] += 1
+    try:
+        async with entry[0]:
+            yield
+    finally:
+        entry[1] -= 1
+        if entry[1] == 0:
+            _SEND_LOCKS.pop(external_id, None)
 
 
 def already_sent(db: Session, external_id: str) -> Message | None:

@@ -15,6 +15,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field
 from fastapi.responses import HTMLResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.services import business
@@ -153,7 +154,7 @@ from backend.services import handoff
 from backend.services.message_content import get_or_create_message_content_settings, read_message_content_settings, default_email_templates, default_ai_fallbacks
 from backend.services.chat_media import save_chat_file
 from backend.services.organize import organize
-from backend.services.inbox import add_message, already_sent, check_not_blocked, check_quote, own_send_id, reaches_meta
+from backend.services.inbox import add_message, already_sent, check_not_blocked, check_quote, one_send_at_a_time, own_send_id, reaches_meta
 from backend.services.upload_safety import check_upload
 from backend.services.delivery import deliver_text
 from backend.services.site_content import photo_url, site_content_out
@@ -1350,6 +1351,18 @@ def toggle_conversation_ai(
     return {"id": conv.id, "ai_paused": conv.ai_paused}
 
 
+def _commit_once(db: Session, external_id: str) -> bool:
+    """Confirma el envío. False si otro proceso ya guardó el mismo id (el índice único lo rechazó)."""
+    try:
+        db.commit()
+        return True
+    except IntegrityError:
+        db.rollback()
+        if external_id and already_sent(db, external_id):
+            return False
+        raise
+
+
 def _check_quote(db: Session, conv_id: int, reply_to_id: int | None) -> None:
     try:
         check_quote(db, conv_id, reply_to_id)
@@ -1373,16 +1386,18 @@ async def reply_conversation_manually(
         raise HTTPException(status_code=400, detail="Mensaje vacío")
     check_not_blocked(conv)
     external_id = own_send_id(conv.id, payload.client_id)
-    if already_sent(db, external_id):
-        return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
-    _check_quote(db, conv.id, payload.reply_to_id)
-    sent_wa, sent_ig = await deliver_text(conv, text, db=db)
-    add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
-                external_id=external_id, reply_to_id=payload.reply_to_id)
-    handoff.person_wrote(db, conv)
-    organize(db, conv, unread=False)  # contestar es haber leído
-    conv.updated_at = datetime.now(timezone.utc)
-    db.commit()
+    async with one_send_at_a_time(external_id):
+        if already_sent(db, external_id):
+            return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
+        _check_quote(db, conv.id, payload.reply_to_id)
+        sent_wa, sent_ig = await deliver_text(conv, text, db=db)
+        add_message(db, conv.id, role="assistant", content=text, author=request.state.author,
+                    external_id=external_id, reply_to_id=payload.reply_to_id)
+        handoff.person_wrote(db, conv)
+        organize(db, conv, unread=False)  # contestar es haber leído
+        conv.updated_at = datetime.now(timezone.utc)
+        if not _commit_once(db, external_id):
+            return {"ok": True, "sent_whatsapp": False, "sent_instagram": False}
     return {"ok": True, "sent_whatsapp": sent_wa, "sent_instagram": sent_ig}
 
 
@@ -1404,20 +1419,23 @@ async def reply_conversation_file(
         raise HTTPException(status_code=501, detail="Los archivos por WhatsApp e Instagram todavía no están conectados")
     check_not_blocked(conv)
     external_id = own_send_id(conv.id, client_id)
-    sent = already_sent(db, external_id)
-    if sent:
-        return {"ok": True, "attachment_url": sent.attachment_url}
-    _check_quote(db, conv.id, reply_to_id)
-    url, mime = await save_chat_file(file)
-    add_message(
-        db, conv.id, role="assistant", content=caption.strip(), author=request.state.author,
-        attachment_url=url, attachment_type=mime, external_id=external_id, reply_to_id=reply_to_id,
-        meta={"name": (file.filename or "")[:120]},
-    )
-    handoff.person_wrote(db, conv)
-    organize(db, conv, unread=False)
-    conv.updated_at = datetime.now(timezone.utc)
-    db.commit()
+    async with one_send_at_a_time(external_id):
+        sent = already_sent(db, external_id)
+        if sent:
+            return {"ok": True, "attachment_url": sent.attachment_url}
+        _check_quote(db, conv.id, reply_to_id)
+        url, mime = await save_chat_file(file)
+        add_message(
+            db, conv.id, role="assistant", content=caption.strip(), author=request.state.author,
+            attachment_url=url, attachment_type=mime, external_id=external_id, reply_to_id=reply_to_id,
+            meta={"name": (file.filename or "")[:120]},
+        )
+        handoff.person_wrote(db, conv)
+        organize(db, conv, unread=False)
+        conv.updated_at = datetime.now(timezone.utc)
+        if not _commit_once(db, external_id):
+            sent = already_sent(db, external_id)
+            return {"ok": True, "attachment_url": sent.attachment_url if sent else url}
     return {"ok": True, "attachment_url": url}
 
 
