@@ -8,8 +8,10 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from backend.config import settings
+from backend.models import AppDevice, StaffUser
 from backend.database import get_db
 from backend.services import business
+from backend.services.whatsapp_links import build_qr_svg
 from backend.services.app_devices import register_device
 from backend.services import app_pairing
 from backend.services.auth import find_staff, verify_admin_token
@@ -82,10 +84,12 @@ def create_pair_code(request: Request):
     """Código de 6 cifras (10 min) y enlace para el QR del panel."""
     pair = app_pairing.create_code()
     base = (settings.PUBLIC_URL.strip() or str(request.base_url)).rstrip("/")
+    link = f"mensajero://emparejar?u={quote(base, safe='')}&c={pair.code}"
     return {
         "code": pair.code,
         "expires_at": datetime.fromtimestamp(pair.expires_at, timezone.utc).isoformat().replace("+00:00", "Z"),
-        "qr": f"mensajero://emparejar?u={quote(base, safe='')}&c={pair.code}",
+        "qr": link,
+        "qr_svg": build_qr_svg(link),
     }
 
 
@@ -109,3 +113,46 @@ def pair(payload: PairRequest, request: Request, response: Response, db: Session
     device = register_device(db, payload.device_name, None)
     response.headers["Cache-Control"] = "no-store"
     return {"device_token": device.token, "device_id": device.device_id, "user": business.profile(db).name, "role": "owner"}
+
+
+def _iso(moment: datetime | None) -> str | None:
+    if moment is None:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+@admin_router.get("/devices")
+def list_devices(db: Session = Depends(get_db)):
+    """Móviles con sesión viva, el más reciente primero. Nunca devuelve token ni endpoint de avisos."""
+    rows = (
+        db.query(AppDevice, StaffUser.name)
+        .outerjoin(StaffUser, AppDevice.staff_user_id == StaffUser.id)
+        .filter(AppDevice.revoked_at.is_(None))
+        .order_by(AppDevice.created_at.desc(), AppDevice.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": device.id,
+            "name": device.name,
+            "person": staff_name or "Dueño",
+            "created_at": _iso(device.created_at),
+            "last_seen_at": _iso(device.last_seen_at),
+            "push_registered": bool(device.push_endpoint),
+        }
+        for device, staff_name in rows
+    ]
+
+
+@admin_router.delete("/devices/{device_id}")
+def revoke_device(device_id: int, db: Session = Depends(get_db)):
+    """Revoca el móvil: su token deja de valer en el acto."""
+    device = db.get(AppDevice, device_id)
+    if device is None or device.revoked_at is not None:
+        raise HTTPException(status_code=404, detail="Ese móvil no existe o ya estaba revocado")
+    device.revoked_at = datetime.now(timezone.utc)
+    device.push_endpoint = ""
+    db.commit()
+    return {"ok": True}

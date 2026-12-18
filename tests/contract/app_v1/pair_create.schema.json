@@ -15,6 +15,10 @@
     "qr": {
       "type": "string",
       "pattern": "^mensajero://emparejar\\?"
+    },
+    "qr_svg": {
+      "type": "string",
+      "pattern": "^<svg"
     }
   },
   "required": [

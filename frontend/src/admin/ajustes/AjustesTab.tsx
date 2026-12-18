@@ -8,6 +8,7 @@ import { ContratosPanel } from './ContratosPanel';
 import { CuestionariosPanel } from './CuestionariosPanel';
 import { CuponesPanel } from './CuponesPanel';
 import { FunnelPanel } from './FunnelPanel';
+import { MobileDevices } from './MobileDevices';
 import type { Sesion } from '../useSesion';
 import { t } from '../../lib/terms';
 
@@ -27,6 +28,7 @@ export function AjustesTab({ sesion, onNavigate }: { sesion: Sesion; onNavigate:
             {passkeyConfig.registered && passkeyConfig.require_on_app_open ? <p className="mt-3 text-sm text-emerald-300">Face ID se solicitará al abrir la app.</p> : <button disabled={!isStandaloneAppDisplayMode() || passkeyBusy} onClick={configureFaceId} className="min-h-11 mt-3 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-zinc-950 disabled:opacity-50">{passkeyBusy?'Configurando…':'Activar Face ID'}</button>}
           </section>
       <EquipoPanel />
+      <MobileDevices />
       <ContratosPanel />
       <CuestionariosPanel />
       <CuponesPanel />
