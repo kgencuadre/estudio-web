@@ -50,6 +50,19 @@ def test_reaccionar_y_destacar_se_puede_deshacer(client, auth):
     assert _thread(client, auth, conv)[0]["meta"] == {}
 
 
+def test_fijar_un_mensaje_se_puede_deshacer_y_el_chat_publico_no_lo_ve(client, auth):
+    session = client.post("/api/chat/session").json()["session_id"]
+    client.post("/api/chat", json={"session_id": session, "message": "Dirección del estudio"})
+    chat = client.get("/api/admin/conversations", headers=auth).json()[0]
+    message = chat["messages"][0]["id"]
+    url = f"/api/admin/inbox/messages/{message}"
+    assert client.patch(url, headers=auth, json={"pinned": True}).status_code == 200
+    assert _thread(client, auth, chat["id"])[0]["meta"] == {"pinned": True}
+    assert client.get(f"/api/chat/{session}").json()["messages"][0]["meta"] == {}
+    assert client.patch(url, headers=auth, json={"pinned": False}).status_code == 200
+    assert _thread(client, auth, chat["id"])[0]["meta"] == {}
+
+
 def test_quitar_de_la_bandeja_no_borra_el_mensaje_del_cliente(client, auth):
     session = client.post("/api/chat/session").json()["session_id"]
     client.post("/api/chat", json={"session_id": session, "message": "Mensaje que sobra"})

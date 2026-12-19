@@ -22,3 +22,15 @@ export async function copyText(text: string): Promise<void> {
   box.remove();
   if (!copied) throw new Error('El navegador no permitió copiar.');
 }
+
+/** El primer mensaje recibido que seguía sin leer, contando `unread` mensajes del cliente desde el final. */
+export function firstUnreadMessage(messages: Mensaje[], unread: number): number | null {
+  if (unread <= 0) return null;
+  let left = unread;
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role !== 'user') continue;
+    left -= 1;
+    if (left === 0) return messages[i].id;
+  }
+  return null;
+}

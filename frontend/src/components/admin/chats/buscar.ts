@@ -16,7 +16,7 @@ export type Destino = { conversationId: number; messageId: number; at: number };
 
 const PAUSE_MS = 250;
 
-export function destino(found: Hallazgo): Destino {
+export function destino(found: Pick<Hallazgo, 'conversation_id' | 'message_id'>): Destino {
   return { conversationId: found.conversation_id, messageId: found.message_id, at: Date.now() };
 }
 

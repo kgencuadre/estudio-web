@@ -21,10 +21,15 @@ type Props = {
   onLoadMore?: () => void;
   counts: InboxCounts;
   onPick: (target: Destino) => void;
+  /** Si hay filtro activo, solo los mensajes de estos chats aparecen al buscar. */
+  scopeIds: Set<number> | null;
 };
 
-export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar, onLoadMore, counts, onPick }: Props) {
-  const found = useBusqueda(search);
+export function ListaConversaciones({ search, setSearch, labelFilter, setLabelFilter, allUsedLabels, channelFilter, setChannelFilter, filteredConversations, activeId, onSelect, onToggleStar, onLoadMore, counts, onPick, scopeIds }: Props) {
+  const everything = useBusqueda(search);
+  const found = scopeIds && everything.results
+    ? { ...everything, results: everything.results.filter((hit) => scopeIds.has(hit.conversation_id)) }
+    : everything;
   return (
     <>
       <FiltrosChats

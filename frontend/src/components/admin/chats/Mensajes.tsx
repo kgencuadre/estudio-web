@@ -1,12 +1,14 @@
-import { useState, type ReactNode, type RefObject } from 'react';
+import { Fragment, useState, type ReactNode, type RefObject } from 'react';
 import type { Conversation } from '../../../types';
 import { Toast } from '../../../ui/Toast';
 import { AccionesMensaje } from './AccionesMensaje';
+import { Archivos } from './Archivos';
+import { BarraHilo } from './BarraHilo';
 import { Burbuja } from './Burbuja';
-import type { Mensaje } from './mensaje';
+import { firstUnreadMessage, type Mensaje } from './mensaje';
 import { useAnteriores } from './useAnteriores';
 import { useSalto } from './useSalto';
-import type { Destino } from './buscar';
+import { destino, type Destino } from './buscar';
 
 type Props = {
   activeConv: Conversation;
@@ -20,11 +22,30 @@ type Props = {
 
 export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, children, target, onArrived }: Props) {
   const { messages, hasMore, loading, error, loadMore, loadFrom, patch } = useAnteriores(activeConv);
-  const marked = useSalto(target, messages.some((m) => m.id === target?.messageId), loadFrom, onArrived);
+  const [own, setOwn] = useState<Destino>();
+  // El primer mensaje sin leer al abrir el chat: abrirlo ya lo da por leído, pero el separador debe seguir ahí.
+  const unreadNow = activeConv.unread ?? 0;
+  const [opened, setOpened] = useState({ id: activeConv.id, firstId: firstUnreadMessage(messages, unreadNow) });
+  if (opened.id !== activeConv.id) {
+    setOpened({ id: activeConv.id, firstId: firstUnreadMessage(messages, unreadNow) });
+    setOwn(undefined);
+  } else if (opened.firstId === null && unreadNow > 0) {
+    setOpened({ id: activeConv.id, firstId: firstUnreadMessage(messages, unreadNow) });
+  }
+  const unreadCount = opened.firstId === null ? 0 : messages.filter((m) => m.role === 'user' && m.id >= opened.firstId!).length;
+  const goal = own ?? target;
+  const marked = useSalto(goal, messages.some((m) => m.id === goal?.messageId), loadFrom, () => { setOwn(undefined); onArrived(); });
+  const [filesOpen, setFilesOpen] = useState(false);
+  const pinned = [...messages].reverse().find((m) => m.meta?.pinned);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState({ text: '', failed: false });
   return (
     <>
+      <BarraHilo
+        pinned={pinned} onOpenFiles={() => setFilesOpen(true)}
+        onGoPinned={(found) => setOwn(destino({ message_id: found.id, conversation_id: activeConv.id }))}
+      />
+      <Archivos open={filesOpen} messages={messages} onClose={() => setFilesOpen(false)} />
       <div
         data-hilo
         className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
@@ -42,7 +63,14 @@ export function Mensajes({ activeConv, conversations, onReply, messagesEndRef, c
           </div>
         )}
         {messages.map((m) => (
-          <Burbuja key={m.id} message={m} marked={m.id === marked} quoted={messages.find((other) => other.id === m.reply_to_id)} channel={activeConv.channel} onActions={(picked) => setSelectedId(picked.id)} />
+          <Fragment key={m.id}>
+            {m.id === opened.firstId && (
+              <p data-no-leidos role="separator" aria-label="Mensajes no leídos" className="my-2 rounded-lg bg-zinc-800/80 px-3 py-1 text-center text-xs font-semibold text-emerald-300">
+                {unreadCount === 1 ? '1 mensaje no leído' : `${unreadCount} mensajes no leídos`}
+              </p>
+            )}
+            <Burbuja message={m} marked={m.id === marked} quoted={messages.find((other) => other.id === m.reply_to_id)} channel={activeConv.channel} onActions={(picked) => setSelectedId(picked.id)} />
+          </Fragment>
         ))}
         {children}
         <div ref={messagesEndRef} />

@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/ChatPage-DoECUDWI.js","assets/index-D4Vyau2b.js","assets/react-vendor-DHz4kLit.js","assets/index-BgcvDqle.css","assets/theme-wa9uJyho.js","assets/useWebCall-DtB600DI.js"])))=>i.map(i=>d[i]);
+import{l as o,_ as r,c as s,j as e,R as d}from"./index-D4Vyau2b.js";import"./react-vendor-DHz4kLit.js";o().then(()=>r(()=>import("./ChatPage-DoECUDWI.js").then(t=>t.b),__vite__mapDeps([0,1,2,3,4,5]))).then(({ChatPage:t})=>{s.createRoot(document.getElementById("root")).render(e.jsx(d.StrictMode,{children:e.jsx(t,{})}))});

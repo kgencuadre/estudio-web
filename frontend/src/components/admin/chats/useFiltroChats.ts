@@ -28,6 +28,14 @@ export function useFiltroChats(conversations: Conversation[]) {
     [conversations],
   );
 
+  /** Chats que cumplen el filtro y la etiqueta, sin mirar el texto: limitan la búsqueda de mensajes, como en WhatsApp. */
+  const scopeIds = useMemo(() => {
+    if (channelFilter === 'active' && !labelFilter) return null;
+    return new Set(
+      conversations.filter((c) => matchesChannel(c, channelFilter) && (!labelFilter || (c.labels || []).includes(labelFilter))).map((c) => c.id),
+    );
+  }, [conversations, channelFilter, labelFilter]);
+
   const filteredConversations = useMemo(() => {
     const query = search.trim().toLowerCase();
     return conversations.filter(
@@ -35,5 +43,5 @@ export function useFiltroChats(conversations: Conversation[]) {
     );
   }, [conversations, search, channelFilter, labelFilter]);
 
-  return { search, setSearch, channelFilter, setChannelFilter, labelFilter, setLabelFilter, allUsedLabels, filteredConversations };
+  return { search, setSearch, channelFilter, setChannelFilter, labelFilter, setLabelFilter, allUsedLabels, filteredConversations, scopeIds };
 }

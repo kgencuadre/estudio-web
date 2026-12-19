@@ -79,7 +79,7 @@ def reaches_meta(channel: str, session_key: str, phone: str) -> bool:
     return channel == "instagram" and session_key.startswith("ig:") and session_key.removeprefix("ig:").isdecimal()
 
 
-PRIVATE_META = ("starred",)  # lo que el chat público no debe ver
+PRIVATE_META = ("starred", "pinned")  # lo que el chat público no debe ver
 
 
 def check_quote(db: Session, conversation_id: int, reply_to_id: int | None) -> None:
@@ -91,9 +91,9 @@ def check_quote(db: Session, conversation_id: int, reply_to_id: int | None) -> N
         raise ValueError("Solo se puede responder a un mensaje del mismo chat")
 
 
-def mark(message: Message, *, starred: bool | None = None, reaction: str | None = None, hidden: bool | None = None) -> None:
-    """Destaca, reacciona (vacío la quita) o saca el mensaje de la bandeja."""
-    changes = {"starred": starred, "reaction": reaction}
+def mark(message: Message, *, starred: bool | None = None, pinned: bool | None = None, reaction: str | None = None, hidden: bool | None = None) -> None:
+    """Destaca, fija, reacciona (vacío la quita) o saca el mensaje de la bandeja."""
+    changes = {"starred": starred, "pinned": pinned, "reaction": reaction}
     meta = {**(message.meta or {}), **{key: value for key, value in changes.items() if value is not None}}
     message.meta = {key: value for key, value in meta.items() if value not in ("", False)}
     if hidden is not None:

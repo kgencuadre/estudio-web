@@ -360,6 +360,7 @@ class AdminReplyRequest(BaseModel):
 
 class MessageMarkRequest(BaseModel):
     starred: bool | None = None
+    pinned: bool | None = None
     reaction: str | None = Field(default=None, max_length=8)
     hidden: bool | None = None
 

@@ -92,3 +92,36 @@ input:user-valid {
     scroll-behavior: auto !important;
   }
 }
+
+/* Cristal: fondo translúcido con desenfoque; sin soporte, queda un fondo sólido legible. */
+.vidrio {
+  position: relative;
+  z-index: 10; /* el cristal crea su propia capa: sus menús deben quedar sobre el hilo */
+  background-color: rgb(24 24 27 / 0.92);
+}
+[data-cabecera].vidrio { z-index: 20; }
+@supports (backdrop-filter: blur(1px)) {
+  .vidrio {
+    background-color: rgb(24 24 27 / 0.6);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+}
+
+/* Transiciones: los mensajes nuevos entran suaves y las hojas suben desde abajo. */
+@keyframes entrar-mensaje {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+[data-hilo] [data-mensaje] {
+  animation: entrar-mensaje 180ms ease-out both;
+}
+@keyframes subir-hoja {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+dialog.ui-dialog[open] {
+  animation: subir-hoja 200ms ease-out both;
+}
+dialog.ui-dialog[open]::backdrop {
+  backdrop-filter: blur(4px);
+}

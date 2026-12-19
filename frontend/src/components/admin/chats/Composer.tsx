@@ -139,7 +139,7 @@ export function Composer({ activeConv, onDraftReply, draft, setDraft, onSend, qu
     : secLeft ? `Ventana 24 h: quedan ${Math.floor(secLeft / 3600)} h ${Math.floor((secLeft % 3600) / 60)} min` : '';
 
   return (
-    <div data-redactor className="shrink-0 border-t border-zinc-800 bg-zinc-900/95 pb-[env(safe-area-inset-bottom)]">
+    <div data-redactor className="vidrio shrink-0 border-t border-zinc-800 pb-[env(safe-area-inset-bottom)]">
       {showWindowBar && (
         <div className={`flex items-center justify-between gap-2 px-3 py-1.5 text-xs ${activeConv.window_open === false ? 'bg-amber-950/60 text-amber-200' : 'bg-zinc-950/60 text-zinc-400'}`}>
           <span className="truncate">{windowLabel}</span>

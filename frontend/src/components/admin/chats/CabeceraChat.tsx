@@ -18,7 +18,7 @@ export function CabeceraChat({ activeConv, onToggleStar, onToggleAi, onToggleArc
   const name = getDisplayName(activeConv);
   const paused = Boolean(activeConv.ai_paused);
   return (
-    <header data-cabecera className="flex shrink-0 items-center gap-1.5 border-b border-zinc-800 bg-zinc-900/90 px-2 py-2 sm:px-3">
+    <header data-cabecera className="flex shrink-0 items-center gap-1.5 vidrio border-b border-zinc-800 px-2 py-2 sm:px-3">
       <button
         type="button"
         onClick={onBack}
